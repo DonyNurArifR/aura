@@ -1,5 +1,7 @@
 # Architecture
 
+**V1 (chat only):** `AgentRuntime` runs with an empty tool list. `ChatRepository` (app) keeps every chat in `chats.json` and loads one into the runtime at a time; `AgentRuntime.history()` seeds the model conversation with the chat's recent exchanges. `Markdown.kt` (core) parses replies. The sections below also describe the tool path, which is built and tested but not switched on.
+
 ## Modules
 | Module | Contains | Depends on |
 |---|---|---|

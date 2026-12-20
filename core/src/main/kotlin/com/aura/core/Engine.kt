@@ -20,5 +20,11 @@ interface ModelChat : AutoCloseable {
 interface ModelEngine : AutoCloseable {
     /** Slow (seconds). Call off the main thread. */
     suspend fun load(modelPath: String)
-    fun startChat(systemPrompt: String, tools: List<ToolSpec>, temperature: Float = 0.4f): ModelChat
+    fun startChat(
+        systemPrompt: String,
+        tools: List<ToolSpec>,
+        temperature: Float = 0.4f,
+        /** Earlier exchanges of this chat, alternating user and reply. */
+        history: List<com.aura.core.Message> = emptyList(),
+    ): ModelChat
 }

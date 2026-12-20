@@ -84,8 +84,6 @@ class MockStore(private val scope: CoroutineScope) : AppStore {
                 setOf(TEXT, TOOL_CALLING, VISION, AUDIO), "Apache-2.0", "Balanced default for phone agents."),
             ModelInfo("gemma-large", "Gemma 4 E4B (sample)", "Gemma", 3_700_000_000, 12, 32_000,
                 setOf(TEXT, TOOL_CALLING, VISION, AUDIO), "Apache-2.0", "Stronger planning, needs more memory."),
-            ModelInfo("qwen-small", "Qwen 0.6B (sample)", "Qwen", 610_000_000, 6, 4_096,
-                setOf(TEXT), "Apache-2.0", "Small and fast. Chat only, not suited to tools."),
         )
         return StoreState(
             simulated = true,

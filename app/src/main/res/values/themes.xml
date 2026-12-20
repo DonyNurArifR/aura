@@ -1,3 +1,5 @@
 <resources>
-    <style name="Theme.Aura" parent="android:Theme.Material.NoActionBar" />
+    <style name="Theme.Aura" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
 </resources>

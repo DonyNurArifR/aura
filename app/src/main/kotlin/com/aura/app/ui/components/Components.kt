@@ -6,121 +6,153 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.aura.app.ui.theme.Space
 
 /** What the running build can do. Screens read this instead of knowing which flavour they are in. */
 data class Platform(
     val simulated: Boolean = true,
     /** Listens once and returns the text, or null when this device has no on-device recogniser. */
     val listen: (((String) -> Unit) -> Unit)? = null,
-    val shareFolder: (() -> Unit)? = null,
-    val allowAndroidPermissions: (() -> Unit)? = null,
     /** Reads text aloud with a voice that works offline, or null when this device has none. */
     val speak: ((String) -> Unit)? = null,
-    /** Clears the saved conversation, or null when this platform keeps none to clear. */
-    val clearChat: (() -> Unit)? = null,
+    /** Called when a download is about to start, to ask for what its progress notice needs. */
+    val beforeDownload: () -> Unit = {},
 )
 
 val LocalPlatform = staticCompositionLocalOf { Platform() }
 
-/** Page frame with a title bar. `onBack` null means a top-level tab. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Side margin of every page. */
+val Margin = 20.dp
+
+/** An inner page: a back button, then a large title. */
 @Composable
-fun AuraScreen(
-    title: String,
-    onBack: (() -> Unit)? = null,
-    actions: @Composable () -> Unit = {},
-    content: @Composable (Modifier) -> Unit,
-) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(title) },
-                navigationIcon = {
-                    if (onBack != null) IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                actions = { actions() },
-            )
-        },
-        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
-    ) { padding -> content(Modifier.padding(padding)) }
+fun Page(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        IconButton(onClick = onBack, modifier = Modifier.padding(start = 8.dp, top = 8.dp)) {
+            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
+        }
+        Text(title, style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(horizontal = Margin, vertical = 8.dp))
+        content()
+    }
 }
 
+/** The one list element: a title, an optional note, one control, and a hairline below. */
 @Composable
-fun AuraCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    Card(
-        modifier = modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Column(Modifier.padding(Space.l), verticalArrangement = Arrangement.spacedBy(Space.s), content = content)
+fun ListRow(
+    title: String,
+    note: String? = null,
+    onClick: (() -> Unit)? = null,
+    trailing: @Composable () -> Unit = {},
+) {
+    Column(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = Margin, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge)
+                if (note != null) {
+                    Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            trailing()
+        }
+        HorizontalDivider(Modifier.padding(horizontal = Margin), color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
 @Composable
-fun SectionHeader(text: String, modifier: Modifier = Modifier) {
+fun SwitchRow(title: String, checked: Boolean, note: String? = null, onChange: (Boolean) -> Unit) {
+    ListRow(title, note, onClick = { onChange(!checked) }) {
+        Switch(
+            checked = checked,
+            onCheckedChange = onChange,
+            colors = SwitchDefaults.colors(
+                uncheckedTrackColor = MaterialTheme.colorScheme.outlineVariant,
+                uncheckedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            ),
+        )
+    }
+}
+
+@Composable
+fun SectionLabel(text: String) {
     Text(
-        text.uppercase(),
+        text,
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.padding(top = Space.m, bottom = Space.xs),
+        modifier = Modifier.padding(start = Margin, end = Margin, top = 24.dp, bottom = 4.dp),
     )
 }
 
 @Composable
-fun StatusChip(label: String, color: Color, icon: ImageVector? = null) {
-    Surface(color = color.copy(alpha = 0.14f), contentColor = color, shape = MaterialTheme.shapes.small) {
-        Row(
-            Modifier.padding(horizontal = Space.s, vertical = Space.xs),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Space.xs),
-        ) {
-            if (icon != null) Icon(icon, contentDescription = null, modifier = Modifier.size(14.dp))
-            Text(label, style = MaterialTheme.typography.labelSmall)
-        }
-    }
-}
-
-/** Every faked operation must carry this. */
-@Composable
-fun SimulatedBadge() {
-    if (LocalPlatform.current.simulated) StatusChip("SIMULATED", MaterialTheme.colorScheme.onSurfaceVariant)
+fun PrimaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Button(onClick, modifier.height(44.dp)) { Text(text) }
 }
 
 @Composable
-fun EmptyState(title: String, body: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier.fillMaxWidth().padding(Space.xl),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Space.s),
+fun SecondaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    OutlinedButton(onClick, modifier.height(44.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) { Text(text) }
+}
+
+@Composable
+fun QuietButton(text: String, modifier: Modifier = Modifier, danger: Boolean = false, onClick: () -> Unit) {
+    TextButton(
+        onClick,
+        modifier,
+        colors = ButtonDefaults.textButtonColors(
+            contentColor = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+        ),
+    ) { Text(text) }
+}
+
+/** Asks before something is destroyed. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ConfirmSheet(title: String, body: String, verb: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        dragHandle = null,
     ) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        Text(body, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Column(Modifier.fillMaxWidth().padding(Margin), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            Text(body, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryButton("Cancel", Modifier.weight(1f), onDismiss)
+                PrimaryButton(verb, Modifier.weight(1f).heightIn(min = 44.dp)) {
+                    onDismiss()
+                    onConfirm()
+                }
+            }
+        }
     }
 }

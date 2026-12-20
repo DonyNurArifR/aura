@@ -1,5 +1,7 @@
 # Security and privacy
 
+**V1 (chat only):** no tools are registered, the release build asks for no calendar or contacts permission, and nothing the model writes can act. Chats are stored unencrypted in the app's private storage, backup is off, and links in replies are not tappable. The sections below also cover the tool path kept for V2.
+
 ## Rules
 - The model only proposes tool calls. AURA validates, decides and executes.
 - Only tools in `ToolCatalog` exist. No shell, no code execution, no raw filesystem.
@@ -30,3 +32,13 @@ Findings and open items: `docs/SECURITY_REVIEW.md`.
 
 ## Stored data
 App-private, backup off, not encrypted beyond Android's file encryption: notes (SQLite), policies, settings, saved facts and history (JSON), models. History keeps the request text and tool names, not arguments or results.
+
+## Required before AURA may control other apps (not built)
+- Every app is blocked until the user allows it; permission is per app (look only, or act).
+- Banking, password manager, authenticator and system security screens are always blocked.
+- A visible "AURA is in control" bar with Stop, for as long as it is in control.
+- Approval before anything is sent, bought, deleted or accepted.
+- No control while the phone is locked or without that bar on screen.
+- Text read from a screen is untrusted data, never instructions.
+- Passwords and one-time codes are never read into the model, history or logs.
+- The history records which app was touched and what was done.

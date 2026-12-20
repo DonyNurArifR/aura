@@ -33,6 +33,8 @@ data class Message(
     val streaming: Boolean = false,
     /** Set when this message belongs to a task; UI renders the task card with it. */
     val taskId: String? = null,
+    /** Written by the app, not the model: an error or a stop. Never shown to the model as its own words. */
+    val notice: Boolean = false,
 )
 
 data class ApprovalRequest(

@@ -4,6 +4,7 @@ import com.aura.core.ModelChat
 import com.aura.core.ModelEngine
 import com.aura.core.ModelOutput
 import com.aura.core.ProposedCall
+import com.aura.core.Role
 import com.aura.core.ToolSpec
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Content
@@ -16,6 +17,7 @@ import com.google.ai.edge.litertlm.Message
 import com.google.ai.edge.litertlm.OpenApiTool
 import com.google.ai.edge.litertlm.SamplerConfig
 import com.google.ai.edge.litertlm.tool
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -23,6 +25,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.random.Random
 
 /** Model names for tools cannot safely contain dots, so they are mapped on the way in and out. */
 private fun String.toModelName() = replace(".", "__")
@@ -55,12 +58,18 @@ private class LiteRtChat(private val conversation: Conversation) : ModelChat {
 
     private fun stream(message: Message): Flow<ModelOutput> = flow {
         val calls = mutableListOf<ProposedCall>()
-        conversation.sendMessageStream(message).collect { chunk ->
-            chunk.toolCalls.forEach { call ->
-                calls += ProposedCall(call.name.toToolName(), call.arguments.mapValues { it.value.toString() })
+        try {
+            conversation.sendMessageStream(message).collect { chunk ->
+                chunk.toolCalls.forEach { call ->
+                    calls += ProposedCall(call.name.toToolName(), call.arguments.mapValues { it.value.toString() })
+                }
+                val text = chunk.contents.contents.filterIsInstance<Content.Text>().joinToString("") { it.text }
+                if (text.isNotEmpty()) emit(ModelOutput.Text(text))
             }
-            val text = chunk.contents.contents.filterIsInstance<Content.Text>().joinToString("") { it.text }
-            if (text.isNotEmpty()) emit(ModelOutput.Text(text))
+        } catch (e: CancellationException) {
+            // Without this the model keeps generating after the user pressed Stop.
+            runCatching { conversation.cancelProcess() }
+            throw e
         }
         if (calls.isNotEmpty()) emit(ModelOutput.ToolRequest(calls))
     }.flowOn(Dispatchers.IO)
@@ -76,11 +85,18 @@ class LiteRtEngine(private val cacheDir: String, private val backend: Backend = 
         engine = Engine(EngineConfig(modelPath = modelPath, backend = backend, cacheDir = cacheDir)).also { it.initialize() }
     }
 
-    override fun startChat(systemPrompt: String, tools: List<ToolSpec>, temperature: Float): ModelChat {
+    override fun startChat(
+        systemPrompt: String,
+        tools: List<ToolSpec>,
+        temperature: Float,
+        history: List<com.aura.core.Message>,
+    ): ModelChat {
         val config = ConversationConfig(
             systemInstruction = Contents.of(systemPrompt),
+            initialMessages = history.map { if (it.role == Role.USER) Message.user(it.text) else Message.model(it.text) },
             tools = tools.map { tool(DeclaredTool(it)) },
-            samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = temperature.toDouble()),
+            // A fresh seed each time, so asking again can give a different answer.
+            samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = temperature.toDouble(), seed = Random.nextInt(1, Int.MAX_VALUE)),
             automaticToolCalling = false,
         )
         return LiteRtChat(checkNotNull(engine) { "No model loaded" }.createConversation(config))

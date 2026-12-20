@@ -1,7 +1,6 @@
 package com.aura.app
 
 import android.Manifest
-import android.app.Activity
 import android.app.Application
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -20,93 +19,40 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.aura.app.data.ChatRepository
 import com.aura.app.data.NotesDb
-import com.aura.app.live.History
-import com.aura.app.live.SavedChat
 import com.aura.app.live.LiveStore
-import com.aura.app.live.knowledgeTool
-import com.aura.app.tools.calendarTools
-import com.aura.app.tools.commsTools
-import com.aura.app.tools.contactsTools
-import com.aura.app.tools.fileTools
-import com.aura.app.tools.noteTools
 import com.aura.app.ui.AppNav
 import com.aura.app.ui.components.LocalPlatform
 import com.aura.app.ui.components.Platform
 import com.aura.app.ui.theme.AuraTheme
 import com.aura.core.AgentRuntime
-import com.aura.core.Tool
-import com.aura.core.ToolResult
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import java.io.File
 
-class AuraApp : Application(), Application.ActivityLifecycleCallbacks {
+class AuraApp : Application() {
     private val scope = MainScope()
-    private var visibleActivities = 0
 
     val store by lazy { LiveStore(this, scope, NotesDb(this)) }
 
-    private val savedChat by lazy { SavedChat(File(filesDir, "chat.json")) }
-
-    val session by lazy {
-        val history = History(store, File(filesDir, "journal.json"))
-        history.recoverInterrupted()
-        val tools = calendarTools(this) + contactsTools(this) + refreshingNotes(noteTools(store.notes)) + fileTools(this) +
-            commsTools(this) { visibleActivities > 0 } + store.memoryTool + knowledgeTool(this, store)
-        AgentRuntime(
+    /** The chat runtime. No tools are registered in this version, so the model can only answer. */
+    val repository by lazy {
+        lateinit var runtime: AgentRuntime
+        runtime = AgentRuntime(
             scope = scope,
-            openChat = store::openChat,
-            tools = tools,
+            openChat = { store.openChat(it, runtime.history()) },
+            tools = emptyList(),
             policy = store::runtimePolicy,
-            maxSteps = { store.state.value.settings.maxToolSteps },
-            journal = history::observe,
-            initialMessages = savedChat.load(),
-        ).also { runtime ->
-            store.beforeModelChange = runtime::reset
-            scope.launch { runtime.state.collect { history.observe(it) } }
-            scope.launch(Dispatchers.IO) {
-                runtime.state.map { s -> s.messages.filter { !it.streaming } }
-                    .distinctUntilChanged()
-                    .collect { messages -> runCatching { savedChat.save(messages) } }
-            }
-        }
+        )
+        store.beforeModelChange = runtime::reset
+        ChatRepository(runtime, File(filesDir, "chats.json"), scope)
     }
-
-    /** Stops any task, forgets the model chat and empties the conversation. The saved file follows on its next write. */
-    fun clearChat() = session.clear()
-
-    /** Notes tools change the database, so the notes screen is refreshed after each one runs. */
-    private fun refreshingNotes(tools: List<Tool>): List<Tool> = tools.map { tool ->
-        object : Tool by tool {
-            override suspend fun execute(args: Map<String, String>): ToolResult =
-                tool.execute(args).also { store.refreshNotes() }
-        }
-    }
-
-    override fun onCreate() {
-        super.onCreate()
-        registerActivityLifecycleCallbacks(this)
-    }
-
-    override fun onActivityStarted(activity: Activity) { visibleActivities++ }
-    override fun onActivityStopped(activity: Activity) { visibleActivities-- }
-    override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
-    override fun onActivityResumed(activity: Activity) = Unit
-    override fun onActivityPaused(activity: Activity) = Unit
-    override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
-    override fun onActivityDestroyed(activity: Activity) = Unit
 }
 
 class MainActivity : ComponentActivity() {
     private val app get() = application as AuraApp
     private var pendingListen: ((String) -> Unit)? = null
     private var recognizer: SpeechRecognizer? = null
-
-    private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
 
     private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
@@ -122,13 +68,6 @@ class MainActivity : ComponentActivity() {
         if (granted && onText != null) listen(onText)
     }
 
-    private val folder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) {
-            contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            app.store.refreshSources()
-        }
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -136,25 +75,22 @@ class MainActivity : ComponentActivity() {
             simulated = false,
             // Only the on-device recogniser: audio must not leave the phone.
             listen = if (SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) ::listen else null,
-            shareFolder = { folder.launch(null) },
-            clearChat = { app.clearChat() },
-            allowAndroidPermissions = {
-                permissions.launch(
-                    arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR, Manifest.permission.READ_CONTACTS),
-                )
-            },
+            beforeDownload = ::askForNotifications,
         )
-        // Model downloads run in a foreground service, which needs this on Android 13+.
+        speechEngine = TextToSpeech(this) { status -> if (status == TextToSpeech.SUCCESS) setUpSpeech() }
+        setContent {
+            AuraTheme {
+                CompositionLocalProvider(LocalPlatform provides platform.copy(speak = speak)) { AppNav(app.repository, app.store) }
+            }
+        }
+    }
+
+    /** The download notice needs this on Android 13 and later. */
+    private fun askForNotifications() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
             notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-        speechEngine = TextToSpeech(this) { status -> if (status == TextToSpeech.SUCCESS) setUpSpeech() }
-        setContent {
-            AuraTheme {
-                CompositionLocalProvider(LocalPlatform provides platform.copy(speak = speak)) { AppNav(app.session, app.store) }
-            }
         }
     }
 

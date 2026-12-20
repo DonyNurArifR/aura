@@ -54,3 +54,17 @@ Android 12+ (minSdk 31, provisional until LiteRT-LM's minimum is checked). Model
 
 ## Status
 See `TASKS.md` and `docs/RELEASE_READINESS.md`. Parts of the MVP above are still missing.
+
+## End goal
+A replacement for Gemini or Siri that runs a local model only: any user can automate anything on their phone. V1 is the first step.
+
+Versions (set by the user 2026-12-20):
+- V1: local chatbot.
+- V2: automate built-in apps: notes, calendar, alarm, messages, calls and any other built-in app.
+- V3: automate third-party apps: WhatsApp, Instagram, YouTube and any installed app.
+
+Not yet assigned to a version: default assistant and voice, automations that run on triggers.
+
+Constraints:
+- Google Play's policy bars using the AccessibilityService API for autonomous agents (checked 2026-12-20, verify before relying on it). V3 (and any built-in app without an official API) therefore implies distribution outside Play, or Android's AppFunctions where apps and permissions allow.
+- The current small model makes argument mistakes; V2 and V3 need a measured accuracy bar first.

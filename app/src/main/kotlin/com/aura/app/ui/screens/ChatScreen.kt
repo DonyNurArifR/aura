@@ -1,0 +1,256 @@
+package com.aura.app.ui.screens
+
+import android.content.ClipData
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.Stop
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.aura.app.data.AppStore
+import com.aura.app.data.ChatRepository
+import com.aura.app.ui.components.LocalPlatform
+import com.aura.app.ui.components.Margin
+import com.aura.app.ui.components.MarkdownText
+import com.aura.app.ui.components.PrimaryButton
+import com.aura.app.ui.components.QuietButton
+import com.aura.core.Message
+import com.aura.core.Role
+import kotlinx.coroutines.launch
+
+private val starters = listOf(
+    "Explain something to me",
+    "Help me write a short message",
+    "Give me ideas for dinner tonight",
+)
+
+@Composable
+fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: () -> Unit, onModels: () -> Unit) {
+    val session = repository.session
+    val s by session.state.collectAsStateWithLifecycle()
+    val st by store.state.collectAsStateWithLifecycle()
+    val chatId by repository.currentId.collectAsStateWithLifecycle()
+    val platform = LocalPlatform.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    var input by rememberSaveable { mutableStateOf("") }
+    val listState = rememberLazyListState()
+
+    val working = s.activeTask != null
+    val ready = st.activeModelId != null && st.modelStatus == null
+    val copy: (String) -> Unit = { text -> scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("AURA", text))) } }
+
+    // Newest first: the list is laid out from the bottom, so a growing reply stays in view.
+    val messages = s.messages.filter { it.text.isNotEmpty() }.asReversed()
+    LaunchedEffect(messages.size, chatId) { listState.scrollToItem(0) }
+
+    // Only a reply that finished while this screen was watching is read aloud, never an opened chat.
+    var answering by remember { mutableStateOf(false) }
+    LaunchedEffect(working) {
+        val last = s.messages.lastOrNull()
+        if (answering && !working && last?.role == Role.AGENT && !last.notice && st.settings.speakReplies) {
+            platform.speak?.invoke(last.text)
+        }
+        answering = working
+    }
+
+    fun send(text: String) {
+        if (text.isBlank() || working || !ready) return
+        session.send(text)
+        input = ""
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().height(64.dp).padding(start = Margin, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("AURA", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            IconButton(onClick = onMenu) { Icon(Icons.Outlined.Menu, contentDescription = "Menu") }
+        }
+        // With no model, the welcome text below already says what to do.
+        val status = st.modelStatus?.takeIf { st.activeModelId != null } ?: if (platform.simulated) "Demo: replies are scripted." else null
+        status?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = Margin),
+            )
+        }
+
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            if (messages.isEmpty()) {
+                Welcome(
+                    needsModel = st.activeModelId == null,
+                    onModels = onModels,
+                    onPick = { send(it) },
+                    modifier = Modifier.align(Alignment.BottomStart),
+                )
+            } else {
+                LazyColumn(
+                    state = listState,
+                    reverseLayout = true,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = Margin, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Top),
+                ) {
+                    itemsIndexed(messages, key = { _, m -> m.id }) { index, message ->
+                        MessageItem(
+                            message,
+                            onCopy = copy,
+                            onRegenerate = if (index == 0 && !working && ready) session::regenerate else null,
+                        )
+                    }
+                }
+            }
+        }
+
+        Composer(
+            input = input,
+            onInput = { input = it },
+            working = working,
+            canSend = ready && input.isNotBlank(),
+            onSend = { send(input) },
+            onStop = session::cancel,
+            onListen = platform.listen?.let { listen -> { listen { heard -> input = heard } } },
+        )
+    }
+}
+
+@Composable
+private fun Welcome(needsModel: Boolean, onModels: () -> Unit, onPick: (String) -> Unit, modifier: Modifier) {
+    Column(modifier.fillMaxWidth().padding(horizontal = Margin, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(if (needsModel) "Get a model first" else "What do you need?", style = MaterialTheme.typography.headlineMedium)
+        Text(
+            if (needsModel) {
+                "AURA runs on this phone. Download a model once, then chat without a connection."
+            } else {
+                "Your chats stay on this phone."
+            },
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (needsModel) {
+            PrimaryButton("Choose a model", Modifier.padding(top = 8.dp), onModels)
+        } else {
+            starters.forEach { text ->
+                Text(
+                    text,
+                    modifier = Modifier.fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp))
+                        .clickable { onPick(text) }
+                        .padding(horizontal = 18.dp, vertical = 15.dp),
+                )
+            }
+        }
+    }
+}
+
+
+
+@Composable
+private fun MessageItem(message: Message, onCopy: (String) -> Unit, onRegenerate: (() -> Unit)?) {
+    if (message.role == Role.USER) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+            SelectionContainer(
+                Modifier.widthIn(max = 300.dp)
+                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(18.dp))
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+            ) { Text(message.text) }
+        }
+        return
+    }
+    Column(Modifier.fillMaxWidth()) {
+        if (message.notice) {
+            Text(message.text, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            MarkdownText(message.text, onCopyCode = onCopy)
+        }
+        if (!message.streaming) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!message.notice) QuietButton("Copy") { onCopy(message.text) }
+                if (onRegenerate != null) QuietButton("Regenerate", onClick = onRegenerate)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Composer(
+    input: String,
+    onInput: (String) -> Unit,
+    working: Boolean,
+    canSend: Boolean,
+    onSend: () -> Unit,
+    onStop: () -> Unit,
+    onListen: (() -> Unit)?,
+) {
+    Row(
+        Modifier.fillMaxWidth()
+            .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(28.dp))
+            .padding(start = 20.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        BasicTextField(
+            value = input,
+            onValueChange = onInput,
+            maxLines = 6,
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
+            modifier = Modifier.weight(1f).align(Alignment.CenterVertically).testTag("chat_input"),
+            decorationBox = { field ->
+                if (input.isEmpty()) Text("Ask AURA", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                field()
+            },
+        )
+        if (onListen != null && !working) {
+            IconButton(onClick = onListen) { Icon(Icons.Outlined.Mic, contentDescription = "Voice input") }
+        }
+        if (working) {
+            FilledIconButton(onClick = onStop, modifier = Modifier.testTag("stop_button")) {
+                Icon(Icons.Outlined.Stop, contentDescription = "Stop")
+            }
+        } else {
+            FilledIconButton(onClick = onSend, enabled = canSend, modifier = Modifier.testTag("send_button")) {
+                Icon(Icons.Outlined.ArrowUpward, contentDescription = "Send")
+            }
+        }
+    }
+}

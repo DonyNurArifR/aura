@@ -1,19 +1,14 @@
 # Tasks
 
-| Milestone | State |
-|---|---|
-| 1 Product, design, mockup | done (`demo` flavor) |
-| 2 Android foundation | done |
-| 3 Local inference | done on emulator only |
-| 4 Agent runtime | done except resuming after process death |
-| 5 Native tools | done on emulator |
-| 6 Security and control | done; one AI review, no human review |
-| 7 Personal knowledge | done: notes, facts, shared text files, search by meaning |
-| 8 Release preparation | partial: shrunk build; unsigned, no real-device test |
+| Version | Goal | State |
+|---|---|---|
+| V1 | Local chatbot | built, tested on an emulator |
+| V2 | Automate built-in apps | tool code and runtime exist and are tested; not switched on; no alarm tool, no screens |
+| V3 | Automate third-party apps | not started; safety rules in `SECURITY.md` |
 
-## Next
+## Before V1 is released
 1. Physical phone run, CPU and GPU.
-2. Tool-accuracy evaluation set.
-3. Release signing and Play policy check.
+2. Release signing key and a licence.
+3. Human security review.
 
-Evidence and gaps: `docs/RELEASE_READINESS.md`. Worker briefs: `docs/tasks/`.
+Evidence and gaps: `docs/RELEASE_READINESS.md`.

@@ -1,5 +1,7 @@
 # Testing
 
+**V1:** `./gradlew :core:test :app:testDemoDebugUnitTest` then `:app:connectedDemoDebugAndroidTest :app:connectedLiveDebugAndroidTest`. Results and gaps: `docs/RELEASE_READINESS.md`. Sections below about the mockup's scripted scenarios are historical.
+
 | Layer | Where | Count (2026-12-20) |
 |---|---|---|
 | Policy, runtime, model store, time parsing | `core/src/test` | 53 pass |

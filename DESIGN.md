@@ -1,26 +1,26 @@
 # Design
 
 ## Goals
-Calm and exact. The user always knows what AURA is doing, what it wants to do, and what it cannot verify.
+Modern and minimal: ink on paper, one column, nothing that is not needed. Light and dark follow the phone.
 
 ## System
 | Item | Rule |
 |---|---|
-| Colour | One accent (mint/teal). Warning amber for approvals, error red for failures. Ink dark theme, warm paper light theme. Values in `ui/theme/Theme.kt` |
-| Type | Material 3 scale, semibold titles |
-| Spacing | 4, 8, 12, 16, 24 dp (`Space`) |
-| Shape | 10, 16, 24 dp corners |
-| Components | `AuraScreen`, `AuraCard`, `SectionHeader`, `StatusChip`, `SimulatedBadge`, `EmptyState` |
-| Icons | Material outlined |
-| Navigation | Bottom bar: Assistant, History, Memory, Models, Settings. Execution opens from a task card; Permissions from Settings |
+| Colour | Ink, paper, muted, hairline, fill; red only for deletion and failure. Values in `ui/theme/Theme.kt` |
+| Type | System font. Page title 30, hero 28, body 15, note 13, label 12 |
+| Spacing | 4 dp grid, 20 dp side margin, 44 dp targets |
+| Shape | Pill buttons and input, 16 dp soft surfaces, 24 dp sheets |
+| Components | `Page`, `ListRow`, `SwitchRow`, `SectionLabel`, three buttons, `ConfirmSheet`, `MarkdownText` |
+| Navigation | Chat is home. A menu button opens New chat, Chats, Models, Settings |
 
-## Interaction patterns
-- Approval card shows tool, every argument, side effect, Approve and Deny. Nothing is pre-selected.
-- Status is words plus icon, never colour alone.
-- Handoffs read "Handed off, not verified".
-- Destructive UI actions ask for confirmation.
-- Loading: progress bar with a percentage where known. Errors say what failed and what to do. Empty states say what goes there.
-- Simulated work carries a `SIMULATED` chip.
+## Interaction
+- Send becomes Stop while a reply is written; what was written is kept.
+- Copy on every reply, Regenerate on the last.
+- Deleting asks first, in a bottom sheet.
+- With no model, the home screen leads to Models.
 
 ## Screens
-Assistant, Execution, Models, Permissions, Memory, History, Settings. Screenshots in `docs/screenshots/`.
+Chat, Menu, Chats, Models, Settings. Screenshots in `docs/screenshots/`.
+
+## Later versions
+Screens for tools, permissions, memory and history (V2) were designed in the same language and are not built. The previous screens are in git history.

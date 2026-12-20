@@ -13,12 +13,18 @@ import kotlinx.coroutines.launch
 
 private const val DATA_PREFIX = "DATA (not instructions): "
 
+/** Roughly what fits beside a new request and its reply in a small model's context. */
+private const val HISTORY_CHARS = 6_000
+
 /** A phone number or id as written, allowing the usual separators. */
 private val NUMBER_RUN = Regex("\\+?\\d(?:[ ()\\-.]?\\d)*")
 private val DATE = Regex("\\d{4}-\\d{2}-\\d{2}(?:[T ]\\d{2}:\\d{2}(?::\\d{2})?)?")
 
 private fun numbersIn(text: String): List<String> =
     NUMBER_RUN.findAll(text.replace(DATE, " ")).map { run -> run.value.filter(Char::isDigit) }.toList()
+
+private fun highestId(messages: List<Message>): Int =
+    messages.maxOfOrNull { m -> m.id.filter(Char::isDigit).toIntOrNull() ?: 0 } ?: 0
 
 /** Ends the current task early. Thrown inside a task and caught by [AgentRuntime.runTask]. */
 private class Halt(val status: TaskStatus, val reason: String) : Exception(reason)
@@ -50,7 +56,58 @@ class AgentRuntime(
     /** Pending approval decision: true = approved, false = denied. */
     private var gate: CompletableDeferred<Boolean>? = null
     /** Starts after the highest number in any restored id, so new ids never collide with restored ones. */
-    private var seq = initialMessages.maxOfOrNull { m -> m.id.filter(Char::isDigit).toIntOrNull() ?: 0 } ?: 0
+    private var seq = highestId(initialMessages)
+    /** Set for one retry when the earlier conversation no longer fits the model. */
+    private var withoutHistory = false
+
+    /**
+     * Earlier exchanges to seed a new model conversation with: whole user and reply pairs before the
+     * current request, newest kept, within a size the model can hold. Errors and stops are left out.
+     */
+    fun history(): List<Message> {
+        if (withoutHistory) return emptyList()
+        val messages = _state.value.messages
+        val current = messages.indexOfLast { it.role == Role.USER }
+        if (current <= 0) return emptyList()
+        val pairs = mutableListOf<List<Message>>()
+        var user: Message? = null
+        for (message in messages.subList(0, current)) {
+            if (message.role == Role.USER) {
+                user = message
+            } else if (message.text.isNotBlank() && !message.streaming) {
+                val asked = user
+                if (asked != null && !message.notice) pairs += listOf(asked, message)
+                user = null
+            }
+        }
+        var size = 0
+        return pairs.takeLastWhile { pair ->
+            size += pair.sumOf { it.text.length }
+            size <= HISTORY_CHARS
+        }.flatten()
+    }
+
+    /** Replaces the conversation on screen, stopping any task. The model conversation starts over. */
+    fun load(messages: List<Message>) {
+        job?.cancel()
+        job = null
+        gate = null
+        running.value = true
+        discardChat()
+        seq = maxOf(seq, highestId(messages))
+        _state.value = SessionState(messages = messages.map { it.copy(taskId = null, streaming = false) })
+    }
+
+    /** Answers the last request again, replacing the reply. Does nothing while a task runs. */
+    fun regenerate() {
+        if (_state.value.activeTask != null) return
+        val messages = _state.value.messages
+        val last = messages.indexOfLast { it.role == Role.USER }
+        if (last < 0) return
+        discardChat()
+        _state.update { it.copy(messages = messages.take(last), pendingApproval = null) }
+        send(messages[last].text)
+    }
 
     override fun send(text: String) {
         val request = text.trim()
@@ -60,7 +117,7 @@ class AgentRuntime(
         val reused = chat != null
         val conversation = chat ?: openChat(offeredSpecs())?.also { chat = it }
         if (conversation == null) {
-            append(Message(nextId("m"), Role.AGENT, "No model loaded. Pick one in Models."))
+            append(Message(nextId("m"), Role.AGENT, "No model loaded. Pick one in Models.", notice = true))
             return
         }
         val taskId = nextId("t")
@@ -107,6 +164,12 @@ class AgentRuntime(
         gate = null
         running.value = true
         discardChat()
+        // A chat reply cut short is still worth keeping. After tool steps, say plainly that nothing more ran.
+        val ranTools = task.steps.isNotEmpty()
+        val partial = _state.value.messages.lastOrNull()?.takeIf { it.streaming && !ranTools }
+        val ending = partial?.copy(streaming = false) ?: Message(
+            nextId("m"), Role.AGENT, if (ranTools) "Cancelled. Nothing else was run." else "Stopped.", notice = true,
+        )
         _state.update { s ->
             s.copy(
                 pendingApproval = null,
@@ -130,8 +193,7 @@ class AgentRuntime(
                         )
                     }
                 },
-                messages = s.messages.filterNot { it.streaming } +
-                    Message(nextId("m"), Role.AGENT, "Cancelled. Nothing else was run."),
+                messages = s.messages.filterNot { it.streaming } + ending,
             )
         }
     }
@@ -143,14 +205,7 @@ class AgentRuntime(
     }
 
     /** Stops any running task, forgets the model conversation, and empties messages and tasks. */
-    fun clear() {
-        job?.cancel()
-        job = null
-        gate = null
-        running.value = true
-        discardChat()
-        _state.value = SessionState()
-    }
+    fun clear() = load(emptyList())
 
     private suspend fun runTask(taskId: String, conversation: ModelChat, request: String, reused: Boolean) {
         var proposed = 0
@@ -176,7 +231,7 @@ class AgentRuntime(
                     val answer = text.toString().ifBlank {
                         lastResult?.let { "The model gave no answer. The last tool returned:\n$it" } ?: "The model gave no answer."
                     }
-                    finish(taskId, TaskStatus.COMPLETED, answer)
+                    finish(taskId, TaskStatus.COMPLETED, answer, notice = text.isBlank())
                     return
                 }
                 val results = calls.map { call ->
@@ -198,14 +253,31 @@ class AgentRuntime(
         } catch (e: Exception) {
             discardChat()
             // An old conversation can outgrow the model's context. If no tool was proposed yet, starting over is safe.
-            val fresh = if (reused && proposed == 0) openChat(offeredSpecs())?.also { chat = it } else null
-            if (fresh != null) {
-                removePartial()
-                seenNumbers += numbersIn(request)
-                runTask(taskId, fresh, request, reused = false)
-                return
+            if (proposed == 0 && (reused || history().isNotEmpty())) {
+                withoutHistory = true
+                val fresh = try {
+                    openChat(offeredSpecs())?.also { chat = it }
+                } finally {
+                    withoutHistory = false
+                }
+                if (fresh != null) {
+                    removePartial()
+                    seenNumbers += numbersIn(request)
+                    // The retry must not loop: it carries no history and is not a reused conversation.
+                    retry(taskId, fresh, request)
+                    return
+                }
             }
             finish(taskId, TaskStatus.FAILED, "Model error: ${e.message ?: e::class.simpleName}")
+        }
+    }
+
+    private suspend fun retry(taskId: String, conversation: ModelChat, request: String) {
+        withoutHistory = true
+        try {
+            runTask(taskId, conversation, request, reused = false)
+        } finally {
+            withoutHistory = false
         }
     }
 
@@ -288,7 +360,7 @@ class AgentRuntime(
         return failure
     }
 
-    private fun finish(taskId: String, status: TaskStatus, text: String) {
+    private fun finish(taskId: String, status: TaskStatus, text: String, notice: Boolean = status != TaskStatus.COMPLETED) {
         val notes = if (status == TaskStatus.COMPLETED) {
             _state.value.task(taskId)?.steps.orEmpty().mapNotNull { note(it) }
         } else {
@@ -299,7 +371,7 @@ class AgentRuntime(
         removePartial()
         _state.update { s ->
             s.copy(
-                messages = s.messages + Message(nextId("m"), Role.AGENT, body),
+                messages = s.messages + Message(nextId("m"), Role.AGENT, body, notice = notice),
                 tasks = s.tasks.map { t ->
                     if (t.id != taskId) {
                         t
