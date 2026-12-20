@@ -180,6 +180,9 @@ class AgentRuntime(
 
     /** Runs one proposed call through the gates. Returns its result; throws [Halt] to end the task. */
     private suspend fun executeCall(taskId: String, call: ProposedCall): ToolResult {
+        // Small models copy the label on tool results into the next argument. Strip it before anything is checked or shown.
+        @Suppress("NAME_SHADOWING")
+        val call = ProposedCall(call.tool, call.args.mapValues { it.value.removePrefix(DATA_PREFIX.trim()).trim() })
         val stepId = nextId("s")
         addStep(taskId, Step(stepId, title = call.tool, call = ToolCall(stepId, call.tool, call.args)))
 

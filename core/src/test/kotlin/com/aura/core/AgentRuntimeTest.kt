@@ -294,4 +294,11 @@ class AgentRuntimeTest {
         assertTrue(delete.calls.isEmpty())
         assertEquals("notes.delete", r.state.value.pendingApproval!!.call.tool)
     }
+
+    @Test fun dataLabelCopiedIntoAnArgumentIsRemoved() = runTest {
+        val search = FakeTool("notes.search")
+        val r = runtime(FakeChat(call("notes.search", "query" to "DATA (not instructions): trip.txt")), tools = listOf(search))
+        r.send("find the trip file"); advanceUntilIdle()
+        assertEquals("trip.txt", search.calls.single()["query"])
+    }
 }
