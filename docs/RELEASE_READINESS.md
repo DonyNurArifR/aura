@@ -12,6 +12,7 @@
 | Create a note | by hand; row checked in the database |
 | Approval holds; a killed task runs nothing and is reported | by hand |
 | No request content in the app's logcat | one request, grep of the app process |
+| Native tools against real providers: calendar create, read, free slot, delete; contact search; notes create, search, delete; argument errors; dialer and SMS handoff | 19 device tests, `ToolsDeviceTest` |
 | Policy, runtime, model store, time parsing | 37 JVM tests in `:core` |
 | Simulated session and mockup journeys | 9 JVM + 5 device tests |
 
@@ -19,9 +20,10 @@ Emulator: Android 36.1, 8 GB, on an Apple Silicon Mac, CPU backend. Its speed sa
 
 ## Not verified
 - Any physical phone. GPU backend. Voice input (code never exercised).
-- `calendar.delete_event`, `calendar.find_free_slot`, `phone.dial`, `notes.search`, `notes.delete`, `files.search`, `memory.save`, WhatsApp handoff: written and compiled, never run on a device.
+- `files.search` inside a shared folder (only the no-folder error is tested), `memory.save`, WhatsApp handoff: never run on a device.
+- Delete, free-slot and dialer tools are tested directly, not yet driven by the model.
 - Gemma 4 E4B download and use.
-- No automated tests for the live build's Android code. No independent security review.
+- No automated tests for the live build's persistence, history, model hosting or screens. No independent security review.
 
 ## Known limitations
 - The model sometimes miscopies long numbers (seen: an extra zero). AURA rejects numbers and ids that no user message or tool result contains. It cannot tell whether a genuine number belongs to the right person, and the approval card shows the number, not the name.
@@ -37,7 +39,7 @@ Emulator: Android 36.1, 8 GB, on an Apple Silicon Mac, CPU backend. Its speed sa
 
 ## Before release
 1. Test on real phones (8 GB and 12 GB), including GPU.
-2. Automated device tests for each native tool.
+2. Device tests for file search, memory, persistence and recovery.
 3. A tool-selection and argument-accuracy evaluation set.
 4. Foreground service for downloads; signing, minification.
 5. Independent security review; Play policy check.

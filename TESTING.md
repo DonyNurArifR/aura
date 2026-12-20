@@ -6,6 +6,7 @@
 | Simulated session | `app/src/test` | 9 pass |
 | Mockup journeys | `app/src/androidTestDemo` | 5 pass on an Android 36.1 emulator |
 | Real model tool call | `app/src/androidTest` | 1 pass with Gemma 4 E2B |
+| Native tools | `app/src/androidTestLive` | 19 pass (uninstalls the live app and its data afterwards) |
 
 Live-build manual checks: `docs/RELEASE_READINESS.md`.
 
