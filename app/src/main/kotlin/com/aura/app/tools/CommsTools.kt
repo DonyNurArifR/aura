@@ -1,5 +1,10 @@
 package com.aura.app.tools
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import android.provider.ContactsContract.PhoneLookup
+import android.content.pm.PackageManager
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -15,16 +20,29 @@ import com.aura.core.ToolSpec
  * Message text and numbers are never logged.
  */
 fun commsTools(context: Context, isForeground: () -> Boolean): List<Tool> = listOf(
-    CommsLambdaTool(ToolCatalog.byName("phone.dial")!!) { args -> dial(context, isForeground, args) },
-    CommsLambdaTool(ToolCatalog.byName("messaging.prepare_message")!!) { args ->
+    CommsLambdaTool(ToolCatalog.byName("phone.dial")!!, context) { args -> dial(context, isForeground, args) },
+    CommsLambdaTool(ToolCatalog.byName("messaging.prepare_message")!!, context) { args ->
         prepareMessage(context, isForeground, args)
     },
 )
 
 private class CommsLambdaTool(
     override val spec: ToolSpec,
+    private val context: Context,
     private val run: suspend (Map<String, String>) -> ToolResult,
 ) : Tool {
+    /** Names the contact behind the number, so a real but wrong number is visible before approval. */
+    override suspend fun describe(args: Map<String, String>): String? = withContext(Dispatchers.IO) {
+        val number = args["number"] ?: args["recipient"] ?: return@withContext null
+        if (context.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+            return@withContext null
+        }
+        val uri = Uri.withAppendedPath(PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
+        val name = context.contentResolver.query(uri, arrayOf(PhoneLookup.DISPLAY_NAME), null, null, null)
+            ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        if (name == null) "This number is not in your contacts." else "Contact: ${oneLine(name)}"
+    }
+
     override suspend fun execute(args: Map<String, String>): ToolResult = run(args)
 }
 

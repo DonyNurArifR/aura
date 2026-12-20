@@ -14,6 +14,7 @@ Two modules only. Split `:app` further when a boundary starts to hurt. `:core` h
 - `PolicyEngine` (`core/PolicyEngine.kt`): `decide(spec)` returns ALLOW, ASK or DENY.
 - `ModelEngine` / `ModelChat` (`core/Engine.kt`): load, stream, emit tool calls without executing them. Implemented by `LiteRtEngine`.
 - `ModelStore` (`core/ModelStore.kt`): verified, resumable download of pinned `ModelCatalog` files.
+- `Embedder` / `SemanticIndex` (`core/SemanticIndex.kt`): on-device search by meaning; the cache holds hashes and vectors, no text.
 - `AppStore` (`app/data`): what screens read and change. `MockStore` or `LiveStore`.
 
 ## One turn

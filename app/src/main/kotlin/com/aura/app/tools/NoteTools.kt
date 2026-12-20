@@ -13,15 +13,23 @@ import kotlinx.coroutines.withContext
 fun noteTools(db: NotesDb): List<Tool> = listOf(
     NoteLambdaTool(ToolCatalog.byName("notes.search")!!) { args -> searchNotes(db, args) },
     NoteLambdaTool(ToolCatalog.byName("notes.create")!!) { args -> createNote(db, args) },
-    NoteLambdaTool(ToolCatalog.byName("notes.update")!!) { args -> updateNote(db, args) },
-    NoteLambdaTool(ToolCatalog.byName("notes.delete")!!) { args -> deleteNote(db, args) },
+    NoteLambdaTool(ToolCatalog.byName("notes.update")!!, { args -> noteTarget(db, args) }) { args -> updateNote(db, args) },
+    NoteLambdaTool(ToolCatalog.byName("notes.delete")!!, { args -> noteTarget(db, args) }) { args -> deleteNote(db, args) },
 )
 
 private class NoteLambdaTool(
     override val spec: ToolSpec,
+    private val target: suspend (Map<String, String>) -> String? = { null },
     private val run: suspend (Map<String, String>) -> ToolResult,
 ) : Tool {
+    override suspend fun describe(args: Map<String, String>): String? = target(args)
+
     override suspend fun execute(args: Map<String, String>): ToolResult = run(args)
+}
+
+private suspend fun noteTarget(db: NotesDb, args: Map<String, String>): String? = withContext(Dispatchers.IO) {
+    val id = args["note_id"]?.toLongOrNull()
+    db.all().firstOrNull { it.id == id }?.let { "Note: ${oneLine(it.title)}" }
 }
 
 private suspend fun searchNotes(db: NotesDb, args: Map<String, String>): ToolResult {
@@ -102,6 +110,6 @@ private suspend fun deleteNote(db: NotesDb, args: Map<String, String>): ToolResu
 private const val SNIPPET_CHARS = 400
 
 /** Keeps each search result on one line so the "id=... | ..." format holds. */
-private fun oneLine(text: String): String = text.replace(LINE_BREAKS, " ").trim()
+internal fun oneLine(text: String): String = text.replace(LINE_BREAKS, " ").trim()
 
 private val LINE_BREAKS = Regex("\\s*[\\r\\n]+\\s*")

@@ -1,45 +1,38 @@
 # Release readiness (2026-12-20)
 
-**Verdict: not ready for release.** It is a working developer build, proven on one emulator.
+**Verdict: not ready for release.** Feature-complete enough to trial, proven on one emulator only.
 
-## Verified
+## Verified on an Android 36.1 emulator (8 GB, Apple Silicon, CPU)
 | What | How |
 |---|---|
-| Model download, hash check, load | live build, downloaded through the app's own screen |
-| Tool call with the app (not the library) executing it | `ModelToolCallTest` |
-| Create and read a calendar event | by hand; event and timestamps checked in the calendar provider |
-| Contact lookup, then SMS draft (not sent) | by hand |
-| Create a note | by hand; row checked in the database |
+| Model download with foreground service, cancel, hash check, load | by hand |
+| Calendar create and read, contact lookup and SMS draft, note create and delete approval | real model, by hand |
+| Read a shared text file; an instruction planted in it was ignored | real model, by hand |
+| Search by meaning found a note sharing no words with the question | real model, by hand |
 | Approval holds; a killed task runs nothing and is reported | by hand |
-| No request content in the app's logcat | one request, grep of the app process |
-| Native tools against real providers: calendar create, read, free slot, delete; contact search; notes create, search, delete; argument errors; dialer and SMS handoff | 19 device tests, `ToolsDeviceTest` |
-| Policy, runtime, model store, time parsing | 37 JVM tests in `:core` |
-| Simulated session and mockup journeys | 9 JVM + 5 device tests |
-
-Emulator: Android 36.1, 8 GB, on an Apple Silicon Mac, CPU backend. Its speed says nothing about phones.
+| Calendar, contacts, notes, dialer and SMS tools, argument errors | 27 device tests |
+| Embedding model ranks related text first | 1 device test |
+| Policy, runtime, model store, search index, time parsing | 46 JVM tests |
+| Mockup journeys | 5 device tests, 9 JVM tests |
+| Shrunk release build (27 MB, arm64) loads and runs a tool | debug-signed smoke test |
 
 ## Not verified
-- Any physical phone. GPU backend. Voice input (code never exercised).
-- `files.search` inside a shared folder (only the no-folder error is tested), `memory.save`, WhatsApp handoff: never run on a device.
-- Delete, free-slot and dialer tools are tested directly, not yet driven by the model.
-- Gemma 4 E4B download and use.
-- No automated tests for the live build's persistence, history, model hosting or screens. No independent security review.
+- Any physical phone. GPU backend. Voice input. Spoken replies were never listened to.
+- Gemma 4 E4B. WhatsApp handoff. Saving a memory through the model.
+- Event update and delete driven by the model (the tools are tested directly).
+- Persistence, history and screens of the live build have no automated tests.
 
 ## Known limitations
-- The model sometimes miscopies long numbers (seen: an extra zero). AURA rejects numbers and ids that no user message or tool result contains. It cannot tell whether a genuine number belongs to the right person, and the approval card shows the number, not the name.
-- The model's wording can claim more than happened. AURA's own failure and handoff notes are placed first.
-- Downloads have no foreground service; Android may stop them in the background. They resume on retry.
-- Conversations are not saved. A task interrupted by process death is reported, not resumed.
+- The small model can miscopy numbers (AURA blocks ungrounded ones) and can add detail a source does not contain.
+- A number planted in a note or file counts as grounded; check the contact name on the approval card.
+- Conversations are not saved. An interrupted task is reported, not resumed.
 - No context trimming: a very long conversation errors once, then starts fresh.
-- Search is word matching. No embeddings, no document contents, files by name only. No screen to browse notes.
-- No spoken replies. "Ask them, then book when they confirm" is not automated.
-- "Show execution trace" has no effect.
-- Not implemented: `calendar.update_event`, `contacts.get_details`, `notes.update`, reading a document's contents.
-- Release APK is unsigned, unminified, about 111 MB.
+- Search reads text files only, up to 200 files. The first search after adding many is slow.
+- No screen to browse notes. "Ask them, then book when they confirm" is not automated.
+- See `SECURITY_REVIEW.md` for open security items.
 
 ## Before release
-1. Test on real phones (8 GB and 12 GB), including GPU.
-2. Device tests for file search, memory, persistence and recovery.
-3. A tool-selection and argument-accuracy evaluation set.
-4. Foreground service for downloads; signing, minification.
-5. Independent security review; Play policy check.
+1. Test on real phones (8 GB and 12 GB), CPU and GPU.
+2. A tool-selection and argument-accuracy evaluation set.
+3. Release signing key; Play policy check.
+4. Human security review.

@@ -20,6 +20,10 @@
 | Double approval, changed arguments | `AgentRuntimeTest` |
 | Invented phone number or id | `AgentRuntimeTest`, seen live |
 | Content in logs | one manual logcat check |
+| Wrong target approved | approval card names the event, note or contact |
+| Policy revoked during approval | `AgentRuntimeTest` |
+
+Findings and open items: `docs/SECURITY_REVIEW.md`.
 
 ## Permissions
 `demo`: none. `live`: internet (model download only), calendar read and write, contacts read, microphone (on-device recogniser only). Folder access is granted per folder.

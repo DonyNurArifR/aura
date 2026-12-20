@@ -308,4 +308,33 @@ class AgentRuntimeTest {
         val answer = r.state.value.messages.last().text
         assertTrue("09:30 stand-up" in answer, answer)
     }
+
+    @Test fun approvalNamesTheTargetNotJustItsId() = runTest {
+        val delete = object : Tool {
+            override val spec = ToolCatalog.byName("notes.delete")!!
+            override suspend fun describe(args: Map<String, String>) = "Note \"Car\""
+            override suspend fun execute(args: Map<String, String>) = ToolResult.Success("deleted")
+        }
+        val r = runtime(FakeChat(call("notes.delete", "note_id" to "7")), tools = listOf(delete))
+        r.send("delete note 7"); advanceUntilIdle()
+        assertTrue("Car" in r.state.value.pendingApproval!!.explanation)
+    }
+
+    @Test fun policyDeniedWhileWaitingForApprovalStillBlocks() = runTest {
+        val create = FakeTool("calendar.create_event")
+        val policies = mutableMapOf<String, Policy>()
+        val r = runtime(FakeChat(call("calendar.create_event", *createArgs)), policies, tools = listOf(create))
+        r.send("book it"); advanceUntilIdle()
+        policies["calendar.create_event"] = Policy.DENIED
+        r.approve(); advanceUntilIdle()
+        assertTrue(create.calls.isEmpty())
+    }
+
+    @Test fun cancelRightAfterApproveRunsNothing() = runTest {
+        val create = FakeTool("calendar.create_event")
+        val r = runtime(FakeChat(call("calendar.create_event", *createArgs)), tools = listOf(create))
+        r.send("book it"); advanceUntilIdle()
+        r.approve(); r.cancel(); advanceUntilIdle()
+        assertTrue(create.calls.isEmpty())
+    }
 }

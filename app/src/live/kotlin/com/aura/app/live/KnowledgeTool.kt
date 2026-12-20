@@ -56,7 +56,7 @@ fun knowledgeTool(context: Context, store: LiveStore): Tool = object : Tool {
             }
         }
 
-        if (policy.policyFor(ToolCatalog.byName("files.read_authorized_document")!!) != Policy.DENIED) {
+        if (listOf("files.search", "files.read_authorized_document").none { policy.policyFor(ToolCatalog.byName(it)!!) == Policy.DENIED }) {
             for ((path, text) in listTextDocuments(context)) {
                 if (text.isBlank()) continue
                 chunk(text).forEachIndexed { i, part -> passages += Passage("doc:$path#$i", "Document: $path", part) }

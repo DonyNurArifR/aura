@@ -1,5 +1,6 @@
 package com.aura.app.tools
 
+import android.provider.CalendarContract
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
@@ -39,6 +40,20 @@ private class CalendarTool(
     private val zone: () -> ZoneId,
     private val body: suspend (Map<String, String>, ZoneId) -> ToolResult,
 ) : Tool {
+    override suspend fun describe(args: Map<String, String>): String? = withContext(Dispatchers.IO) {
+        val id = args["event_id"]?.toLongOrNull() ?: return@withContext null
+        val uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id)
+        val columns = arrayOf(CalendarContract.Events.TITLE, CalendarContract.Events.DTSTART)
+        try {
+            context.contentResolver.query(uri, columns, null, null, null)?.use { c ->
+                if (!c.moveToFirst()) null
+                else "Event: ${oneLine(c.getString(0).orEmpty())}, ${local(c.getLong(1), zone())}"
+            }
+        } catch (e: SecurityException) {
+            null
+        }
+    }
+
     override suspend fun execute(args: Map<String, String>): ToolResult = withContext(Dispatchers.IO) {
         val granted = spec.platformPermissions.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
         if (!granted) return@withContext ToolResult.Failure(DENIED)
@@ -60,7 +75,7 @@ private fun getEvents(context: Context, zone: ZoneId, args: Map<String, String>)
         return ToolResult.Success("No events between ${local(from, zone)} and ${local(to, zone)}.")
     }
     return ToolResult.Success(
-        events.joinToString("\n") { "id=${it.id} | ${it.title} | ${local(it.start, zone)} - ${local(it.end, zone)}" },
+        events.joinToString("\n") { "id=${it.id} | ${oneLine(it.title)} | ${local(it.start, zone)} - ${local(it.end, zone)}" },
     )
 }
 

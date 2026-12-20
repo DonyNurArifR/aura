@@ -2,11 +2,11 @@
 
 | Layer | Where | Count (2026-12-20) |
 |---|---|---|
-| Policy, runtime, model store, time parsing | `core/src/test` | 37 pass |
+| Policy, runtime, model store, time parsing | `core/src/test` | 46 pass |
 | Simulated session | `app/src/test` | 9 pass |
 | Mockup journeys | `app/src/androidTestDemo` | 5 pass on an Android 36.1 emulator |
 | Real model tool call | `app/src/androidTest` | 1 pass with Gemma 4 E2B |
-| Native tools | `app/src/androidTestLive` | 19 pass (uninstalls the live app and its data afterwards) |
+| Native tools | `app/src/androidTestLive` | 28 pass, including the embedding test when `/data/local/tmp/aura/embed.litertlm` exists (uninstalls the live app and its data afterwards) |
 
 Live-build manual checks: `docs/RELEASE_READINESS.md`.
 

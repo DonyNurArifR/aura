@@ -19,7 +19,7 @@ echo "sdk.dir=$HOME/Library/Android/sdk" > local.properties
 ```
 Or open the folder in Android Studio, pick the build variant and press Run.
 
-**Live build:** needs a device or emulator with 8 GB RAM and 4 GB free. In the app: Models, Download (2.6 GB). Then Settings, Tool permissions, "Allow calendar and contacts in Android".
+**Live build:** needs a device or emulator with 8 GB RAM and 4 GB free. In the app: Models, Download Gemma 4 E2B (2.6 GB; EmbeddingGemma, 0.5 GB, is optional and adds search by meaning). Then Settings, Tool permissions, "Allow calendar and contacts in Android".
 
 ## Test
 ```sh

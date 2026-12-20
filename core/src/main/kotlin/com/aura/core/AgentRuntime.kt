@@ -205,13 +205,18 @@ class AgentRuntime(
         }
         if (decision == Decision.ASK) {
             val approvalCall = ToolCall(stepId, call.tool, call.args)
-            if (!requestApproval(taskId, stepId, tool.spec, approvalCall)) {
+            if (!requestApproval(taskId, stepId, tool, approvalCall)) {
                 setStep(taskId, stepId) { it.copy(status = StepStatus.DENIED) }
                 throw Halt(TaskStatus.CANCELLED, "You denied this step. Nothing was changed.")
             }
         }
 
         awaitRunning()
+        // The user may have revoked the tool while the card was on screen.
+        if (policy().decide(tool.spec) == Decision.DENY) {
+            setStep(taskId, stepId) { it.copy(status = StepStatus.DENIED) }
+            throw Halt(TaskStatus.FAILED, "Blocked by your policy for ${tool.spec.name}. Nothing was done.")
+        }
         setTaskStatus(taskId, TaskStatus.RUNNING)
         setStep(taskId, stepId) { it.copy(status = StepStatus.ACTIVE) }
         journal(_state.value)
@@ -236,13 +241,16 @@ class AgentRuntime(
         return result
     }
 
-    private suspend fun requestApproval(taskId: String, stepId: String, spec: ToolSpec, call: ToolCall): Boolean {
+    private suspend fun requestApproval(taskId: String, stepId: String, tool: Tool, call: ToolCall): Boolean {
+        val spec = tool.spec
+        val target = runCatching { tool.describe(call.args) }.getOrNull()
+        val explanation = listOfNotNull(explain(spec, call), target).joinToString("\n")
         val decision = CompletableDeferred<Boolean>()
         gate = decision
         setStep(taskId, stepId) { it.copy(status = StepStatus.AWAITING_APPROVAL) }
         setTaskStatus(taskId, TaskStatus.AWAITING_APPROVAL)
         _state.update {
-            it.copy(pendingApproval = ApprovalRequest(taskId, stepId, call, spec.sideEffect, explain(spec, call)))
+            it.copy(pendingApproval = ApprovalRequest(taskId, stepId, call, spec.sideEffect, explanation))
         }
         val approved = decision.await()
         gate = null

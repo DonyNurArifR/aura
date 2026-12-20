@@ -84,7 +84,7 @@ private fun walk(
     resolver.query(childrenUri, projection, null, null, null)?.use { c ->
         while (c.moveToNext() && matches.size < MAX_MATCHES) {
             val childId = c.getString(0) ?: continue
-            val name = c.getString(1)?.takeIf { it.isNotEmpty() } ?: continue
+            val name = c.getString(1)?.takeIf { it.isNotEmpty() && '\n' !in it } ?: continue
             val mime = c.getString(2)
             val path = prefix + name
             if (words.any { name.lowercase().contains(it) }) {

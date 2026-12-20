@@ -5,6 +5,7 @@ import com.aura.app.data.PastTask
 import com.aura.app.data.Settings
 import com.aura.app.data.StoreState
 import com.aura.core.Policy
+import com.aura.core.ToolCatalog
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -59,7 +60,9 @@ class Persisted(private val file: File) {
             history = history,
         )
     } catch (e: Exception) {
-        Saved(settings = Settings(useGpu = false))
+        // No file is a fresh install. A file that cannot be read may have held refusals, so allow nothing.
+        val policies = if (file.exists()) ToolCatalog.all.associate { it.name to Policy.DENIED } else emptyMap()
+        Saved(policies = policies, settings = Settings(useGpu = false))
     }
 
     fun appendHistory(task: PastTask, current: StoreState) {

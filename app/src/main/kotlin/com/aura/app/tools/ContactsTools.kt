@@ -63,7 +63,7 @@ private class ContactsDetailsTool(private val context: Context) : Tool {
                         if (d.getString(0) == Phone.CONTENT_ITEM_TYPE) numbers += value else emails += value
                     }
                 }
-                "$displayName | phone: ${numbers.orNone()} | email: ${emails.orNone()}"
+                "${oneLine(displayName)} | phone: ${numbers.orNone()} | email: ${emails.orNone()}"
             }
             ToolResult.Success(lines.joinToString("\n"))
         } catch (e: SecurityException) {
@@ -93,7 +93,7 @@ private class ContactsSearchTool(private val context: Context) : Tool {
                 buildList<String> {
                     while (size < MAX_CONTACTS && c.moveToNext()) {
                         val number = c.getString(1)?.takeIf { it.isNotBlank() } ?: continue
-                        add("${c.getString(0).orEmpty()} | $number")
+                        add("${oneLine(c.getString(0).orEmpty())} | ${oneLine(number)}")
                     }
                 }
             } ?: return@withContext ToolResult.Failure("The contacts provider did not respond.", retryable = true)
