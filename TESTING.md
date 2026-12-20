@@ -1,0 +1,16 @@
+# Testing
+
+| Layer | Where | Count (2026-12-20) |
+|---|---|---|
+| Policy rules | `core/src/test` | 4 pass |
+| Simulated session | `app/src/test` | 9 pass |
+| Mockup journeys | `app/src/androidTest` | 5 pass on the Medium_Phone_API_36.1 emulator |
+
+## Mockup review (2026-12-20)
+Checked from screenshots: navigation, approval, execution view, models, history, memory, settings, permissions. Found and fixed: title under the status bar, clipped policy chips, oversized status icon, stuck streaming message after Stop, sample answers not matching the request.
+
+## Not covered in the mockup
+- Dark theme and large font sizes not reviewed.
+- "Show execution trace", "Memory enabled", temperature, step limit and GPU settings change stored values only.
+- Journey 4 ends at the draft; it does not wait for Steven and then book.
+- No real model, tool, permission dialog or persistence.

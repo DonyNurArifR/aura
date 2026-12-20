@@ -1,0 +1,56 @@
+# AURA: product specification
+
+**Your intelligence. Your device. Your rules.**
+
+## Intent
+A personal agent that runs its model on the phone, reads the user's own data with permission, and performs real actions with the user in control. Not a chatbot.
+
+## Users
+One owner per device who wants help with calendar, notes, contacts, files and communication without sending that data to a service.
+
+## MVP (V1, Android only)
+In:
+- Chat, plus voice input through the Android speech recogniser.
+- Local model: catalogue, download, verify, load, switch, remove.
+- Agent runtime: multi-step tool calling, approval interrupts, pause, resume, cancel, recovery after process death.
+- Tools: calendar (read, free slot, create), contacts (search), notes (AURA's own), files (folders the user shares), dialer handoff, message draft handoff.
+- Per-tool permission policy, approval UI, execution history.
+- Local memory and search over notes and shared text documents.
+
+Out (V1): iOS, cloud models, reading other apps' data, sending messages without the user, purchases, always-on wake word, vision and audio input.
+
+## Key journeys
+| # | Request | Flow | Ends with |
+|---|---|---|---|
+| 1 | "Check my calendar tomorrow" | read events | answer from tool result |
+| 2 | "Schedule a meeting Friday 3 PM" | read, approve, create | verified event |
+| 3 | "Call my manager" | find contact, approve, open dialer | handoff, not claimed as called |
+| 4 | "Ask Steven if he's free, then book" | free slot, contact, draft | handoff; task waits for the user to confirm his reply, then books with approval |
+| 5 | "Find my architecture note" | notes search | cited note |
+| 6 | "Find the report I downloaded" | files search | result, or how to share the folder |
+
+AURA cannot read WhatsApp, so journey 4 resumes only when the user says Steven agreed.
+
+## Non-functional requirements
+- Works with no network after model download.
+- Never reports success without a successful tool result.
+- UI stays responsive during inference (no inference on the main thread).
+- Task state survives process death.
+- No personal data in logcat.
+- Targets (to be measured, not yet measured): first token under 3 s, model load under 15 s, on an 8 GB phone.
+
+## Constraints
+Android 12+ (minSdk 31, provisional until LiteRT-LM's minimum is checked). Models need 6 to 12 GB RAM. No public API for reading WhatsApp. Calls go through `ACTION_DIAL`. Files go through the Storage Access Framework. See `docs/RESEARCH.md`.
+
+## Risk register
+| Risk | Impact | Response |
+|---|---|---|
+| Gemma 4 tool calling unverified in LiteRT-LM | agent cannot act | device test early in Milestone 3; fall back to constrained JSON output parsed by AURA |
+| Small models pick wrong tools or arguments | wrong actions | schema validation, approval for every write, evaluation set |
+| Prompt injection from notes, files, contacts | unwanted actions | retrieved text marked as data; policy engine outside model control |
+| Model too large for device | crash | RAM check before download and load |
+| Emulator cannot prove performance | false confidence | real-device test needed before release |
+| Play policy on `specialUse` foreground service | rejected listing | review before release |
+
+## Status
+See `TASKS.md`. Phase 1 is a mockup: every operation is simulated.
