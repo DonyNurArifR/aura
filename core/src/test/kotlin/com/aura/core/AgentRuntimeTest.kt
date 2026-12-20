@@ -301,4 +301,11 @@ class AgentRuntimeTest {
         r.send("find the trip file"); advanceUntilIdle()
         assertEquals("trip.txt", search.calls.single()["query"])
     }
+
+    @Test fun emptyModelAnswerShowsWhatTheToolFound() = runTest {
+        val r = runtime(FakeChat(call("calendar.get_events", *readArgs), emptyList()))
+        r.send("what is on"); advanceUntilIdle()
+        val answer = r.state.value.messages.last().text
+        assertTrue("09:30 stand-up" in answer, answer)
+    }
 }

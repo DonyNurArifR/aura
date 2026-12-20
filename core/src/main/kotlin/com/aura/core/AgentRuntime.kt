@@ -138,6 +138,7 @@ class AgentRuntime(
 
     private suspend fun runTask(taskId: String, conversation: ModelChat, request: String) {
         var proposed = 0
+        var lastResult: String? = null
         try {
             var turn: Flow<ModelOutput> = conversation.send(request)
             while (true) {
@@ -155,7 +156,11 @@ class AgentRuntime(
                 // Text that precedes a tool request is not an answer.
                 if (calls.isNotEmpty()) removePartial()
                 if (calls.isEmpty()) {
-                    finish(taskId, TaskStatus.COMPLETED, text.toString())
+                    // Small models sometimes end a turn without a word. Show what was found instead of nothing.
+                    val answer = text.toString().ifBlank {
+                        lastResult?.let { "The model gave no answer. The last tool returned:\n$it" } ?: "The model gave no answer."
+                    }
+                    finish(taskId, TaskStatus.COMPLETED, answer)
                     return
                 }
                 val results = calls.map { call ->
@@ -163,7 +168,9 @@ class AgentRuntime(
                     if (proposed > maxSteps()) {
                         throw Halt(TaskStatus.FAILED, "Stopped after ${maxSteps()} steps.")
                     }
-                    call.tool to DATA_PREFIX + executeCall(taskId, call).forModel()
+                    val result = executeCall(taskId, call).forModel()
+                    lastResult = result
+                    call.tool to DATA_PREFIX + result
                 }
                 turn = conversation.sendToolResults(results)
             }

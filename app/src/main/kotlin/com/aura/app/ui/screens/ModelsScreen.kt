@@ -207,10 +207,11 @@ private fun InstallControls(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.s),
         ) {
-            if (active) {
-                StatusChip("Active", colors.success)
-            } else {
-                OutlinedButton(onClick = { store.select(model.id) }) { Text("Use") }
+            when {
+                // An embedding model cannot chat, so it has no "Use" action.
+                Capability.EMBEDDING in model.capabilities -> StatusChip("Installed", colors.success)
+                active -> StatusChip("Active", colors.success)
+                else -> OutlinedButton(onClick = { store.select(model.id) }) { Text("Use") }
             }
             TextButton(onClick = onRemove) { Text("Remove") }
         }
@@ -257,4 +258,5 @@ private fun Capability.label(): String = when (this) {
     Capability.VISION -> "Vision"
     Capability.AUDIO -> "Audio"
     Capability.THINKING -> "Thinking"
+    Capability.EMBEDDING -> "Search"
 }

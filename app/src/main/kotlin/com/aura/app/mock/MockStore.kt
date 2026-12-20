@@ -6,6 +6,7 @@ import com.aura.app.data.MemoryItem
 import com.aura.app.data.PastTask
 import com.aura.app.data.Settings
 import com.aura.app.data.StoreState
+import com.aura.core.Capability
 import com.aura.core.Capability.TEXT
 import com.aura.core.Capability.TOOL_CALLING
 import com.aura.core.Capability.VISION
@@ -59,7 +60,11 @@ class MockStore(private val scope: CoroutineScope) : AppStore {
     }
 
     override fun select(id: String) {
-        _state.update { if (it.installs[id] == InstallState.Installed) it.copy(activeModelId = id) else it }
+        _state.update { s ->
+            // Same rule as the live store: an embedding model is never the active chat model.
+            val chat = s.models.firstOrNull { it.id == id }?.let { Capability.EMBEDDING !in it.capabilities } ?: false
+            if (chat && s.installs[id] == InstallState.Installed) s.copy(activeModelId = id) else s
+        }
     }
 
     override fun deleteMemory(id: String) = _state.update { s -> s.copy(memories = s.memories.filterNot { it.id == id }) }

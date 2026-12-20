@@ -31,5 +31,15 @@ object ModelCatalog {
             "28299f30ee4d43294517a4ac93abd6163412f07f", 3_659_530_240,
             "0b2a8980ce155fd97673d8e820b4d29d9c7d99b8fa6806f425d969b145bd52e0", 12, "Stronger planning, needs more memory.",
         ),
+        CatalogEntry(
+            ModelInfo(
+                "embeddinggemma-2-740m", "EmbeddingGemma 2", "Gemma", 484_622_336, 8, 2_048,
+                setOf(Capability.EMBEDDING), "Apache-2.0", "Optional. Lets search match meaning, not only words.",
+            ),
+            ModelArtifact(
+                hf("litert-community/embeddinggemma-2-740m-litert-lm", "86b903a293f96d042bb92e1b7af333d94114458f", "embeddinggemma-2-740m.litertlm"),
+                "e7a8a2204b91e0f96e92960e84a09a89212e1633dcb7575a9bf3378b4df77f4c", 484_622_336, "embeddinggemma-2-740m.litertlm",
+            ),
+        ),
     )
 }

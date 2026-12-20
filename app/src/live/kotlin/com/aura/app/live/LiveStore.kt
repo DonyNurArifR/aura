@@ -11,7 +11,11 @@ import com.aura.app.data.NotesDb
 import com.aura.app.data.PastTask
 import com.aura.app.data.Settings
 import com.aura.app.data.StoreState
+import com.aura.app.llm.LiteRtEmbedder
 import com.aura.app.llm.LiteRtEngine
+import com.aura.core.CatalogEntry
+import com.aura.core.Capability
+import com.aura.core.Embedder
 import com.aura.core.InstallState
 import com.aura.core.ModelCatalog
 import com.aura.core.ModelChat
@@ -49,6 +53,9 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
     private var loaded: LiteRtEngine? = null
     private val loading = Mutex()
     private val downloads = mutableMapOf<String, Job>()
+    // Loaded on first use by knowledge.search and closed when its model is removed. Guarded by embedderLock.
+    private val embedderLock = Mutex()
+    private var embedder: LiteRtEmbedder? = null
 
     /** Called before the loaded model is replaced or unloaded. */
     var beforeModelChange: () -> Unit = {}
@@ -124,7 +131,7 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
         DownloadService.start(context)
         val job = scope.launch {
             models.install(entry.artifact).collect { setInstall(id, it) }
-            if (models.isInstalled(entry.artifact) && _state.value.activeModelId == null) select(id)
+            if (models.isInstalled(entry.artifact) && _state.value.activeModelId == null && !entry.isEmbedding()) select(id)
         }
         downloads[id] = job
         // Checked after completion: inside the job it still counts as active.
@@ -142,14 +149,19 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
     }
 
     override fun remove(id: String) {
+        val entry = ModelCatalog.entries.first { it.info.id == id }
         val wasActive = _state.value.activeModelId == id
         if (wasActive) change { it.copy(activeModelId = null) }
-        models.remove(ModelCatalog.entries.first { it.info.id == id }.artifact)
+        models.remove(entry.artifact)
         setInstall(id, InstallState.NotInstalled)
+        if (entry.isEmbedding()) scope.launch { embedderLock.withLock { closeEmbedder() } }
         if (wasActive) reloadModel()
     }
 
     override fun select(id: String) {
+        // An embedding model cannot chat, so it is never the active model.
+        val entry = ModelCatalog.entries.firstOrNull { it.info.id == id } ?: return
+        if (entry.isEmbedding()) return
         if (_state.value.installs[id] != InstallState.Installed || _state.value.activeModelId == id) return
         change { it.copy(activeModelId = id) }
         reloadModel()
@@ -164,7 +176,7 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
             loading.withLock {
                 engine.close()
                 gpuEngine.close()
-                val entry = ModelCatalog.entries.firstOrNull { it.info.id == _state.value.activeModelId }
+                val entry = ModelCatalog.entries.firstOrNull { it.info.id == _state.value.activeModelId && !it.isEmbedding() }
                 if (entry == null || !models.isInstalled(entry.artifact)) {
                     setStatus("Download a model in Models to start.")
                     return@withLock
@@ -188,6 +200,20 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
     }
 
     private fun setStatus(status: String?) = _state.update { it.copy(modelStatus = status) }
+
+    /** The installed embedding model, loaded on first call. Null when none is installed. */
+    suspend fun embedder(): Embedder? = embedderLock.withLock {
+        embedder ?: ModelCatalog.entries.firstOrNull { it.isEmbedding() }
+            ?.takeIf { models.isInstalled(it.artifact) }
+            ?.let { entry -> LiteRtEmbedder(models.file(entry.artifact).path, context.cacheDir.path).also { embedder = it } }
+    }
+
+    private fun closeEmbedder() {
+        embedder?.close()
+        embedder = null
+    }
+
+    private fun CatalogEntry.isEmbedding() = Capability.EMBEDDING in info.capabilities
 
     fun openChat(tools: List<ToolSpec>): ModelChat? {
         val current = loaded ?: return null

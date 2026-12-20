@@ -37,10 +37,14 @@ class NotesDb(context: Context) : SQLiteOpenHelper(context.applicationContext, D
             args += pattern
         }
         val selection = clauses.joinToString(" OR ")
+        return query(selection, args.toTypedArray(), SEARCH_LIMIT.toString())
+    }
 
-        readableDatabase.query(
-            TABLE, null, selection, args.toTypedArray(), null, null, "updated DESC", SEARCH_LIMIT.toString()
-        ).use { c ->
+    /** Every note, newest first. For search that must see all of them, such as knowledge.search. */
+    fun all(): List<Note> = query(null, null, null)
+
+    private fun query(selection: String?, args: Array<String>?, limit: String?): List<Note> =
+        readableDatabase.query(TABLE, null, selection, args, null, null, "updated DESC", limit).use { c ->
             val notes = ArrayList<Note>(c.count)
             val idIdx = c.getColumnIndexOrThrow("id")
             val titleIdx = c.getColumnIndexOrThrow("title")
@@ -54,9 +58,8 @@ class NotesDb(context: Context) : SQLiteOpenHelper(context.applicationContext, D
                     updated = c.getLong(updatedIdx),
                 )
             }
-            return notes
+            notes
         }
-    }
 
     /** Returns the new row id, or -1 if the insert failed. */
     fun create(title: String, body: String): Long {

@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import com.aura.app.data.NotesDb
 import com.aura.app.live.History
 import com.aura.app.live.LiveStore
+import com.aura.app.live.knowledgeTool
 import com.aura.app.tools.calendarTools
 import com.aura.app.tools.commsTools
 import com.aura.app.tools.contactsTools
@@ -47,7 +48,7 @@ class AuraApp : Application(), Application.ActivityLifecycleCallbacks {
         val history = History(store, File(filesDir, "journal.json"))
         history.recoverInterrupted()
         val tools = calendarTools(this) + contactsTools(this) + noteTools(store.notes) + fileTools(this) +
-            commsTools(this) { visibleActivities > 0 } + store.memoryTool
+            commsTools(this) { visibleActivities > 0 } + store.memoryTool + knowledgeTool(this, store)
         AgentRuntime(
             scope = scope,
             openChat = store::openChat,

@@ -1,6 +1,6 @@
 package com.aura.core
 
-enum class Capability { TEXT, TOOL_CALLING, VISION, AUDIO, THINKING }
+enum class Capability { TEXT, TOOL_CALLING, VISION, AUDIO, THINKING, EMBEDDING }
 
 data class ModelInfo(
     val id: String,

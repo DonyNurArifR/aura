@@ -37,6 +37,7 @@ object ToolCatalog {
         tool("calendar.update_event", "Change an existing calendar event", SideEffect.WRITE, "event_id", "title?", "start?", "end?", permission = "WRITE_CALENDAR"),
         tool("contacts.search", "Look up a contact by name", SideEffect.READ, "query", permission = "READ_CONTACTS"),
         tool("contacts.get_details", "Phone numbers and email addresses of one contact", SideEffect.READ, "name", permission = "READ_CONTACTS"),
+        tool("knowledge.search", "Search saved notes, saved facts and shared documents by meaning", SideEffect.READ, "query"),
         tool("memory.save", "Remember a fact about the user for later", SideEffect.WRITE, "text"),
         tool("notes.search", "Search your notes", SideEffect.READ, "query"),
         tool("notes.create", "Create a note", SideEffect.WRITE, "title", "body"),
