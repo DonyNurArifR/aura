@@ -14,6 +14,15 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            // Phones are arm64; the other ABIs only serve emulators and double the download.
+            ndk { abiFilters += "arm64-v8a" }
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
     flavorDimensions += "backend"
     productFlavors {
         // The mockup: scripted, no permissions, no network.
