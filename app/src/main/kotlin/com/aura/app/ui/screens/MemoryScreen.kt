@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -41,7 +42,7 @@ import com.aura.app.ui.theme.Space
 import kotlinx.coroutines.delay
 
 @Composable
-fun MemoryScreen(store: AppStore) {
+fun MemoryScreen(store: AppStore, onOpenNotes: () -> Unit) {
     val s by store.state.collectAsStateWithLifecycle()
     val simulated = LocalPlatform.current.simulated
     val shareFolder = LocalPlatform.current.shareFolder
@@ -81,6 +82,22 @@ fun MemoryScreen(store: AppStore) {
                             checked = s.settings.memoryEnabled,
                             onCheckedChange = { on -> store.updateSettings { it.copy(memoryEnabled = on) } },
                         )
+                    }
+                }
+            }
+
+            item {
+                AuraCard(onClick = onOpenNotes) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Notes", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "${s.notes.size} notes saved in AURA",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
                     }
                 }
             }

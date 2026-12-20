@@ -10,9 +10,10 @@
 | Read a shared text file; an instruction planted in it was ignored | real model, by hand |
 | Search by meaning found a note sharing no words with the question | real model, by hand |
 | Approval holds; a killed task runs nothing and is reported | by hand |
+| Chat restored after restart; clear conversation; notes screen list and delete | by hand |
 | Calendar, contacts, notes, dialer and SMS tools, argument errors | 27 device tests |
 | Embedding model ranks related text first | 1 device test |
-| Policy, runtime, model store, search index, time parsing | 46 JVM tests |
+| Policy, runtime, model store, search index, time parsing | 53 JVM tests |
 | Mockup journeys | 5 device tests, 9 JVM tests |
 | Shrunk release build (27 MB, arm64) loads and runs a tool | debug-signed smoke test |
 
@@ -25,10 +26,11 @@
 ## Known limitations
 - The small model can miscopy numbers (AURA blocks ungrounded ones) and can add detail a source does not contain.
 - A number planted in a note or file counts as grounded; check the contact name on the approval card.
-- Conversations are not saved. An interrupted task is reported, not resumed.
-- No context trimming: a very long conversation errors once, then starts fresh.
+- The last 100 messages are saved for display; after a restart the model does not remember them. An interrupted task is reported, not resumed.
+- A conversation too long for the model restarts with a fresh one (unit tested only); the model then forgets earlier turns.
+- The model sometimes ends a task without a reply; AURA then shows the tool result.
 - Search reads text files only, up to 200 files. The first search after adding many is slow.
-- No screen to browse notes. "Ask them, then book when they confirm" is not automated.
+- "Ask them, then book when they confirm" needs you to report the answer: AURA cannot read incoming messages.
 - See `SECURITY_REVIEW.md` for open security items.
 
 ## Before release

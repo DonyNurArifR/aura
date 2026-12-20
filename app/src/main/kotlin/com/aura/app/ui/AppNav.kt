@@ -32,6 +32,7 @@ import com.aura.app.ui.screens.AssistantScreen
 import com.aura.app.ui.screens.ExecutionScreen
 import com.aura.app.ui.screens.HistoryScreen
 import com.aura.app.ui.screens.MemoryScreen
+import com.aura.app.ui.screens.NotesScreen
 import com.aura.app.ui.screens.ModelsScreen
 import com.aura.app.ui.screens.PermissionsScreen
 import com.aura.app.ui.screens.SettingsScreen
@@ -98,7 +99,8 @@ fun AppNav(session: AgentSession, store: AppStore) {
                 ExecutionScreen(session, taskId = back.arguments?.getString("taskId").orEmpty(), onBack = { nav.popBackStack() })
             }
             composable(Tab.HISTORY.route) { HistoryScreen(session, store) }
-            composable(Tab.MEMORY.route) { MemoryScreen(store) }
+            composable(Tab.MEMORY.route) { MemoryScreen(store, onOpenNotes = { nav.navigate("notes") }) }
+            composable("notes") { NotesScreen(store, onBack = { nav.popBackStack() }) }
             composable(Tab.MODELS.route) { ModelsScreen(store) }
             composable(Tab.SETTINGS.route) { SettingsScreen(store, onOpenPermissions = { nav.navigate("permissions") }) }
             composable("permissions") { PermissionsScreen(store, onBack = { nav.popBackStack() }) }

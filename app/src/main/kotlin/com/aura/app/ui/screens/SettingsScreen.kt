@@ -40,6 +40,8 @@ import kotlin.math.roundToInt
 fun SettingsScreen(store: AppStore, onOpenPermissions: () -> Unit) {
     val s by store.state.collectAsStateWithLifecycle()
     var confirmClear by remember { mutableStateOf(false) }
+    var confirmChat by remember { mutableStateOf(false) }
+    val clearChat = LocalPlatform.current.clearChat
     val settings = s.settings
 
     AuraScreen(title = "Settings") { modifier ->
@@ -117,6 +119,19 @@ fun SettingsScreen(store: AppStore, onOpenPermissions: () -> Unit) {
                 }
             }
 
+            if (clearChat != null) {
+                item {
+                    AuraCard {
+                        Text(
+                            "Clearing the conversation removes the saved chat history. Memory is kept.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        OutlinedButton(onClick = { confirmChat = true }) { Text("Clear conversation") }
+                    }
+                }
+            }
+
             item { SectionHeader("About") }
             item {
                 AuraCard {
@@ -128,6 +143,23 @@ fun SettingsScreen(store: AppStore, onOpenPermissions: () -> Unit) {
                     )
                 }
             }
+        }
+
+        if (confirmChat) {
+            AlertDialog(
+                onDismissRequest = { confirmChat = false },
+                title = { Text("Clear conversation?") },
+                text = { Text("The saved chat history will be removed. Memory and notes are kept. This cannot be undone.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        clearChat?.invoke()
+                        confirmChat = false
+                    }) { Text("Clear", color = MaterialTheme.colorScheme.error) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmChat = false }) { Text("Cancel") }
+                },
+            )
         }
 
         if (confirmClear) {

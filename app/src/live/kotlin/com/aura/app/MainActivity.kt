@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.aura.app.data.NotesDb
 import com.aura.app.live.History
+import com.aura.app.live.SavedChat
 import com.aura.app.live.LiveStore
 import com.aura.app.live.knowledgeTool
 import com.aura.app.tools.calendarTools
@@ -34,7 +35,12 @@ import com.aura.app.ui.components.LocalPlatform
 import com.aura.app.ui.components.Platform
 import com.aura.app.ui.theme.AuraTheme
 import com.aura.core.AgentRuntime
+import com.aura.core.Tool
+import com.aura.core.ToolResult
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -44,10 +50,12 @@ class AuraApp : Application(), Application.ActivityLifecycleCallbacks {
 
     val store by lazy { LiveStore(this, scope, NotesDb(this)) }
 
+    private val savedChat by lazy { SavedChat(File(filesDir, "chat.json")) }
+
     val session by lazy {
         val history = History(store, File(filesDir, "journal.json"))
         history.recoverInterrupted()
-        val tools = calendarTools(this) + contactsTools(this) + noteTools(store.notes) + fileTools(this) +
+        val tools = calendarTools(this) + contactsTools(this) + refreshingNotes(noteTools(store.notes)) + fileTools(this) +
             commsTools(this) { visibleActivities > 0 } + store.memoryTool + knowledgeTool(this, store)
         AgentRuntime(
             scope = scope,
@@ -56,9 +64,26 @@ class AuraApp : Application(), Application.ActivityLifecycleCallbacks {
             policy = store::runtimePolicy,
             maxSteps = { store.state.value.settings.maxToolSteps },
             journal = history::observe,
+            initialMessages = savedChat.load(),
         ).also { runtime ->
             store.beforeModelChange = runtime::reset
             scope.launch { runtime.state.collect { history.observe(it) } }
+            scope.launch(Dispatchers.IO) {
+                runtime.state.map { s -> s.messages.filter { !it.streaming } }
+                    .distinctUntilChanged()
+                    .collect { messages -> runCatching { savedChat.save(messages) } }
+            }
+        }
+    }
+
+    /** Stops any task, forgets the model chat and empties the conversation. The saved file follows on its next write. */
+    fun clearChat() = session.clear()
+
+    /** Notes tools change the database, so the notes screen is refreshed after each one runs. */
+    private fun refreshingNotes(tools: List<Tool>): List<Tool> = tools.map { tool ->
+        object : Tool by tool {
+            override suspend fun execute(args: Map<String, String>): ToolResult =
+                tool.execute(args).also { store.refreshNotes() }
         }
     }
 
@@ -112,6 +137,7 @@ class MainActivity : ComponentActivity() {
             // Only the on-device recogniser: audio must not leave the phone.
             listen = if (SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) ::listen else null,
             shareFolder = { folder.launch(null) },
+            clearChat = { app.clearChat() },
             allowAndroidPermissions = {
                 permissions.launch(
                     arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR, Manifest.permission.READ_CONTACTS),

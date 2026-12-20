@@ -32,8 +32,12 @@ class AgentRuntime(
     private val maxSteps: () -> Int = { 8 },
     private val journal: suspend (SessionState) -> Unit = {},
     private val clock: () -> Long = System::currentTimeMillis,
+    /** Earlier conversation shown as history. Never sent to the model and never run. */
+    initialMessages: List<Message> = emptyList(),
 ) : AgentSession {
-    private val _state = MutableStateFlow(SessionState())
+    private val _state = MutableStateFlow(
+        SessionState(messages = initialMessages.map { it.copy(taskId = null, streaming = false) }),
+    )
     override val state: StateFlow<SessionState> = _state
 
     /** False while paused. Tool steps wait on this before they run. */
@@ -45,13 +49,15 @@ class AgentRuntime(
     private val seenNumbers = mutableSetOf<String>()
     /** Pending approval decision: true = approved, false = denied. */
     private var gate: CompletableDeferred<Boolean>? = null
-    private var seq = 0
+    /** Starts after the highest number in any restored id, so new ids never collide with restored ones. */
+    private var seq = initialMessages.maxOfOrNull { m -> m.id.filter(Char::isDigit).toIntOrNull() ?: 0 } ?: 0
 
     override fun send(text: String) {
         val request = text.trim()
         if (request.isBlank() || _state.value.activeTask != null) return
         append(Message(nextId("m"), Role.USER, request))
 
+        val reused = chat != null
         val conversation = chat ?: openChat(offeredSpecs())?.also { chat = it }
         if (conversation == null) {
             append(Message(nextId("m"), Role.AGENT, "No model loaded. Pick one in Models."))
@@ -63,7 +69,7 @@ class AgentRuntime(
         }
         running.value = true
         seenNumbers += numbersIn(request)
-        job = scope.launch { runTask(taskId, conversation, request) }
+        job = scope.launch { runTask(taskId, conversation, request, reused) }
     }
 
     override fun approve() {
@@ -136,7 +142,17 @@ class AgentRuntime(
         discardChat()
     }
 
-    private suspend fun runTask(taskId: String, conversation: ModelChat, request: String) {
+    /** Stops any running task, forgets the model conversation, and empties messages and tasks. */
+    fun clear() {
+        job?.cancel()
+        job = null
+        gate = null
+        running.value = true
+        discardChat()
+        _state.value = SessionState()
+    }
+
+    private suspend fun runTask(taskId: String, conversation: ModelChat, request: String, reused: Boolean) {
         var proposed = 0
         var lastResult: String? = null
         try {
@@ -181,6 +197,14 @@ class AgentRuntime(
             throw e
         } catch (e: Exception) {
             discardChat()
+            // An old conversation can outgrow the model's context. If no tool was proposed yet, starting over is safe.
+            val fresh = if (reused && proposed == 0) openChat(offeredSpecs())?.also { chat = it } else null
+            if (fresh != null) {
+                removePartial()
+                seenNumbers += numbersIn(request)
+                runTask(taskId, fresh, request, reused = false)
+                return
+            }
             finish(taskId, TaskStatus.FAILED, "Model error: ${e.message ?: e::class.simpleName}")
         }
     }

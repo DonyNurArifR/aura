@@ -2,7 +2,7 @@
 
 | Layer | Where | Count (2026-12-20) |
 |---|---|---|
-| Policy, runtime, model store, time parsing | `core/src/test` | 46 pass |
+| Policy, runtime, model store, time parsing | `core/src/test` | 53 pass |
 | Simulated session | `app/src/test` | 9 pass |
 | Mockup journeys | `app/src/androidTestDemo` | 5 pass on an Android 36.1 emulator |
 | Real model tool call | `app/src/androidTest` | 1 pass with Gemma 4 E2B |

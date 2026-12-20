@@ -7,6 +7,7 @@ import android.net.Uri
 import com.aura.app.data.AppStore
 import com.aura.app.data.IndexedSource
 import com.aura.app.data.MemoryItem
+import com.aura.app.data.NoteItem
 import com.aura.app.data.NotesDb
 import com.aura.app.data.PastTask
 import com.aura.app.data.Settings
@@ -28,6 +29,7 @@ import com.aura.core.ToolResult
 import com.aura.core.ToolSpec
 import com.google.ai.edge.litertlm.Backend
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -36,6 +38,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.time.LocalDateTime
@@ -65,6 +68,7 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
 
     init {
         reloadModel()
+        refreshNotes()
     }
 
     private fun initial(): StoreState {
@@ -252,6 +256,24 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
     override fun clearMemories() {
         beforeModelChange()
         change { it.copy(memories = emptyList()) }
+    }
+
+    /** Reads every note from the database off the main thread and publishes the list. */
+    fun refreshNotes() {
+        scope.launch {
+            val items = withContext(Dispatchers.IO) {
+                runCatching { notes.all().map { NoteItem(it.id.toString(), it.title, it.body) } }.getOrNull()
+            } ?: return@launch
+            _state.update { it.copy(notes = items) }
+        }
+    }
+
+    override fun deleteNote(id: String) {
+        val numeric = id.toLongOrNull() ?: return
+        scope.launch {
+            withContext(Dispatchers.IO) { notes.delete(numeric) }
+            refreshNotes()
+        }
     }
 
     override fun toggleSource(id: String) {

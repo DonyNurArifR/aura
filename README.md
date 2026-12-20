@@ -14,6 +14,7 @@ A local-first personal AI agent for Android. A Gemma 4 model runs on the phone, 
 - **On-device model** (Gemma 4 E2B or E4B, via LiteRT-LM), downloaded in the app and hash-checked.
 - **Phone tools:** calendar, contacts, notes, files in folders you share, dialer and message drafts.
 - **Search by meaning** over notes, saved facts and shared text files (optional EmbeddingGemma model).
+- **Saved chat and notes screen:** history survives a restart and can be cleared.
 - **Control:** per-tool policy, approval cards, pause and stop, execution history.
 - **Safety:** sending and deleting always need approval; retrieved text is treated as data; invented phone numbers and ids are rejected. Limits are in [SECURITY.md](SECURITY.md) and the [security review](docs/SECURITY_REVIEW.md).
 

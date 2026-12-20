@@ -14,7 +14,6 @@
 ## Next
 1. Physical phone run, CPU and GPU.
 2. Tool-accuracy evaluation set.
-3. Save conversations; trim long context; notes screen.
-4. Release signing and Play policy check.
+3. Release signing and Play policy check.
 
 Evidence and gaps: `docs/RELEASE_READINESS.md`. Worker briefs: `docs/tasks/`.

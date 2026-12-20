@@ -8,6 +8,7 @@ import com.aura.core.ToolSpec
 import kotlinx.coroutines.flow.StateFlow
 
 data class MemoryItem(val id: String, val text: String, val source: String, val addedLabel: String)
+data class NoteItem(val id: String, val title: String, val body: String)
 data class IndexedSource(val id: String, val name: String, val kind: String, val items: Int, val enabled: Boolean)
 data class PastTask(
     val id: String, val request: String, val outcome: String, val succeeded: Boolean,
@@ -33,6 +34,7 @@ data class StoreState(
     val memories: List<MemoryItem>,
     val sources: List<IndexedSource>,
     val history: List<PastTask>,
+    val notes: List<NoteItem> = emptyList(),
     /** True when nothing behind the UI is real. Drives the SIMULATED badges. */
     val simulated: Boolean = false,
     /** Why the active model cannot answer yet, or null when it can. */
@@ -53,4 +55,5 @@ interface AppStore {
     fun deleteMemory(id: String)
     fun clearMemories()
     fun toggleSource(id: String)
+    fun deleteNote(id: String)
 }

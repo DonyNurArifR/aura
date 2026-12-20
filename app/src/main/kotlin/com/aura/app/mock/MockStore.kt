@@ -3,6 +3,7 @@ package com.aura.app.mock
 import com.aura.app.data.AppStore
 import com.aura.app.data.IndexedSource
 import com.aura.app.data.MemoryItem
+import com.aura.app.data.NoteItem
 import com.aura.app.data.PastTask
 import com.aura.app.data.Settings
 import com.aura.app.data.StoreState
@@ -69,6 +70,7 @@ class MockStore(private val scope: CoroutineScope) : AppStore {
 
     override fun deleteMemory(id: String) = _state.update { s -> s.copy(memories = s.memories.filterNot { it.id == id }) }
     override fun clearMemories() = _state.update { it.copy(memories = emptyList()) }
+    override fun deleteNote(id: String) = _state.update { s -> s.copy(notes = s.notes.filterNot { it.id == id }) }
     override fun toggleSource(id: String) = _state.update { s ->
         s.copy(sources = s.sources.map { if (it.id == id) it.copy(enabled = !it.enabled) else it })
     }
@@ -94,6 +96,10 @@ class MockStore(private val scope: CoroutineScope) : AppStore {
                 MemoryItem("m1", "Prefers meetings after 10:00", "From a chat", "3 days ago"),
                 MemoryItem("m2", "Manager is Dana Whitfield", "From contacts", "last week"),
                 MemoryItem("m3", "Goes to the gym on Tuesdays and Thursdays", "From calendar", "2 weeks ago"),
+            ),
+            notes = listOf(
+                NoteItem("n1", "Trip packing", "Passport, charger, the blue jacket."),
+                NoteItem("n2", "Project architecture", "Three layers: UI, runtime, tools. Tools never call each other."),
             ),
             sources = listOf(
                 IndexedSource("notes", "AURA notes", "Notes", 42, true),

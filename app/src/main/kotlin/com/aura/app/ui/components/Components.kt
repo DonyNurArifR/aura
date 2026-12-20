@@ -40,6 +40,8 @@ data class Platform(
     val allowAndroidPermissions: (() -> Unit)? = null,
     /** Reads text aloud with a voice that works offline, or null when this device has none. */
     val speak: ((String) -> Unit)? = null,
+    /** Clears the saved conversation, or null when this platform keeps none to clear. */
+    val clearChat: (() -> Unit)? = null,
 )
 
 val LocalPlatform = staticCompositionLocalOf { Platform() }
