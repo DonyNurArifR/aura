@@ -104,8 +104,7 @@ fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: () -> Unit, 
             Text("AURA", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             IconButton(onClick = onMenu) { Icon(Icons.Outlined.Menu, contentDescription = "Menu") }
         }
-        // With no model, the welcome text below already says what to do.
-        val status = st.modelStatus?.takeIf { st.activeModelId != null } ?: if (platform.simulated) "Demo: replies are scripted." else null
+        val status = st.modelStatus ?: if (platform.simulated) "Demo: replies are scripted." else null
         status?.let {
             Text(
                 it,
@@ -131,6 +130,10 @@ fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: () -> Unit, 
                     contentPadding = PaddingValues(horizontal = Margin, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Top),
                 ) {
+                    // Nothing written yet, or the model is still reasoning.
+                    if (working && s.messages.lastOrNull()?.streaming != true) {
+                        item(key = "thinking") { Text("Thinking\u2026", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
                     itemsIndexed(messages, key = { _, m -> m.id }) { index, message ->
                         MessageItem(
                             message,
@@ -157,7 +160,7 @@ fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: () -> Unit, 
 @Composable
 private fun Welcome(needsModel: Boolean, onModels: () -> Unit, onPick: (String) -> Unit, modifier: Modifier) {
     Column(modifier.fillMaxWidth().padding(horizontal = Margin, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(if (needsModel) "Get a model first" else "What do you need?", style = MaterialTheme.typography.headlineMedium)
+        Text(if (needsModel) "Pick a model first" else "What do you need?", style = MaterialTheme.typography.headlineMedium)
         Text(
             if (needsModel) {
                 "AURA runs on this phone. Download a model once, then chat without a connection."

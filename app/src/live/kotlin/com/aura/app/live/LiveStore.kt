@@ -17,6 +17,7 @@ import com.aura.app.llm.LiteRtEngine
 import com.aura.core.CatalogEntry
 import com.aura.core.Capability
 import com.aura.core.Embedder
+import com.aura.core.HiddenThinking
 import com.aura.core.InstallState
 import com.aura.core.Message
 import com.aura.core.ModelCatalog
@@ -55,6 +56,8 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
     private val engine = LiteRtEngine(context.cacheDir.path)
     private val gpuEngine = LiteRtEngine(context.cacheDir.path, Backend.GPU())
     private var loaded: LiteRtEngine? = null
+    /** Holds the id of a model while it loads. Still there at start means loading it killed the app. */
+    private val loadingMark = File(context.filesDir, "loading")
     private val loading = Mutex()
     private val downloads = mutableMapOf<String, Job>()
     // Loaded on first use by knowledge.search and closed when its model is removed. Guarded by embedderLock.
@@ -68,7 +71,8 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
     override val state: StateFlow<StoreState> = _state
 
     init {
-        reloadModel()
+        val crashed = recoverFromCrashedLoad()
+        reloadModel(noModel = crashed?.let { "$it stopped AURA while loading. Pick another model in Models." })
         refreshNotes()
     }
 
@@ -87,6 +91,23 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
             history = saved.history,
         )
     }
+
+    /** A native crash cannot be caught, so without this the same model would crash every start. */
+    private fun recoverFromCrashedLoad(): String? {
+        val id = runCatching { loadingMark.readText() }.getOrNull() ?: return null
+        loadingMark.delete()
+        val entry = ModelCatalog.entries.firstOrNull { it.info.id == id } ?: return null
+        deleteEngineCache(entry)
+        if (_state.value.activeModelId != id) return null
+        change { it.copy(activeModelId = null) }
+        return entry.info.displayName
+    }
+
+    /** The engine writes its own cache, about as large as the model, the first time it loads one. */
+    private fun engineCache(entry: CatalogEntry): List<File> =
+        context.cacheDir.listFiles { file -> file.name.startsWith(entry.artifact.fileName) }.orEmpty().toList()
+
+    private fun deleteEngineCache(entry: CatalogEntry) = engineCache(entry).forEach { it.delete() }
 
     private fun change(transform: (StoreState) -> StoreState) {
         _state.update(transform)
@@ -133,6 +154,12 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
             setInstall(id, InstallState.Failed("This phone has too little memory. ${entry.info.minRamGb} GB is needed."))
             return
         }
+        // The file itself, then the engine's cache of about the same size.
+        val needed = entry.artifact.sizeBytes * 2
+        if (context.filesDir.usableSpace < needed) {
+            setInstall(id, InstallState.Failed("Not enough free storage. About ${gigabytes(needed)} GB is needed."))
+            return
+        }
         DownloadService.start(context)
         val job = scope.launch {
             models.install(entry.artifact).collect { setInstall(id, it) }
@@ -158,6 +185,7 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
         val wasActive = _state.value.activeModelId == id
         if (wasActive) change { it.copy(activeModelId = null) }
         models.remove(entry.artifact)
+        deleteEngineCache(entry)
         setInstall(id, InstallState.NotInstalled)
         if (entry.isEmbedding()) scope.launch { embedderLock.withLock { closeEmbedder() } }
         if (wasActive) reloadModel()
@@ -174,7 +202,8 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
 
     private fun setInstall(id: String, state: InstallState) = _state.update { it.copy(installs = it.installs + (id to state)) }
 
-    private fun reloadModel() {
+    /** [noModel] is what to say if there is nothing to load. */
+    private fun reloadModel(noModel: String? = null) {
         beforeModelChange()
         loaded = null
         scope.launch {
@@ -183,10 +212,16 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
                 gpuEngine.close()
                 val entry = ModelCatalog.entries.firstOrNull { it.info.id == _state.value.activeModelId && !it.isEmbedding() }
                 if (entry == null || !models.isInstalled(entry.artifact)) {
-                    setStatus("Download a model in Models to start.")
+                    setStatus(noModel)
+                    return@withLock
+                }
+                // Without room for its cache the engine aborts the whole app.
+                if (engineCache(entry).isEmpty() && context.cacheDir.usableSpace < entry.artifact.sizeBytes * 11 / 10) {
+                    setStatus("Free about ${gigabytes(entry.artifact.sizeBytes * 11 / 10)} GB to load ${entry.info.displayName}.")
                     return@withLock
                 }
                 setStatus("Loading ${entry.info.displayName}")
+                loadingMark.writeText(entry.info.id)
                 val path = models.file(entry.artifact).path
                 val preferred = if (_state.value.settings.useGpu) listOf(gpuEngine, engine) else listOf(engine)
                 var error: Throwable? = null
@@ -199,10 +234,13 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
                         error = e
                     }
                 }
+                loadingMark.delete()
                 setStatus(if (loaded == null) "Model failed to load: ${error?.message}" else null)
             }
         }
     }
+
+    private fun gigabytes(bytes: Long) = String.format(Locale.US, "%.1f", bytes / 1_000_000_000.0)
 
     private fun setStatus(status: String?) = _state.update { it.copy(modelStatus = status) }
 
@@ -228,7 +266,9 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
             "send anything. If asked to, say so plainly and never claim it was done.\n" +
             "Writing is part of chatting: stories, emails, explanations, lists and code, at whatever length is asked for.\n" +
             "Answer in the user's language, briefly unless more is asked for. If you are not sure of a fact, say so."
-        return current.startChat(prompt, tools, _state.value.settings.temperature, history)
+        val chat = current.startChat(prompt, tools, _state.value.settings.temperature, history)
+        val model = _state.value.models.firstOrNull { it.id == _state.value.activeModelId }
+        return if (model != null && Capability.THINKING in model.capabilities) HiddenThinking(chat) else chat
     }
 
     // Memory and sources

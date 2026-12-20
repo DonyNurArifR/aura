@@ -2,7 +2,7 @@
 
 **Your intelligence. Your device. Your rules.**
 
-A private chatbot for Android. A Gemma 4 model runs on the phone. No account, no backend, no analytics.
+A private chatbot for Android. An open model runs on the phone. No account, no backend, no analytics.
 
 This is V1 of a local alternative to cloud assistants: V2 will automate built-in apps and V3 third-party apps (see [PROJECT.md](PROJECT.md)).
 
@@ -13,7 +13,7 @@ This is V1 of a local alternative to cloud assistants: V2 will automate built-in
 | <img src="docs/screenshots/chat-light.png" width="240" alt="A reply formatted as a list"> | <img src="docs/screenshots/chat-dark.png" width="240" alt="The same chat in the dark theme"> | <img src="docs/screenshots/chats-dark.png" width="240" alt="List of saved chats"> |
 
 ## What it does
-- **On-device model** (Gemma 4 E2B or E4B, via LiteRT-LM), downloaded in the app and hash-checked. Chat works offline afterwards.
+- **On-device models** via LiteRT-LM: Gemma 4 E2B and E4B, Qwen 2.5 1.5B, DeepSeek R1 1.5B, Phi-4 mini. Downloaded in the app and hash-checked; chat works offline afterwards.
 - **Chats:** several, saved on the phone. A reopened chat keeps its recent context.
 - **Replies:** streamed, with headings, lists and code blocks. Stop, copy and regenerate.
 - **Voice:** on-device speech input and offline spoken replies, where the phone has them.
@@ -36,7 +36,7 @@ Or open the folder in Android Studio, pick the build variant and press Run.
 | `demo` | Scripted replies. No permissions, no network |
 | `live` | Real model |
 
-**Live build:** needs 8 GB RAM and 4 GB free. In the app: Choose a model, then Get (Gemma 4 E2B, 2.6 GB).
+**Live build:** needs 8 GB RAM and about 6 GB free (a model plus the engine's cache of similar size). In the app: Choose a model, then Get (Gemma 4 E2B, 2.6 GB).
 
 ## Test
 ```sh

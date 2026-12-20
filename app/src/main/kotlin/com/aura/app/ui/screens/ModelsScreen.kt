@@ -85,7 +85,7 @@ private fun ModelRows(model: ModelInfo, s: StoreState, store: AppStore, onRemove
         InstallState.Verifying -> "Checking the file"
         is InstallState.Failed -> install.reason
         InstallState.Installed -> if (s.activeModelId == model.id) "In use \u00B7 $facts" else facts
-        InstallState.NotInstalled -> facts
+        InstallState.NotInstalled -> "${model.description}\n$facts"
     }
     ListRow(model.displayName, note) {
         when (install) {
