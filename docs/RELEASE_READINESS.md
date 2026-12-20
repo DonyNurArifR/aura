@@ -15,6 +15,7 @@
 | SmolLM3 3B, Granite 4.0 1B load and answer; both failed to repeat the name back | emulator, debug build |
 | SmolLM2 360M downloaded with the in-app button; a file imported through the file picker, used and removed | by hand, debug build |
 | DeepSeek reasoning is hidden; a model that crashed while loading is switched off with a message | by hand |
+| Two models downloaded in the app and a file imported and used; removing a model mid-reply keeps the partial reply without freezing | by hand, release build (debug-key signature) |
 | Chat behaviour, Markdown, hidden reasoning, model import, runtime, model store, tools' logic | 67 core tests |
 | Chat storage: restart, switching, deleting, unreadable file | 4 unit tests |
 | Send, stop, new chat, reopen, delete, models, settings | 5 device tests (scripted replies) |
@@ -24,7 +25,7 @@ Release APK: 27 MB, arm64, permissions limited to network, microphone, notificat
 
 ## Not verified
 - Any physical phone. GPU. Voice input and spoken replies. Gemma 4 E4B (never run). Copy buttons.
-- In-app download of the other new models (same URLs and hashes, fetched outside the app). Import and the new models in a release build.
+- In-app download of most new models (same URLs and hashes, fetched outside the app).
 - The free-storage refusals.
 - A very long chat on the real model (the history limit and retry are unit tested only).
 

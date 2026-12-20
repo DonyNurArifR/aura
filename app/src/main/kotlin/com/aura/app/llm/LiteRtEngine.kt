@@ -25,11 +25,18 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.Executors
 import kotlin.random.Random
 
 /** Model names for tools cannot safely contain dots, so they are mapped on the way in and out. */
 private fun String.toModelName() = replace(".", "__")
 private fun String.toToolName() = replace("__", ".")
+
+/**
+ * Closing native objects blocks while the model is still generating, so it happens on this one thread:
+ * never the screen's, and in order, so a conversation is gone before its engine is.
+ */
+private val closer = Executors.newSingleThreadExecutor()
 
 private class DeclaredTool(private val spec: ToolSpec) : OpenApiTool {
     override fun getToolDescriptionJsonString(): String {
@@ -74,7 +81,12 @@ private class LiteRtChat(private val conversation: Conversation) : ModelChat {
         if (calls.isNotEmpty()) emit(ModelOutput.ToolRequest(calls))
     }.flowOn(Dispatchers.IO)
 
-    override fun close() = conversation.close()
+    override fun close() {
+        closer.execute {
+            runCatching { conversation.cancelProcess() }
+            runCatching { conversation.close() }
+        }
+    }
 }
 
 class LiteRtEngine(private val cacheDir: String, private val backend: Backend = Backend.CPU()) : ModelEngine {
@@ -82,6 +94,8 @@ class LiteRtEngine(private val cacheDir: String, private val backend: Backend = 
 
     override suspend fun load(modelPath: String) = withContext(Dispatchers.IO) {
         close()
+        // Two models in memory at once can be more than the phone has.
+        closer.submit {}.get()
         engine = Engine(EngineConfig(modelPath = modelPath, backend = backend, cacheDir = cacheDir)).also { it.initialize() }
     }
 
@@ -103,7 +117,8 @@ class LiteRtEngine(private val cacheDir: String, private val backend: Backend = 
     }
 
     override fun close() {
-        engine?.close()
+        val old = engine ?: return
         engine = null
+        closer.execute { runCatching { old.close() } }
     }
 }
