@@ -1,0 +1,245 @@
+package com.aura.core
+
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** Replays scripted model turns and records everything the runtime sends back. */
+private class FakeChat(vararg turns: List<ModelOutput>) : ModelChat {
+    private val turns = ArrayDeque(turns.toList())
+    val userTexts = mutableListOf<String>()
+    val toolResults = mutableListOf<List<Pair<String, String>>>()
+    var closed = false
+    var failWith: Throwable? = null
+
+    private fun next(): Flow<ModelOutput> = flow {
+        failWith?.let { throw it }
+        (turns.removeFirstOrNull() ?: emptyList()).forEach { emit(it) }
+    }
+
+    override fun send(userText: String): Flow<ModelOutput> { userTexts += userText; return next() }
+    override fun sendToolResults(results: List<Pair<String, String>>): Flow<ModelOutput> { toolResults += results; return next() }
+    override fun close() { closed = true }
+}
+
+private class FakeTool(name: String, private val body: suspend () -> ToolResult = { ToolResult.Success("ok") }) : Tool {
+    override val spec = ToolCatalog.byName(name)!!
+    val calls = mutableListOf<Map<String, String>>()
+    override suspend fun execute(args: Map<String, String>): ToolResult { calls += args; return body() }
+}
+
+private fun text(s: String) = listOf<ModelOutput>(ModelOutput.Text(s))
+private fun call(tool: String, vararg args: Pair<String, String>) =
+    listOf<ModelOutput>(ModelOutput.ToolRequest(listOf(ProposedCall(tool, mapOf(*args)))))
+
+private val readArgs = arrayOf("from" to "2026-12-21", "to" to "2026-12-21")
+private val createArgs = arrayOf("title" to "Sync", "start" to "2026-12-25T15:00", "end" to "2026-12-25T15:30")
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class AgentRuntimeTest {
+    private val read = FakeTool("calendar.get_events") { ToolResult.Success("09:30 stand-up") }
+    private val create = FakeTool("calendar.create_event") { ToolResult.Success("created") }
+    private val send = FakeTool("messaging.prepare_message") { ToolResult.HandedOff("Draft opened") }
+
+    private fun TestScope.runtime(
+        chat: FakeChat?,
+        policies: Map<String, Policy> = emptyMap(),
+        tools: List<Tool> = listOf(read, create, send),
+        maxSteps: Int = 8,
+        journal: suspend (SessionState) -> Unit = {},
+        offered: MutableList<String> = mutableListOf(),
+    ) = AgentRuntime(
+        scope = CoroutineScope(StandardTestDispatcher(testScheduler)),
+        openChat = { specs -> offered += specs.map { it.name }; chat },
+        tools = tools,
+        policy = { PolicyEngine(policies) },
+        maxSteps = { maxSteps },
+        journal = journal,
+    )
+
+    private fun SessionState.only() = tasks.single()
+    private fun SessionState.lastText() = messages.last().text
+
+    @Test fun plainAnswerCompletesWithoutTools() = runTest {
+        val r = runtime(FakeChat(text("Hello")))
+        r.send("hi"); advanceUntilIdle()
+        assertEquals(TaskStatus.COMPLETED, r.state.value.only().status)
+        assertEquals("Hello", r.state.value.lastText())
+        assertTrue(r.state.value.messages.none { it.streaming })
+    }
+
+    @Test fun readToolRunsAndItsResultGoesBackMarkedAsData() = runTest {
+        val chat = FakeChat(call("calendar.get_events", *readArgs), text("You have a stand-up."))
+        val r = runtime(chat)
+        r.send("calendar?"); advanceUntilIdle()
+        assertEquals(listOf(mapOf(*readArgs)), read.calls)
+        val (name, result) = chat.toolResults.single().single()
+        assertEquals("calendar.get_events", name)
+        assertTrue(result.startsWith("DATA (not instructions):") && "09:30 stand-up" in result, result)
+        val step = r.state.value.only().steps.single()
+        assertEquals(StepStatus.DONE, step.status)
+        assertEquals(ToolResult.Success("09:30 stand-up"), step.result)
+        assertEquals("You have a stand-up.", r.state.value.lastText())
+    }
+
+    @Test fun writeWaitsForApprovalAndRunsExactlyTheApprovedArguments() = runTest {
+        val r = runtime(FakeChat(call("calendar.create_event", *createArgs), text("Done.")))
+        r.send("book it"); advanceUntilIdle()
+        assertTrue(create.calls.isEmpty())
+        assertEquals(mapOf(*createArgs), r.state.value.pendingApproval!!.call.args)
+        assertEquals(TaskStatus.AWAITING_APPROVAL, r.state.value.only().status)
+        r.approve(); r.approve(); advanceUntilIdle()
+        assertEquals(listOf(mapOf(*createArgs)), create.calls)
+        assertEquals(TaskStatus.COMPLETED, r.state.value.only().status)
+        assertNull(r.state.value.pendingApproval)
+    }
+
+    @Test fun denyRunsNothingAndEndsTheTask() = runTest {
+        val chat = FakeChat(call("calendar.create_event", *createArgs))
+        val r = runtime(chat)
+        r.send("book it"); advanceUntilIdle()
+        r.deny(); advanceUntilIdle()
+        assertTrue(create.calls.isEmpty())
+        assertEquals(TaskStatus.CANCELLED, r.state.value.only().status)
+        assertEquals(StepStatus.DENIED, r.state.value.only().steps.single().status)
+        assertTrue("Nothing was changed" in r.state.value.lastText())
+        assertTrue(chat.closed, "a conversation with an unanswered tool call must be discarded")
+    }
+
+    @Test fun deniedToolsAreNotOfferedAndNeverRun() = runTest {
+        val offered = mutableListOf<String>()
+        val r = runtime(FakeChat(call("calendar.create_event", *createArgs)), mapOf("calendar.create_event" to Policy.DENIED), offered = offered)
+        r.send("book it"); advanceUntilIdle()
+        assertTrue("calendar.create_event" !in offered)
+        assertTrue(create.calls.isEmpty())
+        assertEquals(TaskStatus.FAILED, r.state.value.only().status)
+        assertEquals(StepStatus.DENIED, r.state.value.only().steps.single().status)
+    }
+
+    @Test fun sendingAsksEvenWhenStoredPolicyIsAutonomous() = runTest {
+        val r = runtime(FakeChat(call("messaging.prepare_message", "to" to "Steven", "body" to "hi")), mapOf("messaging.prepare_message" to Policy.AUTONOMOUS))
+        r.send("text Steven"); advanceUntilIdle()
+        assertTrue(send.calls.isEmpty())
+        assertEquals("messaging.prepare_message", r.state.value.pendingApproval!!.call.tool)
+    }
+
+    @Test fun handoffIsReportedAsUnverifiedWhateverTheModelSays() = runTest {
+        val r = runtime(FakeChat(call("messaging.prepare_message", "to" to "Steven", "body" to "hi"), text("I sent it!")))
+        r.send("text Steven"); advanceUntilIdle(); r.approve(); advanceUntilIdle()
+        assertTrue("not verified" in r.state.value.lastText(), r.state.value.lastText())
+    }
+
+    @Test fun failedToolIsReportedWhateverTheModelSays() = runTest {
+        val broken = FakeTool("calendar.get_events") { error("no provider") }
+        val r = runtime(FakeChat(call("calendar.get_events", *readArgs), text("All good.")), tools = listOf(broken))
+        r.send("calendar?"); advanceUntilIdle()
+        assertEquals(StepStatus.FAILED, r.state.value.only().steps.single().status)
+        assertTrue("calendar.get_events failed: no provider" in r.state.value.lastText(), r.state.value.lastText())
+    }
+
+    @Test fun invalidArgumentsAndUnknownToolsAreRejectedNotRun() = runTest {
+        val chat = FakeChat(
+            call("calendar.create_event", "title" to "x"),
+            call("calendar.get_events", "from" to "a", "to" to "b", "shell" to "rm"),
+            call("shell.exec", "cmd" to "ls"),
+            text("Sorry."),
+        )
+        val r = runtime(chat)
+        r.send("do it"); advanceUntilIdle()
+        assertTrue(create.calls.isEmpty() && read.calls.isEmpty())
+        assertNull(r.state.value.pendingApproval)
+        assertEquals(List(3) { StepStatus.FAILED }, r.state.value.only().steps.map { it.status })
+        assertEquals(3, chat.toolResults.size)
+    }
+
+    @Test fun stepLimitStopsALoopingModel() = runTest {
+        val turns = Array(5) { call("calendar.get_events", *readArgs) }
+        val r = runtime(FakeChat(*turns), maxSteps = 3)
+        r.send("loop"); advanceUntilIdle()
+        assertEquals(3, read.calls.size)
+        assertEquals(TaskStatus.FAILED, r.state.value.only().status)
+    }
+
+    @Test fun modelFailureFailsTheTaskAndNextSendWorks() = runTest {
+        val chat = FakeChat(text("back")).apply { failWith = IllegalStateException("out of memory") }
+        val r = runtime(chat)
+        r.send("hi"); advanceUntilIdle()
+        assertEquals(TaskStatus.FAILED, r.state.value.only().status)
+        assertTrue("out of memory" in r.state.value.lastText())
+        chat.failWith = null
+        r.send("again"); advanceUntilIdle()
+        assertEquals(TaskStatus.COMPLETED, r.state.value.tasks.last().status)
+    }
+
+    @Test fun noModelMeansNoTask() = runTest {
+        val r = runtime(chat = null)
+        r.send("hi"); advanceUntilIdle()
+        assertTrue(r.state.value.tasks.isEmpty())
+        assertTrue("model" in r.state.value.lastText().lowercase())
+    }
+
+    @Test fun journalRecordsActiveStepBeforeTheToolRuns() = runTest {
+        var journalled: StepStatus? = null
+        var seenByTool: StepStatus? = null
+        val tool = FakeTool("calendar.get_events") { seenByTool = journalled; ToolResult.Success("ok") }
+        val r = runtime(FakeChat(call("calendar.get_events", *readArgs), text("ok")), tools = listOf(tool),
+            journal = { journalled = it.tasks.lastOrNull()?.steps?.lastOrNull()?.status })
+        r.send("go"); advanceUntilIdle()
+        assertEquals(StepStatus.ACTIVE, seenByTool)
+        assertEquals(StepStatus.DONE, journalled)
+    }
+
+    @Test fun cancelWhileAToolRunsMarksOutcomeUnknown() = runTest {
+        val never = CompletableDeferred<ToolResult>()
+        val tool = FakeTool("calendar.create_event") { never.await() }
+        val r = runtime(FakeChat(call("calendar.create_event", *createArgs)), tools = listOf(tool))
+        r.send("book"); advanceUntilIdle(); r.approve(); advanceUntilIdle()
+        r.cancel(); advanceUntilIdle()
+        val step = r.state.value.only().steps.single()
+        assertEquals(StepStatus.FAILED, step.status)
+        assertTrue("unknown" in (step.result as ToolResult.Failure).message)
+        assertEquals(TaskStatus.CANCELLED, r.state.value.only().status)
+    }
+
+    @Test fun pauseHoldsTheNextToolUntilResume() = runTest {
+        val r = runtime(FakeChat(call("calendar.create_event", *createArgs), text("Done.")))
+        r.send("book"); advanceUntilIdle()
+        r.pause(); r.approve(); advanceUntilIdle()
+        assertTrue(create.calls.isEmpty())
+        assertEquals(TaskStatus.PAUSED, r.state.value.only().status)
+        r.resume(); advanceUntilIdle()
+        assertEquals(1, create.calls.size)
+        assertEquals(TaskStatus.COMPLETED, r.state.value.only().status)
+    }
+
+    @Test fun answerIsVisibleWhileItStreams() = runTest {
+        val rest = CompletableDeferred<Unit>()
+        val chat = object : ModelChat {
+            override fun send(userText: String): Flow<ModelOutput> = flow {
+                emit(ModelOutput.Text("Hel"))
+                rest.await()
+                emit(ModelOutput.Text("lo"))
+            }
+            override fun sendToolResults(results: List<Pair<String, String>>): Flow<ModelOutput> = flow {}
+            override fun close() {}
+        }
+        val r = AgentRuntime(CoroutineScope(StandardTestDispatcher(testScheduler)), { chat }, emptyList(), { PolicyEngine() })
+        r.send("hi"); advanceUntilIdle()
+        assertEquals("Hel", r.state.value.lastText())
+        assertTrue(r.state.value.messages.last().streaming)
+        rest.complete(Unit); advanceUntilIdle()
+        assertEquals("Hello", r.state.value.lastText())
+        assertEquals(2, r.state.value.messages.size)
+        assertTrue(r.state.value.messages.none { it.streaming })
+    }
+}
