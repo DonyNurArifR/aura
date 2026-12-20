@@ -30,6 +30,7 @@ fun calendarTools(context: Context, zone: () -> ZoneId = ZoneId::systemDefault):
     CalendarTool(context, ToolCatalog.byName("calendar.find_free_slot")!!, zone) { args, z -> findFreeSlot(context, z, args) },
     CalendarTool(context, ToolCatalog.byName("calendar.create_event")!!, zone) { args, z -> createEvent(context, z, args) },
     CalendarTool(context, ToolCatalog.byName("calendar.delete_event")!!, zone) { args, _ -> deleteEvent(context, args) },
+    CalendarTool(context, ToolCatalog.byName("calendar.update_event")!!, zone) { args, z -> updateEvent(context, z, args) },
 )
 
 private class CalendarTool(
@@ -115,6 +116,40 @@ private fun createEvent(context: Context, zone: ZoneId, args: Map<String, String
     return ToolResult.Success("Created event id=$id | $title | ${local(start, zone)} - ${local(end, zone)}")
 }
 
+/** Changes only the fields that are present in [args]. Reads the row back to verify the stored values. */
+private fun updateEvent(context: Context, zone: ZoneId, args: Map<String, String>): ToolResult {
+    val id = args["event_id"]
+        ?.takeIf { it.isNotEmpty() && it.all(Char::isDigit) }
+        ?.toLongOrNull()
+        ?: return ToolResult.Failure("Argument 'event_id' must be the id returned by calendar.get_events, digits only.")
+    val newTitle = args["title"]?.trim()
+    if (newTitle != null && newTitle.isEmpty()) return ToolResult.Failure("Argument 'title' must not be empty.")
+    val newStart = if ("start" in args) (instantArg(args, "start", zone) ?: return badTime("start")) else null
+    val newEnd = if ("end" in args) (instantArg(args, "end", zone, asEnd = true) ?: return badTime("end")) else null
+    if (newTitle == null && newStart == null && newEnd == null) {
+        return ToolResult.Failure("Give at least one field to change: title, start or end.")
+    }
+    val current = context.readEvent(id) ?: return ToolResult.Failure("No event with id=$id was found.")
+    val title = newTitle ?: current.first
+    val start = newStart ?: current.second
+    val end = newEnd ?: current.third
+    if (end <= start) return ToolResult.Failure("Argument 'end' must be after 'start'.")
+
+    val values = ContentValues().apply {
+        newTitle?.let { put(Events.TITLE, it) }
+        newStart?.let { put(Events.DTSTART, it) }
+        newEnd?.let { put(Events.DTEND, it) }
+    }
+    val rows = context.contentResolver.update(ContentUris.withAppendedId(Events.CONTENT_URI, id), values, null, null)
+    if (rows == 0) return ToolResult.Failure("No event with id=$id was found.")
+
+    // Success only once the provider returns the stored row with the expected values.
+    if (context.readEvent(id) != Triple(title, start, end)) {
+        return ToolResult.Failure("The event was written but could not be verified. Check the calendar before retrying.")
+    }
+    return ToolResult.Success("Updated event id=$id | ${title ?: "(no title)"} | ${local(start, zone)} - ${local(end, zone)}")
+}
+
 private fun deleteEvent(context: Context, args: Map<String, String>): ToolResult {
     val id = args["event_id"]
         ?.takeIf { it.isNotEmpty() && it.all(Char::isDigit) }
@@ -166,6 +201,14 @@ private fun Context.instances(from: Long, to: Long): List<Instance> {
         }.sortedBy { it.start }
     }
 }
+
+/** Title, start and end of one event row, or null if no row has [id]. */
+private fun Context.readEvent(id: Long): Triple<String?, Long, Long>? =
+    contentResolver.query(
+        ContentUris.withAppendedId(Events.CONTENT_URI, id),
+        arrayOf(Events.TITLE, Events.DTSTART, Events.DTEND),
+        null, null, null,
+    )?.use { c -> if (c.moveToFirst()) Triple(c.getString(0), c.getLong(1), c.getLong(2)) else null }
 
 /** Id of the primary visible calendar the user can write to, or null if there is none. */
 private fun Context.primaryWritableCalendarId(): Long? {

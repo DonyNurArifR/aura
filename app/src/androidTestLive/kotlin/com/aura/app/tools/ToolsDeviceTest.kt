@@ -271,6 +271,68 @@ class ToolsDeviceTest {
         assertTrue("unknown id should be Failure, was $result", result is ToolResult.Failure)
     }
 
+    @Test
+    fun calendar_update_round_trip_changes_only_given_fields() {
+        val tools = calendarTools(context) { zone }
+        val update = tool(tools, "calendar.update_event")
+        val title = "aura update ${token()}"
+
+        val created = tool(tools, "calendar.create_event").run(
+            mapOf("title" to title, "start" to "2031-06-07T10:00", "end" to "2031-06-07T11:00"),
+        )
+        assertTrue("setup create should be Success, was $created", created is ToolResult.Success)
+        val id = idFrom(created.summary())
+        createdEventIds += id
+
+        val moved = update.run(mapOf("event_id" to id.toString(), "title" to "$title moved", "end" to "2031-06-07T12:00"))
+        assertTrue("update should be Success, was $moved", moved is ToolResult.Success)
+        assertEquals(
+            "row not updated for title and end",
+            Triple("$title moved", epoch("2031-06-07T10:00"), epoch("2031-06-07T12:00")),
+            eventRow(id),
+        )
+
+        val retitled = update.run(mapOf("event_id" to id.toString(), "title" to "$title again"))
+        assertTrue("title-only update should be Success, was $retitled", retitled is ToolResult.Success)
+        assertEquals(
+            "title-only update changed the times",
+            Triple("$title again", epoch("2031-06-07T10:00"), epoch("2031-06-07T12:00")),
+            eventRow(id),
+        )
+    }
+
+    @Test
+    fun calendar_update_rejects_bad_input_and_writes_nothing() {
+        val tools = calendarTools(context) { zone }
+        val update = tool(tools, "calendar.update_event")
+        val title = "aura update bad ${token()}"
+
+        val created = tool(tools, "calendar.create_event").run(
+            mapOf("title" to title, "start" to "2031-06-08T10:00", "end" to "2031-06-08T11:00"),
+        )
+        assertTrue("setup create should be Success, was $created", created is ToolResult.Success)
+        val id = idFrom(created.summary())
+        createdEventIds += id
+        val before = Triple(title, epoch("2031-06-08T10:00"), epoch("2031-06-08T11:00"))
+
+        val endBeforeStart = update.run(mapOf("event_id" to id.toString(), "end" to "2031-06-08T09:00"))
+        assertTrue("end before start should be Failure, was $endBeforeStart", endBeforeStart is ToolResult.Failure)
+        val startAfterEnd = update.run(mapOf("event_id" to id.toString(), "start" to "2031-06-08T12:00"))
+        assertTrue("start after end should be Failure, was $startAfterEnd", startAfterEnd is ToolResult.Failure)
+        val noField = update.run(mapOf("event_id" to id.toString()))
+        assertTrue("no field given should be Failure, was $noField", noField is ToolResult.Failure)
+        val badDate = update.run(mapOf("event_id" to id.toString(), "start" to "next tuesday"))
+        assertTrue("bad date should be Failure, was $badDate", badDate is ToolResult.Failure)
+        for (bad in listOf("", "abc", "12x")) {
+            val result = update.run(mapOf("event_id" to bad, "title" to "x"))
+            assertTrue("event_id='$bad' should be Failure, was $result", result is ToolResult.Failure)
+        }
+        assertEquals("a rejected update changed the row", before, eventRow(id))
+
+        val unknown = update.run(mapOf("event_id" to "987654321", "title" to "x"))
+        assertTrue("unknown id should be Failure, was $unknown", unknown is ToolResult.Failure)
+    }
+
     // ---- contacts ----
 
     @Test
@@ -288,12 +350,9 @@ class ToolsDeviceTest {
         assertEquals("No contact with a phone number matches that name.", result.summary())
     }
 
-    @Test
-    fun contacts_search_finds_seeded_contact_and_provider_has_it() {
+    /** Seeds one contact with a name and a phone number through the shell and returns the name. */
+    private fun seedContact(name: String, number: String) {
         // UiAutomation shell commands are split on whitespace, not run by a shell: no spaces or quotes in values.
-        val name = "AuraSeed${token()}"
-        val number = "+15555550123"
-
         shell("content insert --uri content://com.android.contacts/raw_contacts " +
             "--bind account_type:s:$seededContactAccount --bind account_name:s:aura-test")
         val rawId = seededRawContactIds().maxOrNull()
@@ -304,6 +363,13 @@ class ToolsDeviceTest {
         shell("content insert --uri content://com.android.contacts/data " +
             "--bind raw_contact_id:i:$rawId --bind mimetype:s:vnd.android.cursor.item/phone_v2 " +
             "--bind data1:s:$number --bind data2:i:2")
+    }
+
+    @Test
+    fun contacts_search_finds_seeded_contact_and_provider_has_it() {
+        val name = "AuraSeed${token()}"
+        val number = "+15555550123"
+        seedContact(name, number)
 
         val stored = resolver.query(
             Phone.CONTENT_URI,
@@ -320,6 +386,33 @@ class ToolsDeviceTest {
             result.summary().contains("$name | $number"))
     }
 
+    @Test
+    fun contacts_get_details_empty_name_is_failure() {
+        val tool = tool(contactsTools(context), "contacts.get_details")
+        assertTrue(tool.run(mapOf("name" to "")) is ToolResult.Failure)
+        assertTrue(tool.run(mapOf("name" to "   ")) is ToolResult.Failure)
+    }
+
+    @Test
+    fun contacts_get_details_unknown_name_is_no_match_success() {
+        val tool = tool(contactsTools(context), "contacts.get_details")
+        val result = tool.run(mapOf("name" to "nobody-${token()}"))
+        assertTrue("unknown name should be Success, was $result", result is ToolResult.Success)
+        assertEquals("No contact matches that name.", result.summary())
+    }
+
+    @Test
+    fun contacts_get_details_lists_seeded_contact_numbers() {
+        val name = "AuraDetail${token()}"
+        val number = "+15555550124"
+        seedContact(name, number)
+
+        val result = tool(contactsTools(context), "contacts.get_details").run(mapOf("name" to name))
+        assertTrue("get_details should be Success, was $result", result is ToolResult.Success)
+        assertTrue("details lack seeded number: ${result.summary()}",
+            result.summary().contains("$name | phone: $number | email: none"))
+    }
+
     // ---- notes ----
 
     private fun notesTools(): Pair<NotesDb, List<Tool>> {
@@ -327,6 +420,11 @@ class ToolsDeviceTest {
         notesDb = db
         return db to noteTools(db)
     }
+
+    private fun noteRow(db: NotesDb, id: Long): Pair<String, String>? =
+        db.readableDatabase.rawQuery("SELECT title, body FROM notes WHERE id = ?", arrayOf(id.toString())).use { c ->
+            if (c.moveToFirst()) c.getString(0) to c.getString(1) else null
+        }
 
     private fun noteRowExists(db: NotesDb, id: Long): Boolean =
         db.readableDatabase.rawQuery("SELECT title, body FROM notes WHERE id = ?", arrayOf(id.toString())).use {
@@ -367,6 +465,36 @@ class ToolsDeviceTest {
     }
 
     @Test
+    fun notes_update_round_trip_changes_only_given_fields() {
+        val (db, tools) = notesTools()
+        val word = "zkupd${token()}"
+
+        val created = tool(tools, "notes.create").run(
+            mapOf("title" to "Update $word", "body" to "old $word"),
+        )
+        assertTrue("setup create should be Success, was $created", created is ToolResult.Success)
+        val id = idFrom(created.summary())
+        createdNoteIds += id
+
+        val update = tool(tools, "notes.update")
+        val retitled = update.run(mapOf("note_id" to id.toString(), "title" to "Updated $word"))
+        assertTrue("title update should be Success, was $retitled", retitled is ToolResult.Success)
+        assertEquals("title not updated, body changed", "Updated $word" to "old $word", noteRow(db, id))
+
+        val rewritten = update.run(mapOf("note_id" to id.toString(), "body" to "new $word"))
+        assertTrue("body update should be Success, was $rewritten", rewritten is ToolResult.Success)
+        assertEquals("body not updated, title changed", "Updated $word" to "new $word", noteRow(db, id))
+
+        val unknown = update.run(mapOf("note_id" to "987654321", "title" to "x"))
+        assertTrue("unknown note should be Failure, was $unknown", unknown is ToolResult.Failure)
+        val noField = update.run(mapOf("note_id" to id.toString()))
+        assertTrue("no field given should be Failure, was $noField", noField is ToolResult.Failure)
+        val blankTitle = update.run(mapOf("note_id" to id.toString(), "title" to "   "))
+        assertTrue("blank title should be Failure, was $blankTitle", blankTitle is ToolResult.Failure)
+        assertEquals("a rejected update changed the note", "Updated $word" to "new $word", noteRow(db, id))
+    }
+
+    @Test
     fun notes_search_treats_sql_wildcards_literally() {
         val (_, tools) = notesTools()
         val word = "zkwild${token()}"
@@ -391,6 +519,32 @@ class ToolsDeviceTest {
     @Test
     fun files_search_without_shared_folder_is_failure() {
         val result = tool(fileTools(context), "files.search").run(mapOf("query" to "anything"))
+        assertTrue("no shared folder should be Failure, was $result", result is ToolResult.Failure)
+    }
+
+    @Test
+    fun files_read_authorized_document_rejects_bad_paths() {
+        val read = tool(fileTools(context), "files.read_authorized_document")
+        for (bad in listOf(
+            "",
+            "   ",
+            "content://com.android.externalstorage.documents/tree/primary%3ADocs",
+            "file:///etc/passwd",
+            "https://example.com/a.txt",
+            "/etc/passwd",
+            "../secret.txt",
+            "docs/../secret.txt",
+            "docs\\..\\secret.txt",
+        )) {
+            val result = read.run(mapOf("path" to bad))
+            assertTrue("path='$bad' should be Failure, was $result", result is ToolResult.Failure)
+        }
+    }
+
+    @Test
+    fun files_read_authorized_document_without_grant_is_failure() {
+        // No folder is shared in the test app, so even a well-formed name must be refused.
+        val result = tool(fileTools(context), "files.read_authorized_document").run(mapOf("path" to "notes.txt"))
         assertTrue("no shared folder should be Failure, was $result", result is ToolResult.Failure)
     }
 

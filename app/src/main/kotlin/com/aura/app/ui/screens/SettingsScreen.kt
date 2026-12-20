@@ -59,6 +59,11 @@ fun SettingsScreen(store: AppStore, onOpenPermissions: () -> Unit) {
                     SwitchRow("Confirm every write", settings.confirmAllWrites) { v ->
                         store.updateSettings { it.copy(confirmAllWrites = v) }
                     }
+                    if (LocalPlatform.current.speak != null) {
+                        SwitchRow("Speak replies", settings.speakReplies) { v ->
+                            store.updateSettings { it.copy(speakReplies = v) }
+                        }
+                    }
                     Text("Max tool steps ${settings.maxToolSteps}", style = MaterialTheme.typography.bodyLarge)
                     Slider(
                         value = settings.maxToolSteps.toFloat(),

@@ -121,15 +121,24 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
             setInstall(id, InstallState.Failed("This phone has too little memory. ${entry.info.minRamGb} GB is needed."))
             return
         }
-        downloads[id] = scope.launch {
+        DownloadService.start(context)
+        val job = scope.launch {
             models.install(entry.artifact).collect { setInstall(id, it) }
             if (models.isInstalled(entry.artifact) && _state.value.activeModelId == null) select(id)
         }
+        downloads[id] = job
+        // Checked after completion: inside the job it still counts as active.
+        job.invokeOnCompletion { scope.launch { syncDownloadService() } }
     }
 
     override fun cancelInstall(id: String) {
         downloads.remove(id)?.cancel()
         setInstall(id, InstallState.NotInstalled)
+    }
+
+    /** Foreground service runs only while some download is active. */
+    private fun syncDownloadService() {
+        if (downloads.values.none { it.isActive }) DownloadService.stop(context)
     }
 
     override fun remove(id: String) {

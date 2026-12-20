@@ -9,10 +9,11 @@ import com.aura.core.ToolSpec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** notes.search, notes.create and notes.delete backed by [NotesDb]. */
+/** notes.search, notes.create, notes.update and notes.delete backed by [NotesDb]. */
 fun noteTools(db: NotesDb): List<Tool> = listOf(
     NoteLambdaTool(ToolCatalog.byName("notes.search")!!) { args -> searchNotes(db, args) },
     NoteLambdaTool(ToolCatalog.byName("notes.create")!!) { args -> createNote(db, args) },
+    NoteLambdaTool(ToolCatalog.byName("notes.update")!!) { args -> updateNote(db, args) },
     NoteLambdaTool(ToolCatalog.byName("notes.delete")!!) { args -> deleteNote(db, args) },
 )
 
@@ -55,6 +56,26 @@ private suspend fun createNote(db: NotesDb, args: Map<String, String>): ToolResu
                 ToolResult.Failure("Note could not be saved", retryable = true)
             } else {
                 ToolResult.Success("Note saved as id=$id")
+            }
+        } catch (e: SQLiteException) {
+            ToolResult.Failure("Notes database error", retryable = true)
+        }
+    }
+}
+
+private suspend fun updateNote(db: NotesDb, args: Map<String, String>): ToolResult {
+    val id = args["note_id"]?.trim()?.toLongOrNull()
+        ?: return ToolResult.Failure("note_id must be a number from notes.search")
+    val title = args["title"]?.trim()
+    if (title != null && title.isEmpty()) return ToolResult.Failure("Argument 'title' must not be empty.")
+    val body = args["body"]
+    if (title == null && body == null) return ToolResult.Failure("Give a new title or body to change.")
+    return withContext(Dispatchers.IO) {
+        try {
+            if (db.update(id, title, body)) {
+                ToolResult.Success("Note id=$id updated")
+            } else {
+                ToolResult.Failure("No note with id=$id")
             }
         } catch (e: SQLiteException) {
             ToolResult.Failure("Notes database error", retryable = true)

@@ -21,6 +21,7 @@ data class Settings(
     val temperature: Float = 0.4f,
     val maxToolSteps: Int = 8,
     val useGpu: Boolean = true,
+    val speakReplies: Boolean = false,
 )
 
 data class StoreState(

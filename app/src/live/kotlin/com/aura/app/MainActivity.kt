@@ -5,16 +5,21 @@ import android.app.Activity
 import android.app.Application
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.aura.app.data.NotesDb
 import com.aura.app.live.History
 import com.aura.app.live.LiveStore
@@ -77,6 +82,14 @@ class MainActivity : ComponentActivity() {
 
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
 
+    private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
+    private lateinit var platform: Platform
+    private var speechEngine: TextToSpeech? = null
+
+    /** Set once the text-to-speech engine has an offline voice; null means no spoken replies. */
+    private var speak by mutableStateOf<((String) -> Unit)?>(null)
+
     private val microphone = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val onText = pendingListen
         pendingListen = null
@@ -93,7 +106,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val platform = Platform(
+        platform = Platform(
             simulated = false,
             // Only the on-device recogniser: audio must not leave the phone.
             listen = if (SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) ::listen else null,
@@ -104,9 +117,28 @@ class MainActivity : ComponentActivity() {
                 )
             },
         )
-        setContent {
-            AuraTheme { CompositionLocalProvider(LocalPlatform provides platform) { AppNav(app.session, app.store) } }
+        // Model downloads run in a foreground service, which needs this on Android 13+.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+        speechEngine = TextToSpeech(this) { status -> if (status == TextToSpeech.SUCCESS) setUpSpeech() }
+        setContent {
+            AuraTheme {
+                CompositionLocalProvider(LocalPlatform provides platform.copy(speak = speak)) { AppNav(app.session, app.store) }
+            }
+        }
+    }
+
+    /** Uses only voices that work without a network connection. Leaves [speak] null when there is none. */
+    private fun setUpSpeech() {
+        val engine = speechEngine ?: return
+        val voice = engine.voices?.firstOrNull {
+            !it.isNetworkConnectionRequired && !it.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
+        } ?: return
+        engine.setVoice(voice)
+        speak = { text -> engine.speak(text, TextToSpeech.QUEUE_ADD, null, null) }
     }
 
     private fun listen(onText: (String) -> Unit) {
@@ -143,6 +175,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         recognizer?.destroy()
+        speechEngine?.shutdown()
+        speechEngine = null
         super.onDestroy()
     }
 }

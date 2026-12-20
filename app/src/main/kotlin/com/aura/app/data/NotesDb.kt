@@ -71,6 +71,16 @@ class NotesDb(context: Context) : SQLiteOpenHelper(context.applicationContext, D
     fun delete(id: Long): Boolean =
         writableDatabase.delete(TABLE, "id = ?", arrayOf(id.toString())) > 0
 
+    /** Changes only the non-null fields and bumps [Note.updated]. False if no note has [id]. */
+    fun update(id: Long, title: String?, body: String?): Boolean {
+        val values = ContentValues().apply {
+            title?.let { put("title", it) }
+            body?.let { put("body", it) }
+            put("updated", System.currentTimeMillis())
+        }
+        return writableDatabase.update(TABLE, values, "id = ?", arrayOf(id.toString())) > 0
+    }
+
     fun count(): Int = DatabaseUtils.queryNumEntries(readableDatabase, TABLE).toInt()
 
     private fun escapeLike(raw: String): String =

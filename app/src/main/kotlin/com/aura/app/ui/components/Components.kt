@@ -38,6 +38,8 @@ data class Platform(
     val listen: (((String) -> Unit) -> Unit)? = null,
     val shareFolder: (() -> Unit)? = null,
     val allowAndroidPermissions: (() -> Unit)? = null,
+    /** Reads text aloud with a voice that works offline, or null when this device has none. */
+    val speak: ((String) -> Unit)? = null,
 )
 
 val LocalPlatform = staticCompositionLocalOf { Platform() }

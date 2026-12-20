@@ -11,13 +11,20 @@ import com.aura.core.ToolResult
 import com.aura.core.ToolSpec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.IOException
+import java.io.Reader
 
 private const val MAX_DEPTH = 4
 private const val MAX_MATCHES = 20
+private const val MAX_DOCUMENT_CHARS = 4000
+private val TEXT_MIME_TYPES = setOf("application/json", "application/xml")
+// Anything that starts like a URI scheme (content:, file:, https:, ...).
+private val URI_PREFIX = Regex("^[A-Za-z][A-Za-z0-9+.-]*:")
 
-/** files.search: searches only the folder trees the user has granted to AURA. */
+/** files.search and files.read_authorized_document: only folder trees the user has granted to AURA. */
 fun fileTools(context: Context): List<Tool> = listOf(
     FileLambdaTool(ToolCatalog.byName("files.search")!!) { args -> searchFiles(context, args) },
+    FileLambdaTool(ToolCatalog.byName("files.read_authorized_document")!!) { args -> readDocument(context, args) },
 )
 
 private class FileLambdaTool(
@@ -91,6 +98,104 @@ private fun walk(
         if (matches.size >= MAX_MATCHES) return
         walk(resolver, treeUri, childId, depth + 1, childPrefix, words, matches)
     }
+}
+
+/**
+ * Reads a text document whose path is exactly a path files.search prints. The path is only matched
+ * against names found by walking the persisted read grants; it never becomes a URI.
+ */
+private suspend fun readDocument(context: Context, args: Map<String, String>): ToolResult {
+    val path = args["path"]?.trim().orEmpty()
+    if (path.isEmpty()) return ToolResult.Failure("Missing path. Use a path returned by files.search.")
+    if (URI_PREFIX.containsMatchIn(path) || path.startsWith("/") || path.split('/', '\\').any { it == ".." }) {
+        return ToolResult.Failure("Path must be exactly as files.search prints it. URIs, absolute paths and '..' are not accepted.")
+    }
+
+    val resolver = context.contentResolver
+    val grants = resolver.persistedUriPermissions.filter { it.isReadPermission }
+    if (grants.isEmpty()) return ToolResult.Failure("No folder is shared with AURA. Share one in Memory.")
+
+    return withContext(Dispatchers.IO) {
+        val (treeUri, docId, mime) = grants.firstNotNullOfOrNull { grant ->
+            val treeUri = grant.uri
+            try {
+                val rootId = DocumentsContract.getTreeDocumentId(treeUri)
+                findByPath(resolver, treeUri, rootId, depth = 1, prefix = "", target = path)
+                    ?.let { (docId, mime) -> Triple(treeUri, docId, mime) }
+            } catch (e: SecurityException) {
+                null // Grant revoked or provider refused access: skip this folder.
+            } catch (e: IllegalArgumentException) {
+                null // Malformed tree URI or provider: skip this folder.
+            }
+        } ?: return@withContext ToolResult.Failure("No shared file has that path. Use a path returned by files.search.")
+
+        if (!isTextMime(mime)) {
+            return@withContext ToolResult.Failure("Only text documents can be read. This file is ${mime ?: "of unknown type"}.")
+        }
+        val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
+        try {
+            val reader = resolver.openInputStream(docUri)?.bufferedReader(Charsets.UTF_8)
+                ?: return@withContext ToolResult.Failure("The document could not be opened.", retryable = true)
+            val (text, truncated) = reader.use { readCapped(it) }
+            when {
+                truncated -> ToolResult.Success("$text\n\n[Truncated: only the first $MAX_DOCUMENT_CHARS characters are shown.]")
+                text.isEmpty() -> ToolResult.Success("The document is empty.")
+                else -> ToolResult.Success(text)
+            }
+        } catch (e: IOException) {
+            ToolResult.Failure("The document could not be read.", retryable = true)
+        } catch (e: SecurityException) {
+            ToolResult.Failure("Access to this document was refused. Share the folder again in Memory.")
+        }
+    }
+}
+
+/** Finds the document at exactly [target] under [docId], with the same depth limit as [walk]. Returns (docId, mime). */
+private fun findByPath(
+    resolver: ContentResolver,
+    treeUri: Uri,
+    docId: String,
+    depth: Int,
+    prefix: String,
+    target: String,
+): Pair<String, String?>? {
+    val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, docId)
+    val projection = arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE)
+    val subfolders = ArrayList<Pair<String, String>>()
+
+    resolver.query(childrenUri, projection, null, null, null)?.use { c ->
+        while (c.moveToNext()) {
+            val childId = c.getString(0) ?: continue
+            val name = c.getString(1)?.takeIf { it.isNotEmpty() } ?: continue
+            val mime = c.getString(2)
+            val path = prefix + name
+            if (path == target) return childId to mime
+            if (mime == Document.MIME_TYPE_DIR && depth < MAX_DEPTH && target.startsWith("$path/")) {
+                subfolders += childId to "$path/"
+            }
+        }
+    }
+
+    for ((childId, childPrefix) in subfolders) {
+        findByPath(resolver, treeUri, childId, depth + 1, childPrefix, target)?.let { return it }
+    }
+    return null
+}
+
+private fun isTextMime(mime: String?): Boolean =
+    mime != null && (mime.startsWith("text/") || mime in TEXT_MIME_TYPES)
+
+/** Reads at most [MAX_DOCUMENT_CHARS] characters. Returns the text and whether more was available. */
+private fun readCapped(reader: Reader): Pair<String, Boolean> {
+    val buffer = CharArray(MAX_DOCUMENT_CHARS + 1)
+    var total = 0
+    while (total < buffer.size) {
+        val n = reader.read(buffer, total, buffer.size - total)
+        if (n < 0) break
+        total += n
+    }
+    val truncated = total > MAX_DOCUMENT_CHARS
+    return String(buffer, 0, minOf(total, MAX_DOCUMENT_CHARS)) to truncated
 }
 
 private val WHITESPACE = Regex("\\s+")

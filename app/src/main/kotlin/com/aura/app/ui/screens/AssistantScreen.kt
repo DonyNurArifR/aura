@@ -88,9 +88,19 @@ fun AssistantScreen(session: AgentSession, store: AppStore, onOpenTask: (String)
     var input by remember { mutableStateOf("") }
     var voiceNote by remember { mutableStateOf(false) }
     val platform = LocalPlatform.current
+    // Messages already finished when this screen first appears are not read aloud; only later ones are.
+    val spoken = remember { s.messages.filter { !it.streaming }.map { it.id }.toMutableSet() }
 
     LaunchedEffect(s.messages.size, s.messages.lastOrNull()?.text) {
         if (s.messages.isNotEmpty()) listState.animateScrollToItem(s.messages.lastIndex)
+    }
+
+    LaunchedEffect(s.messages) {
+        for (message in s.messages) {
+            if (message.role != Role.AGENT || message.streaming || message.text.isBlank()) continue
+            if (!spoken.add(message.id)) continue
+            if (st.settings.speakReplies) platform.speak?.invoke(message.text)
+        }
     }
 
     fun send() {
@@ -139,7 +149,7 @@ fun AssistantScreen(session: AgentSession, store: AppStore, onOpenTask: (String)
                     item { EmptyIntro(onPick = { session.send(it) }) }
                 } else {
                     items(s.messages, key = { it.id }) { message ->
-                        MessageItem(message, s, onOpenTask)
+                        MessageItem(message, s, st.settings.showTrace, onOpenTask)
                     }
                 }
             }
@@ -230,7 +240,7 @@ private fun EmptyIntro(onPick: (String) -> Unit) {
 }
 
 @Composable
-private fun MessageItem(message: Message, state: SessionState, onOpenTask: (String) -> Unit) {
+private fun MessageItem(message: Message, state: SessionState, showTrace: Boolean, onOpenTask: (String) -> Unit) {
     val isUser = message.role == Role.USER
     val task = message.taskId?.let { state.task(it) }
     Column(
@@ -252,12 +262,12 @@ private fun MessageItem(message: Message, state: SessionState, onOpenTask: (Stri
                 )
             }
         }
-        if (task != null) TaskCard(task, onOpenTask)
+        if (task != null) TaskCard(task, showTrace, onOpenTask)
     }
 }
 
 @Composable
-private fun TaskCard(task: AgentTask, onOpenTask: (String) -> Unit) {
+private fun TaskCard(task: AgentTask, showTrace: Boolean, onOpenTask: (String) -> Unit) {
     AuraCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             Text(
@@ -269,7 +279,7 @@ private fun TaskCard(task: AgentTask, onOpenTask: (String) -> Unit) {
             )
             StatusChip(taskStatusLabel(task.status), taskStatusColor(task.status))
         }
-        task.steps.forEach { step -> StepLine(step) }
+        if (showTrace) task.steps.forEach { step -> StepLine(step) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             TextButton(onClick = { onOpenTask(task.id) }, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
                 Text("Details")
