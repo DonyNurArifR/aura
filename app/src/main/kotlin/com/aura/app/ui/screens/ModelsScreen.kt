@@ -28,9 +28,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.aura.app.mock.MockStore
-import com.aura.app.mock.Settings
-import com.aura.app.mock.StoreState
+import com.aura.app.data.AppStore
+import com.aura.app.data.Settings
+import com.aura.app.data.StoreState
+import com.aura.app.ui.components.LocalPlatform
 import com.aura.app.ui.components.AuraCard
 import com.aura.app.ui.components.AuraScreen
 import com.aura.app.ui.components.EmptyState
@@ -45,7 +46,7 @@ import com.aura.core.ModelInfo
 import kotlin.math.roundToInt
 
 @Composable
-fun ModelsScreen(store: MockStore) {
+fun ModelsScreen(store: AppStore) {
     val s by store.state.collectAsStateWithLifecycle()
     var expandedId by rememberSaveable { mutableStateOf<String?>(null) }
     var removeTarget by remember { mutableStateOf<ModelInfo?>(null) }
@@ -62,7 +63,7 @@ fun ModelsScreen(store: MockStore) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
                     SimulatedBadge()
                     Text(
-                        "Downloads are simulated",
+                        if (LocalPlatform.current.simulated) "Downloads are simulated" else "Downloaded from Hugging Face. Checked before use.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -105,7 +106,7 @@ fun ModelsScreen(store: MockStore) {
             AlertDialog(
                 onDismissRequest = { removeTarget = null },
                 title = { Text("Remove ${model.displayName}?") },
-                text = { Text("The model is deleted from this device. Simulated in this build.") },
+                text = { Text("The model is deleted from this device.") },
                 confirmButton = {
                     TextButton(onClick = {
                         store.remove(model.id)
@@ -124,7 +125,7 @@ fun ModelsScreen(store: MockStore) {
 private fun ModelCard(
     model: ModelInfo,
     s: StoreState,
-    store: MockStore,
+    store: AppStore,
     expanded: Boolean,
     onToggle: () -> Unit,
     onRemove: () -> Unit,
@@ -182,7 +183,7 @@ private fun InstallControls(
     model: ModelInfo,
     install: InstallState,
     active: Boolean,
-    store: MockStore,
+    store: AppStore,
     onRemove: () -> Unit,
 ) {
     val colors = LocalStatusColors.current
@@ -222,7 +223,7 @@ private fun InstallControls(
 }
 
 @Composable
-private fun RuntimeConfig(settings: Settings, store: MockStore) {
+private fun RuntimeConfig(settings: Settings, store: AppStore) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
         SectionHeader("Runtime for active model")
         Text("Temperature ${"%.2f".format(settings.temperature)}", style = MaterialTheme.typography.bodyLarge)

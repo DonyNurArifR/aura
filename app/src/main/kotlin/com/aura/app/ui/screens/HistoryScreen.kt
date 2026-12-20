@@ -20,7 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.aura.app.mock.MockStore
+import com.aura.app.data.AppStore
 import com.aura.app.ui.components.AuraCard
 import com.aura.app.ui.components.AuraScreen
 import com.aura.app.ui.components.EmptyState
@@ -53,7 +53,7 @@ private data class HistoryRow(
 )
 
 @Composable
-fun HistoryScreen(session: AgentSession, store: MockStore) {
+fun HistoryScreen(session: AgentSession, store: AppStore) {
     val sessionState by session.state.collectAsStateWithLifecycle()
     val storeState by store.state.collectAsStateWithLifecycle()
     var filter by rememberSaveable { mutableStateOf(Filter.ALL) }

@@ -120,6 +120,12 @@ class AgentRuntime(
         }
     }
 
+    /** Forgets the model conversation, stopping any task. Call before swapping or unloading the model. */
+    fun reset() {
+        cancel()
+        discardChat()
+    }
+
     private suspend fun runTask(taskId: String, conversation: ModelChat, request: String) {
         var proposed = 0
         try {

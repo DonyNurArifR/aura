@@ -1,0 +1,86 @@
+package com.aura.app.tools
+
+import android.database.sqlite.SQLiteException
+import com.aura.app.data.NotesDb
+import com.aura.core.Tool
+import com.aura.core.ToolCatalog
+import com.aura.core.ToolResult
+import com.aura.core.ToolSpec
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** notes.search, notes.create and notes.delete backed by [NotesDb]. */
+fun noteTools(db: NotesDb): List<Tool> = listOf(
+    NoteLambdaTool(ToolCatalog.byName("notes.search")!!) { args -> searchNotes(db, args) },
+    NoteLambdaTool(ToolCatalog.byName("notes.create")!!) { args -> createNote(db, args) },
+    NoteLambdaTool(ToolCatalog.byName("notes.delete")!!) { args -> deleteNote(db, args) },
+)
+
+private class NoteLambdaTool(
+    override val spec: ToolSpec,
+    private val run: suspend (Map<String, String>) -> ToolResult,
+) : Tool {
+    override suspend fun execute(args: Map<String, String>): ToolResult = run(args)
+}
+
+private suspend fun searchNotes(db: NotesDb, args: Map<String, String>): ToolResult {
+    val query = args["query"]?.trim().orEmpty()
+    if (query.isEmpty()) return ToolResult.Failure("Missing query")
+    return withContext(Dispatchers.IO) {
+        try {
+            val notes = db.search(query)
+            if (notes.isEmpty()) {
+                ToolResult.Success("No matching notes.")
+            } else {
+                ToolResult.Success(
+                    notes.joinToString("\n") { note ->
+                        "id=${note.id} | ${oneLine(note.title)} | ${oneLine(note.body.take(SNIPPET_CHARS))}"
+                    }
+                )
+            }
+        } catch (e: SQLiteException) {
+            ToolResult.Failure("Notes database error", retryable = true)
+        }
+    }
+}
+
+private suspend fun createNote(db: NotesDb, args: Map<String, String>): ToolResult {
+    val title = args["title"]?.trim().orEmpty()
+    if (title.isEmpty()) return ToolResult.Failure("Missing title")
+    val body = args["body"].orEmpty()
+    return withContext(Dispatchers.IO) {
+        try {
+            val id = db.create(title, body)
+            if (id < 0) {
+                ToolResult.Failure("Note could not be saved", retryable = true)
+            } else {
+                ToolResult.Success("Note saved as id=$id")
+            }
+        } catch (e: SQLiteException) {
+            ToolResult.Failure("Notes database error", retryable = true)
+        }
+    }
+}
+
+private suspend fun deleteNote(db: NotesDb, args: Map<String, String>): ToolResult {
+    val id = args["note_id"]?.trim()?.toLongOrNull()
+        ?: return ToolResult.Failure("note_id must be a number from notes.search")
+    return withContext(Dispatchers.IO) {
+        try {
+            if (db.delete(id)) {
+                ToolResult.Success("Note id=$id deleted")
+            } else {
+                ToolResult.Failure("No note with id=$id")
+            }
+        } catch (e: SQLiteException) {
+            ToolResult.Failure("Notes database error", retryable = true)
+        }
+    }
+}
+
+private const val SNIPPET_CHARS = 400
+
+/** Keeps each search result on one line so the "id=... | ..." format holds. */
+private fun oneLine(text: String): String = text.replace(LINE_BREAKS, " ").trim()
+
+private val LINE_BREAKS = Regex("\\s*[\\r\\n]+\\s*")

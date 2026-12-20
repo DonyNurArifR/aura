@@ -127,14 +127,14 @@ class AgentRuntimeTest {
     }
 
     @Test fun sendingAsksEvenWhenStoredPolicyIsAutonomous() = runTest {
-        val r = runtime(FakeChat(call("messaging.prepare_message", "to" to "Steven", "body" to "hi")), mapOf("messaging.prepare_message" to Policy.AUTONOMOUS))
+        val r = runtime(FakeChat(call("messaging.prepare_message", "recipient" to "Steven", "body" to "hi")), mapOf("messaging.prepare_message" to Policy.AUTONOMOUS))
         r.send("text Steven"); advanceUntilIdle()
         assertTrue(send.calls.isEmpty())
         assertEquals("messaging.prepare_message", r.state.value.pendingApproval!!.call.tool)
     }
 
     @Test fun handoffIsReportedAsUnverifiedWhateverTheModelSays() = runTest {
-        val r = runtime(FakeChat(call("messaging.prepare_message", "to" to "Steven", "body" to "hi"), text("I sent it!")))
+        val r = runtime(FakeChat(call("messaging.prepare_message", "recipient" to "Steven", "body" to "hi"), text("I sent it!")))
         r.send("text Steven"); advanceUntilIdle(); r.approve(); advanceUntilIdle()
         assertTrue("not verified" in r.state.value.lastText(), r.state.value.lastText())
     }

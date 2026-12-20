@@ -22,6 +22,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -29,6 +30,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.aura.app.ui.theme.Space
+
+/** What the running build can do. Screens read this instead of knowing which flavour they are in. */
+data class Platform(
+    val simulated: Boolean = true,
+    /** Listens once and returns the text, or null when this device has no on-device recogniser. */
+    val listen: (((String) -> Unit) -> Unit)? = null,
+    val shareFolder: (() -> Unit)? = null,
+    val allowAndroidPermissions: (() -> Unit)? = null,
+)
+
+val LocalPlatform = staticCompositionLocalOf { Platform() }
 
 /** Page frame with a title bar. `onBack` null means a top-level tab. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -93,7 +105,9 @@ fun StatusChip(label: String, color: Color, icon: ImageVector? = null) {
 
 /** Every faked operation must carry this. */
 @Composable
-fun SimulatedBadge() = StatusChip("SIMULATED", MaterialTheme.colorScheme.onSurfaceVariant)
+fun SimulatedBadge() {
+    if (LocalPlatform.current.simulated) StatusChip("SIMULATED", MaterialTheme.colorScheme.onSurfaceVariant)
+}
 
 @Composable
 fun EmptyState(title: String, body: String, modifier: Modifier = Modifier) {

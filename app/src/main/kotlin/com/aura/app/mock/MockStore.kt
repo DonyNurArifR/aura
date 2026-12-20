@@ -1,5 +1,11 @@
 package com.aura.app.mock
 
+import com.aura.app.data.AppStore
+import com.aura.app.data.IndexedSource
+import com.aura.app.data.MemoryItem
+import com.aura.app.data.PastTask
+import com.aura.app.data.Settings
+import com.aura.app.data.StoreState
 import com.aura.core.Capability.TEXT
 import com.aura.core.Capability.TOOL_CALLING
 import com.aura.core.Capability.VISION
@@ -17,46 +23,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class MemoryItem(val id: String, val text: String, val source: String, val addedLabel: String)
-data class IndexedSource(val id: String, val name: String, val kind: String, val items: Int, val enabled: Boolean)
-data class PastTask(
-    val id: String, val request: String, val outcome: String, val succeeded: Boolean,
-    val whenLabel: String, val durationLabel: String, val trace: List<String>,
-)
-
-data class Settings(
-    val memoryEnabled: Boolean = true,
-    val showTrace: Boolean = true,
-    val confirmAllWrites: Boolean = true,
-    val temperature: Float = 0.4f,
-    val maxToolSteps: Int = 8,
-    val useGpu: Boolean = true,
-)
-
-data class StoreState(
-    val models: List<ModelInfo>,
-    val installs: Map<String, InstallState>,
-    val activeModelId: String?,
-    val policies: Map<String, Policy> = emptyMap(),
-    val settings: Settings = Settings(),
-    val memories: List<MemoryItem>,
-    val sources: List<IndexedSource>,
-    val history: List<PastTask>,
-)
-
 /** In-memory stand-in for persistence and the model manager. Nothing here is real. */
-class MockStore(private val scope: CoroutineScope) {
+class MockStore(private val scope: CoroutineScope) : AppStore {
     private val _state = MutableStateFlow(sample())
-    val state: StateFlow<StoreState> = _state
+    override val state: StateFlow<StoreState> = _state
     private val downloads = mutableMapOf<String, Job>()
 
-    fun policyEngine(): PolicyEngine = PolicyEngine(_state.value.policies)
+    override fun policyEngine(): PolicyEngine = PolicyEngine(_state.value.policies)
 
-    fun setPolicy(spec: ToolSpec, policy: Policy) = _state.update { it.copy(policies = it.policies + (spec.name to policy)) }
-    fun revokeAll(specs: List<ToolSpec>) = _state.update { s -> s.copy(policies = specs.associate { it.name to Policy.DENIED }) }
-    fun updateSettings(change: (Settings) -> Settings) = _state.update { it.copy(settings = change(it.settings)) }
+    override fun setPolicy(spec: ToolSpec, policy: Policy) = _state.update { it.copy(policies = it.policies + (spec.name to policy)) }
+    override fun revokeAll(specs: List<ToolSpec>) = _state.update { s -> s.copy(policies = specs.associate { it.name to Policy.DENIED }) }
+    override fun updateSettings(change: (Settings) -> Settings) = _state.update { it.copy(settings = change(it.settings)) }
 
-    fun install(id: String) {
+    override fun install(id: String) {
         if (downloads[id]?.isActive == true) return
         downloads[id] = scope.launch {
             for (i in 0..20) {
@@ -69,23 +48,23 @@ class MockStore(private val scope: CoroutineScope) {
         }
     }
 
-    fun cancelInstall(id: String) {
+    override fun cancelInstall(id: String) {
         downloads.remove(id)?.cancel()
         setInstall(id, InstallState.NotInstalled)
     }
 
-    fun remove(id: String) {
+    override fun remove(id: String) {
         setInstall(id, InstallState.NotInstalled)
         _state.update { if (it.activeModelId == id) it.copy(activeModelId = null) else it }
     }
 
-    fun select(id: String) {
+    override fun select(id: String) {
         _state.update { if (it.installs[id] == InstallState.Installed) it.copy(activeModelId = id) else it }
     }
 
-    fun deleteMemory(id: String) = _state.update { s -> s.copy(memories = s.memories.filterNot { it.id == id }) }
-    fun clearMemories() = _state.update { it.copy(memories = emptyList()) }
-    fun toggleSource(id: String) = _state.update { s ->
+    override fun deleteMemory(id: String) = _state.update { s -> s.copy(memories = s.memories.filterNot { it.id == id }) }
+    override fun clearMemories() = _state.update { it.copy(memories = emptyList()) }
+    override fun toggleSource(id: String) = _state.update { s ->
         s.copy(sources = s.sources.map { if (it.id == id) it.copy(enabled = !it.enabled) else it })
     }
 
@@ -102,6 +81,7 @@ class MockStore(private val scope: CoroutineScope) {
                 setOf(TEXT), "Apache-2.0", "Small and fast. Chat only, not suited to tools."),
         )
         return StoreState(
+            simulated = true,
             models = models,
             installs = models.associate { it.id to if (it.id == "gemma-small") InstallState.Installed else InstallState.NotInstalled },
             activeModelId = "gemma-small",

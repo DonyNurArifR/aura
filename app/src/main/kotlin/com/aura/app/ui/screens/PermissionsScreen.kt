@@ -25,7 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.aura.app.mock.MockStore
+import com.aura.app.data.AppStore
+import com.aura.app.ui.components.LocalPlatform
 import com.aura.app.ui.components.AuraCard
 import com.aura.app.ui.components.AuraScreen
 import com.aura.app.ui.components.EmptyState
@@ -40,10 +41,11 @@ import com.aura.core.ToolCatalog
 import com.aura.core.ToolSpec
 
 @Composable
-fun PermissionsScreen(store: MockStore, onBack: () -> Unit) {
+fun PermissionsScreen(store: AppStore, onBack: () -> Unit) {
     val s by store.state.collectAsStateWithLifecycle()
     val engine = remember(s.policies) { store.policyEngine() }
     var confirmRevoke by remember { mutableStateOf(false) }
+    val allowAndroid = LocalPlatform.current.allowAndroidPermissions
     val groups = ToolCatalog.all.groupBy { it.name.substringBefore('.') }
 
     AuraScreen(title = "Permissions", onBack = onBack) { modifier ->
@@ -53,6 +55,13 @@ fun PermissionsScreen(store: MockStore, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(Space.s),
         ) {
             item { SimulatedBadge() }
+            if (allowAndroid != null) {
+                item {
+                    OutlinedButton(onClick = allowAndroid, modifier = Modifier.fillMaxWidth()) {
+                        Text("Allow calendar and contacts in Android")
+                    }
+                }
+            }
             item {
                 OutlinedButton(onClick = { confirmRevoke = true }, modifier = Modifier.fillMaxWidth()) {
                     Text("Revoke all")

@@ -2,13 +2,28 @@ package com.aura.core
 
 /** Every tool AURA knows about. Platform adapters implement them; this list is portable. */
 object ToolCatalog {
+    private const val TIME = "Local time as YYYY-MM-DD or YYYY-MM-DDTHH:MM"
+    // Must be declared before [all], which reads it while initialising.
+    private val HINTS = mapOf(
+        "from" to TIME, "to" to TIME, "start" to TIME, "end" to TIME,
+        "minutes" to "Length in minutes, digits only",
+        "event_id" to "Id returned by calendar.get_events",
+        "note_id" to "Id returned by notes.search",
+        "query" to "Words to look for",
+        "number" to "Phone number from contacts.search",
+        "body" to "Text of the message or note",
+        "app" to "whatsapp or sms",
+        "text" to "One short sentence",
+        "recipient" to "Phone number with country code, from contacts.search",
+    )
+
     private fun tool(name: String, description: String, effect: SideEffect, vararg params: String, permission: String? = null) =
         ToolSpec(
             name = name,
             description = description,
             sideEffect = effect,
             // A trailing "?" marks an optional parameter.
-            params = params.map { ParamSpec(it.removeSuffix("?"), it.removeSuffix("?"), required = !it.endsWith("?")) },
+            params = params.map { it.removeSuffix("?").let { name -> ParamSpec(name, HINTS[name] ?: name, required = !it.endsWith("?")) } },
             platformPermissions = listOfNotNull(permission?.let { "android.permission.$it" }),
         )
 
@@ -18,12 +33,13 @@ object ToolCatalog {
         tool("calendar.create_event", "Create a calendar event", SideEffect.WRITE, "title", "start", "end", permission = "WRITE_CALENDAR"),
         tool("calendar.delete_event", "Delete a calendar event", SideEffect.DELETE, "event_id", permission = "WRITE_CALENDAR"),
         tool("contacts.search", "Look up a contact by name", SideEffect.READ, "query", permission = "READ_CONTACTS"),
+        tool("memory.save", "Remember a fact about the user for later", SideEffect.WRITE, "text"),
         tool("notes.search", "Search your notes", SideEffect.READ, "query"),
         tool("notes.create", "Create a note", SideEffect.WRITE, "title", "body"),
         tool("notes.delete", "Delete a note", SideEffect.DELETE, "note_id"),
         tool("files.search", "Search folders you have shared", SideEffect.READ, "query"),
         tool("phone.dial", "Open the dialer with a number", SideEffect.COMMUNICATE, "number"),
-        tool("messaging.prepare_message", "Open a messaging app with a draft. You press send", SideEffect.COMMUNICATE, "to", "body", "app?"),
+        tool("messaging.prepare_message", "Open a messaging app with a draft. You press send", SideEffect.COMMUNICATE, "recipient", "body", "app?"),
     )
 
     fun byName(name: String): ToolSpec? = all.firstOrNull { it.name == name }

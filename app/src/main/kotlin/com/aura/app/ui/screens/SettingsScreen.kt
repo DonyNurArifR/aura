@@ -27,7 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.aura.app.mock.MockStore
+import com.aura.app.data.AppStore
+import com.aura.app.ui.components.LocalPlatform
 import com.aura.app.ui.components.AuraCard
 import com.aura.app.ui.components.AuraScreen
 import com.aura.app.ui.components.SectionHeader
@@ -36,7 +37,7 @@ import com.aura.app.ui.theme.Space
 import kotlin.math.roundToInt
 
 @Composable
-fun SettingsScreen(store: MockStore, onOpenPermissions: () -> Unit) {
+fun SettingsScreen(store: AppStore, onOpenPermissions: () -> Unit) {
     val s by store.state.collectAsStateWithLifecycle()
     var confirmClear by remember { mutableStateOf(false) }
     val settings = s.settings
@@ -75,7 +76,7 @@ fun SettingsScreen(store: MockStore, onOpenPermissions: () -> Unit) {
                         store.updateSettings { it.copy(memoryEnabled = v) }
                     }
                     Text(
-                        "Nothing leaves this device in this build",
+                        if (LocalPlatform.current.simulated) "Nothing leaves this device in this build" else "Only model downloads use the network",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -114,9 +115,9 @@ fun SettingsScreen(store: MockStore, onOpenPermissions: () -> Unit) {
             item { SectionHeader("About") }
             item {
                 AuraCard {
-                    Text("Version 0.1.0-mockup", style = MaterialTheme.typography.bodyLarge)
+                    Text(if (LocalPlatform.current.simulated) "Version 0.1.0 demo" else "Version 0.1.0", style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        "Mockup: all actions are simulated",
+                        if (LocalPlatform.current.simulated) "Mockup: all actions are simulated" else "Models and tools run on this device",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

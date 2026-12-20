@@ -17,6 +17,9 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.aura.app.ui.components.LocalPlatform
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -24,7 +27,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.aura.app.mock.MockStore
+import com.aura.app.data.AppStore
 import com.aura.app.ui.screens.AssistantScreen
 import com.aura.app.ui.screens.ExecutionScreen
 import com.aura.app.ui.screens.HistoryScreen
@@ -43,10 +46,13 @@ private enum class Tab(val route: String, val label: String) {
 }
 
 @Composable
-fun AppNav(session: AgentSession, store: MockStore) {
+fun AppNav(session: AgentSession, store: AppStore) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
+    val storeState by store.state.collectAsStateWithLifecycle()
+    val platform = LocalPlatform.current.copy(simulated = storeState.simulated)
+    CompositionLocalProvider(LocalPlatform provides platform) {
     Scaffold(
         bottomBar = {
             NavigationBar {
@@ -97,5 +103,6 @@ fun AppNav(session: AgentSession, store: MockStore) {
             composable(Tab.SETTINGS.route) { SettingsScreen(store, onOpenPermissions = { nav.navigate("permissions") }) }
             composable("permissions") { PermissionsScreen(store, onBack = { nav.popBackStack() }) }
         }
+    }
     }
 }

@@ -1,0 +1,55 @@
+package com.aura.app.data
+
+import com.aura.core.InstallState
+import com.aura.core.ModelInfo
+import com.aura.core.Policy
+import com.aura.core.PolicyEngine
+import com.aura.core.ToolSpec
+import kotlinx.coroutines.flow.StateFlow
+
+data class MemoryItem(val id: String, val text: String, val source: String, val addedLabel: String)
+data class IndexedSource(val id: String, val name: String, val kind: String, val items: Int, val enabled: Boolean)
+data class PastTask(
+    val id: String, val request: String, val outcome: String, val succeeded: Boolean,
+    val whenLabel: String, val durationLabel: String, val trace: List<String>,
+)
+
+data class Settings(
+    val memoryEnabled: Boolean = true,
+    val showTrace: Boolean = true,
+    val confirmAllWrites: Boolean = true,
+    val temperature: Float = 0.4f,
+    val maxToolSteps: Int = 8,
+    val useGpu: Boolean = true,
+)
+
+data class StoreState(
+    val models: List<ModelInfo>,
+    val installs: Map<String, InstallState>,
+    val activeModelId: String?,
+    val policies: Map<String, Policy> = emptyMap(),
+    val settings: Settings = Settings(),
+    val memories: List<MemoryItem>,
+    val sources: List<IndexedSource>,
+    val history: List<PastTask>,
+    /** True when nothing behind the UI is real. Drives the SIMULATED badges. */
+    val simulated: Boolean = false,
+    /** Why the active model cannot answer yet, or null when it can. */
+    val modelStatus: String? = null,
+)
+
+/** Everything the screens read and change, apart from the conversation itself. */
+interface AppStore {
+    val state: StateFlow<StoreState>
+    fun policyEngine(): PolicyEngine
+    fun setPolicy(spec: ToolSpec, policy: Policy)
+    fun revokeAll(specs: List<ToolSpec>)
+    fun updateSettings(change: (Settings) -> Settings)
+    fun install(id: String)
+    fun cancelInstall(id: String)
+    fun remove(id: String)
+    fun select(id: String)
+    fun deleteMemory(id: String)
+    fun clearMemories()
+    fun toggleSource(id: String)
+}

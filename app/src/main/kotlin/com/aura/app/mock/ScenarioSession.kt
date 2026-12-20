@@ -54,7 +54,7 @@ private val stevenScenario = Scenario(
             "Draft a message to Steven",
             toolCall(
                 "messaging.prepare_message",
-                "to" to "Steven",
+                "recipient" to "Steven",
                 "body" to "Can we meet tomorrow at 10:00 for 30 minutes?",
                 "app" to "Messages",
             ),

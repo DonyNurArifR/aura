@@ -51,9 +51,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.aura.app.mock.MockStore
+import com.aura.app.data.AppStore
 import com.aura.app.ui.components.AuraCard
 import com.aura.app.ui.components.AuraScreen
+import com.aura.app.ui.components.LocalPlatform
 import com.aura.app.ui.components.SimulatedBadge
 import com.aura.app.ui.components.StatusChip
 import com.aura.app.ui.theme.LocalStatusColors
@@ -79,13 +80,14 @@ private val suggestions = listOf(
 )
 
 @Composable
-fun AssistantScreen(session: AgentSession, store: MockStore, onOpenTask: (String) -> Unit) {
+fun AssistantScreen(session: AgentSession, store: AppStore, onOpenTask: (String) -> Unit) {
     val s by session.state.collectAsStateWithLifecycle()
     val st by store.state.collectAsStateWithLifecycle()
     val model = st.models.firstOrNull { it.id == st.activeModelId }
     val listState = rememberLazyListState()
     var input by remember { mutableStateOf("") }
     var voiceNote by remember { mutableStateOf(false) }
+    val platform = LocalPlatform.current
 
     LaunchedEffect(s.messages.size, s.messages.lastOrNull()?.text) {
         if (s.messages.isNotEmpty()) listState.animateScrollToItem(s.messages.lastIndex)
@@ -117,6 +119,14 @@ fun AssistantScreen(session: AgentSession, store: MockStore, onOpenTask: (String
                 )
                 StatusChip("On device", LocalStatusColors.current.success)
                 SimulatedBadge()
+            }
+            st.modelStatus?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LocalStatusColors.current.warning,
+                    modifier = Modifier.padding(horizontal = Space.l),
+                )
             }
 
             LazyColumn(
@@ -171,11 +181,18 @@ fun AssistantScreen(session: AgentSession, store: MockStore, onOpenTask: (String
                         placeholder = { Text("Ask AURA") },
                         maxLines = 4,
                     )
-                    IconButton(onClick = {
-                        input = "Check my calendar tomorrow"
-                        voiceNote = true
-                    }) {
-                        Icon(Icons.Outlined.Mic, contentDescription = "Voice input (simulated)")
+                    if (platform.simulated || platform.listen != null) {
+                        IconButton(onClick = {
+                            val listen = platform.listen
+                            if (listen != null) {
+                                listen { input = it }
+                            } else {
+                                input = "Check my calendar tomorrow"
+                                voiceNote = true
+                            }
+                        }) {
+                            Icon(Icons.Outlined.Mic, contentDescription = "Voice input")
+                        }
                     }
                     IconButton(
                         onClick = { send() },

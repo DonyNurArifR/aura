@@ -30,7 +30,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.aura.app.mock.MockStore
+import com.aura.app.data.AppStore
+import com.aura.app.ui.components.LocalPlatform
 import com.aura.app.ui.components.AuraCard
 import com.aura.app.ui.components.AuraScreen
 import com.aura.app.ui.components.EmptyState
@@ -40,8 +41,10 @@ import com.aura.app.ui.theme.Space
 import kotlinx.coroutines.delay
 
 @Composable
-fun MemoryScreen(store: MockStore) {
+fun MemoryScreen(store: AppStore) {
     val s by store.state.collectAsStateWithLifecycle()
+    val simulated = LocalPlatform.current.simulated
+    val shareFolder = LocalPlatform.current.shareFolder
     var confirmClear by remember { mutableStateOf(false) }
     var rebuildingId by remember { mutableStateOf<String?>(null) }
     var progress by remember { mutableFloatStateOf(0f) }
@@ -119,6 +122,10 @@ fun MemoryScreen(store: MockStore) {
 
             item { SectionHeader("Indexed sources") }
 
+            if (shareFolder != null) {
+                item { OutlinedButton(onClick = shareFolder) { Text("Share a folder") } }
+            }
+
             if (s.sources.isEmpty()) {
                 item {
                     EmptyState(
@@ -143,10 +150,12 @@ fun MemoryScreen(store: MockStore) {
                                 onCheckedChange = { store.toggleSource(src.id) },
                             )
                         }
-                        OutlinedButton(
-                            onClick = { rebuildingId = src.id },
-                            enabled = src.enabled && rebuildingId == null,
-                        ) { Text("Rebuild index") }
+                        if (simulated) {
+                            OutlinedButton(
+                                onClick = { rebuildingId = src.id },
+                                enabled = src.enabled && rebuildingId == null,
+                            ) { Text("Rebuild index") }
+                        }
                         if (rebuildingId == src.id) {
                             LinearProgressIndicator(
                                 progress = { progress },
