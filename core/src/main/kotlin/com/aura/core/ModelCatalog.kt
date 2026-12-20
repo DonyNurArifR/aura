@@ -61,6 +61,36 @@ object ModelCatalog {
             3_910_090_752, "7764d4deb53800578307be33039476b38a6c370fff71bedb3c0552563e23ab02", 6, "MIT",
             "Large download, good at reasoning in English.",
         ),
+        chat(
+            "qwen3-0.6b", "Qwen 3 0.6B", "Qwen", "litert-community/Qwen3-0.6B",
+            "8d42ab5f1db14cad987fac57aeb17d070f9e180d", "Qwen3-0.6B.litertlm",
+            613_722_264, "c5f39b4191926786c3e6668b62af4d6eb15248dfc7a5348252a9b406f33f2108", 6, "Apache-2.0",
+            "Small and quick, for modest phones.",
+        ),
+        chat(
+            "qwen3.5-2b", "Qwen 3.5 2B", "Qwen", "litert-community/Qwen3.5-2B",
+            "35ec147741659e16b156be7b46c35b2a624cb80a", "Qwen3.5-2B_int8.litertlm",
+            2_119_843_840, "c2438cb9c050220e667366b4beeca4daac56e693b226420674f53fc40f007c49", 8, "Apache-2.0",
+            "A newer mid-size Qwen.",
+        ),
+        chat(
+            "smollm3-3b", "SmolLM3 3B", "SmolLM", "litert-community/SmolLM3-3B",
+            "31b930cf81cb1dbb99154d225989706d6468a26e", "SmolLM3-3B_q4_block32_ekv4096.litertlm",
+            2_004_664_320, "7ff3bf595a29cc8784d0cb6f68325922e70c2e5f3ac2e0050eb6a0bd5290468c", 8, "Apache-2.0",
+            "An open mid-size model from Hugging Face.",
+        ),
+        chat(
+            "smollm2-360m", "SmolLM2 360M", "SmolLM", "litert-community/SmolLM2-360M-Instruct",
+            "327625a06971d1333da38549f7680e30ced80a6e", "SmolLM2_360M_instruct.litertlm",
+            373_719_040, "8e2834da211b439751af968ed650febdde5a8cb8d88bc6c1a3059f049caa5c2e", 4, "Apache-2.0",
+            "Tiny. Simple English only.",
+        ),
+        chat(
+            "granite-4.0-h-1b", "Granite 4.0 1B", "Granite", "litert-community/granite-4.0-h-1b",
+            "0f0154942e31f71bea8e262234fbcd51a3a21520", "granite-4.0-h-1b_int8.litertlm",
+            1_683_243_008, "4224bea12220dc211a1975599842e4a0c0e29f47dfdf311a5f9cc688c4bed971", 6, "Apache-2.0",
+            "A compact model from IBM.",
+        ),
         CatalogEntry(
             ModelInfo(
                 "embeddinggemma-2-740m", "EmbeddingGemma 2", "Gemma", 484_622_336, 8, 2_048,

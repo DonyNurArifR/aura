@@ -56,6 +56,11 @@ class MainActivity : ComponentActivity() {
 
     private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
+    // Model files have no registered type, so any file may be picked; the content is checked on import.
+    private val modelFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) app.store.importModel(uri.toString())
+    }
+
     private lateinit var platform: Platform
     private var speechEngine: TextToSpeech? = null
 
@@ -76,6 +81,7 @@ class MainActivity : ComponentActivity() {
             // Only the on-device recogniser: audio must not leave the phone.
             listen = if (SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) ::listen else null,
             beforeDownload = ::askForNotifications,
+            pickModelFile = { modelFile.launch(arrayOf("*/*")) },
         )
         speechEngine = TextToSpeech(this) { status -> if (status == TextToSpeech.SUCCESS) setUpSpeech() }
         setContent {

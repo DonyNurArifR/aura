@@ -43,6 +43,8 @@ data class Platform(
     val speak: ((String) -> Unit)? = null,
     /** Called when a download is about to start, to ask for what its progress notice needs. */
     val beforeDownload: () -> Unit = {},
+    /** Opens the file picker for a model file, or null when this build cannot import one. */
+    val pickModelFile: (() -> Unit)? = null,
 )
 
 val LocalPlatform = staticCompositionLocalOf { Platform() }

@@ -50,6 +50,8 @@ class MockStore(private val scope: CoroutineScope) : AppStore {
         }
     }
 
+    override fun importModel(uri: String) = Unit
+
     override fun cancelInstall(id: String) {
         downloads.remove(id)?.cancel()
         setInstall(id, InstallState.NotInstalled)

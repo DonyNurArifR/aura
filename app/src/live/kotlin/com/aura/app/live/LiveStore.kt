@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.OpenableColumns
 import com.aura.app.data.AppStore
 import com.aura.app.data.IndexedSource
 import com.aura.app.data.MemoryItem
@@ -18,6 +19,7 @@ import com.aura.core.CatalogEntry
 import com.aura.core.Capability
 import com.aura.core.Embedder
 import com.aura.core.HiddenThinking
+import com.aura.core.ImportedModels
 import com.aura.core.InstallState
 import com.aura.core.Message
 import com.aura.core.ModelCatalog
@@ -42,6 +44,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.text.SimpleDateFormat
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -53,6 +56,7 @@ import java.util.UUID
 class LiveStore(private val context: Context, private val scope: CoroutineScope, val notes: NotesDb) : AppStore {
     private val disk = Persisted(File(context.filesDir, "state.json"))
     private val models = ModelStore(File(context.filesDir, "models"))
+    private val imports = ImportedModels(File(context.filesDir, "models"))
     private val engine = LiteRtEngine(context.cacheDir.path)
     private val gpuEngine = LiteRtEngine(context.cacheDir.path, Backend.GPU())
     private var loaded: LiteRtEngine? = null
@@ -71,6 +75,7 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
     override val state: StateFlow<StoreState> = _state
 
     init {
+        imports.clearPartial()
         val crashed = recoverFromCrashedLoad()
         reloadModel(noModel = crashed?.let { "$it stopped AURA while loading. Pick another model in Models." })
         refreshNotes()
@@ -79,8 +84,8 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
     private fun initial(): StoreState {
         val saved = disk.load()
         return StoreState(
-            models = ModelCatalog.entries.map { it.info },
-            installs = ModelCatalog.entries.associate {
+            models = allModels().map { it.info },
+            installs = allModels().associate {
                 it.info.id to if (models.isInstalled(it.artifact)) InstallState.Installed else InstallState.NotInstalled
             },
             activeModelId = saved.activeModelId,
@@ -96,7 +101,7 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
     private fun recoverFromCrashedLoad(): String? {
         val id = runCatching { loadingMark.readText() }.getOrNull() ?: return null
         loadingMark.delete()
-        val entry = ModelCatalog.entries.firstOrNull { it.info.id == id } ?: return null
+        val entry = find(id) ?: return null
         deleteEngineCache(entry)
         if (_state.value.activeModelId != id) return null
         change { it.copy(activeModelId = null) }
@@ -105,9 +110,14 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
 
     /** The engine writes its own cache, about as large as the model, the first time it loads one. */
     private fun engineCache(entry: CatalogEntry): List<File> =
-        context.cacheDir.listFiles { file -> file.name.startsWith(entry.artifact.fileName) }.orEmpty().toList()
+        context.cacheDir.listFiles { file -> file.name.startsWith(entry.artifact.fileName.substringAfterLast('/') + "_") }.orEmpty().toList()
 
     private fun deleteEngineCache(entry: CatalogEntry) = engineCache(entry).forEach { it.delete() }
+
+    /** The catalog, then whatever the user imported. */
+    private fun allModels(): List<CatalogEntry> = ModelCatalog.entries + imports.entries()
+
+    private fun find(id: String?) = allModels().firstOrNull { it.info.id == id }
 
     private fun change(transform: (StoreState) -> StoreState) {
         _state.update(transform)
@@ -170,6 +180,42 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
         job.invokeOnCompletion { scope.launch { syncDownloadService() } }
     }
 
+    override fun importModel(uri: String) {
+        scope.launch {
+            setImportStatus("Importing\u2026")
+            val result = withContext(Dispatchers.IO) { runCatching { copyIn(Uri.parse(uri)) } }
+            val entry = result.getOrNull()
+            if (entry == null) {
+                val why = (result.exceptionOrNull() as? IOException)?.message
+                setImportStatus(why ?: "The file could not be imported.")
+                return@launch
+            }
+            _state.update {
+                it.copy(
+                    models = allModels().map { m -> m.info },
+                    installs = it.installs + (entry.info.id to InstallState.Installed),
+                    importStatus = null,
+                )
+            }
+        }
+    }
+
+    private fun copyIn(uri: Uri): CatalogEntry {
+        var name = uri.lastPathSegment.orEmpty()
+        var size: Long? = null
+        val columns = arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
+        context.contentResolver.query(uri, columns, null, null, null)?.use {
+            if (it.moveToFirst()) {
+                name = it.getString(0) ?: name
+                if (!it.isNull(1)) size = it.getLong(1)
+            }
+        }
+        val input = context.contentResolver.openInputStream(uri) ?: throw IOException("The file could not be opened.")
+        return input.use { imports.add(it, name, size) }
+    }
+
+    private fun setImportStatus(status: String?) = _state.update { it.copy(importStatus = status) }
+
     override fun cancelInstall(id: String) {
         downloads.remove(id)?.cancel()
         setInstall(id, InstallState.NotInstalled)
@@ -181,19 +227,21 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
     }
 
     override fun remove(id: String) {
-        val entry = ModelCatalog.entries.first { it.info.id == id }
+        val entry = find(id) ?: return
         val wasActive = _state.value.activeModelId == id
         if (wasActive) change { it.copy(activeModelId = null) }
         models.remove(entry.artifact)
         deleteEngineCache(entry)
         setInstall(id, InstallState.NotInstalled)
+        // An imported file has nowhere to be downloaded from again, so it leaves the list.
+        if (entry.artifact.url.isEmpty()) _state.update { it.copy(models = allModels().map { m -> m.info }, installs = it.installs - id) }
         if (entry.isEmbedding()) scope.launch { embedderLock.withLock { closeEmbedder() } }
         if (wasActive) reloadModel()
     }
 
     override fun select(id: String) {
         // An embedding model cannot chat, so it is never the active model.
-        val entry = ModelCatalog.entries.firstOrNull { it.info.id == id } ?: return
+        val entry = find(id) ?: return
         if (entry.isEmbedding()) return
         if (_state.value.installs[id] != InstallState.Installed || _state.value.activeModelId == id) return
         change { it.copy(activeModelId = id) }
@@ -210,7 +258,7 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
             loading.withLock {
                 engine.close()
                 gpuEngine.close()
-                val entry = ModelCatalog.entries.firstOrNull { it.info.id == _state.value.activeModelId && !it.isEmbedding() }
+                val entry = find(_state.value.activeModelId)?.takeUnless { it.isEmbedding() }
                 if (entry == null || !models.isInstalled(entry.artifact)) {
                     setStatus(noModel)
                     return@withLock

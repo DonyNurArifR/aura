@@ -34,6 +34,7 @@ import java.util.Locale
 @Composable
 fun ModelsScreen(store: AppStore, onBack: () -> Unit) {
     val s by store.state.collectAsStateWithLifecycle()
+    val platform = LocalPlatform.current
     var removing by remember { mutableStateOf<ModelInfo?>(null) }
     // Embedding models only serve tools, which this version does not have.
     val chatModels = s.models.filter { Capability.EMBEDDING !in it.capabilities }
@@ -45,9 +46,19 @@ fun ModelsScreen(store: AppStore, onBack: () -> Unit) {
             items(installed, key = { it.id }) { ModelRows(it, s, store) { removing = it } }
             if (available.isNotEmpty()) item { SectionLabel("Available") }
             items(available, key = { it.id }) { ModelRows(it, s, store) { removing = it } }
+            platform.pickModelFile?.let { pick ->
+                item {
+                    SectionLabel("Your own model")
+                    ListRow(
+                        "Import model file",
+                        s.importStatus ?: "A .litertlm file from your phone. It is not checked or tested.",
+                        onClick = pick,
+                    )
+                }
+            }
             item {
                 Text(
-                    if (LocalPlatform.current.simulated) {
+                    if (platform.simulated) {
                         "Demo: downloads are simulated."
                     } else {
                         "Downloaded from Hugging Face and checked before use."
@@ -63,7 +74,11 @@ fun ModelsScreen(store: AppStore, onBack: () -> Unit) {
     removing?.let { model ->
         ConfirmSheet(
             title = "Remove ${model.displayName}?",
-            body = "The model is deleted from this phone. You can download it again.",
+            body = if (model.family == "Imported") {
+                "The imported file is deleted from this phone. Your original is not touched."
+            } else {
+                "The model is deleted from this phone. You can download it again."
+            },
             verb = "Remove",
             onConfirm = { store.remove(model.id) },
             onDismiss = { removing = null },
@@ -79,7 +94,8 @@ private fun ModelRows(model: ModelInfo, s: StoreState, store: AppStore, onRemove
         platform.beforeDownload()
         store.install(model.id)
     }
-    val facts = "${gb(model.sizeBytes)} GB \u00B7 needs ${model.minRamGb} GB RAM \u00B7 ${model.license}"
+    val ram = if (model.minRamGb > 0) "needs ${model.minRamGb} GB RAM" else "not tested"
+    val facts = "${gb(model.sizeBytes)} GB \u00B7 $ram \u00B7 ${model.license}"
     val note = when (install) {
         is InstallState.Downloading -> "Downloading ${(install.progress * 100).toInt()}%"
         InstallState.Verifying -> "Checking the file"

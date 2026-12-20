@@ -13,7 +13,8 @@ This is V1 of a local alternative to cloud assistants: V2 will automate built-in
 | <img src="docs/screenshots/chat-light.png" width="240" alt="A reply formatted as a list"> | <img src="docs/screenshots/chat-dark.png" width="240" alt="The same chat in the dark theme"> | <img src="docs/screenshots/chats-dark.png" width="240" alt="List of saved chats"> |
 
 ## What it does
-- **On-device models** via LiteRT-LM: Gemma 4 E2B and E4B, Qwen 2.5 1.5B, DeepSeek R1 1.5B, Phi-4 mini. Downloaded in the app and hash-checked; chat works offline afterwards.
+- **On-device models** via LiteRT-LM: Gemma 4 E2B and E4B, Qwen (2.5 1.5B, 3 0.6B, 3.5 2B), DeepSeek R1 1.5B, Phi-4 mini, SmolLM (2 360M, 3 3B), Granite 4.0 1B. Downloaded in the app and hash-checked; chat works offline afterwards.
+- **Your own model:** import any `.litertlm` file from the phone. It is not verified or tested.
 - **Chats:** several, saved on the phone. A reopened chat keeps its recent context.
 - **Replies:** streamed, with headings, lists and code blocks. Stop, copy and regenerate.
 - **Voice:** on-device speech input and offline spoken replies, where the phone has them.

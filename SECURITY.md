@@ -10,6 +10,7 @@
 - Approval shows the exact arguments that will run; changed arguments need a new approval.
 - No personal content in logs. `allowBackup` is off.
 - Network is used only to download models, over HTTPS, pinned by commit, size checked.
+- A model file the user imports is picked in the system file picker and copied into private storage. It is not hash-checked: only the file header is, so it is parsed by native code on trust. Its name is stripped of path characters.
 
 - Phone numbers and ids must be copied from the user or a tool result (`grounded` in `ToolCatalog`).
 

@@ -39,6 +39,8 @@ data class StoreState(
     val simulated: Boolean = false,
     /** Why the active model cannot answer yet, or null when it can. */
     val modelStatus: String? = null,
+    /** What the last model file import is doing or why it failed. */
+    val importStatus: String? = null,
 )
 
 /** Everything the screens read and change, apart from the conversation itself. */
@@ -49,6 +51,8 @@ interface AppStore {
     fun revokeAll(specs: List<ToolSpec>)
     fun updateSettings(change: (Settings) -> Settings)
     fun install(id: String)
+    /** Copies in a model file the user picked; [uri] is a content address. */
+    fun importModel(uri: String)
     fun cancelInstall(id: String)
     fun remove(id: String)
     fun select(id: String)

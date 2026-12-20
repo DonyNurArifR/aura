@@ -11,9 +11,11 @@
 | Long reply streams; Stop keeps it; the next message works | real model, debug build |
 | Leaving a chat mid-reply keeps the partial reply, no crash | real model, release build |
 | Chat list, delete with confirmation | by hand |
-| Qwen 2.5 1.5B, DeepSeek R1 1.5B and Phi-4 mini load, answer and recall a name | files copied in by hand, debug build |
+| Qwen 2.5 1.5B, Qwen 3 0.6B, DeepSeek R1 1.5B, Phi-4 mini, SmolLM2 360M and Qwen 3.5 2B load, answer and recall a name | emulator, debug build |
+| SmolLM3 3B, Granite 4.0 1B load and answer; both failed to repeat the name back | emulator, debug build |
+| SmolLM2 360M downloaded with the in-app button; a file imported through the file picker, used and removed | by hand, debug build |
 | DeepSeek reasoning is hidden; a model that crashed while loading is switched off with a message | by hand |
-| Chat behaviour, Markdown, hidden reasoning, runtime, model store, tools' logic | 64 core tests |
+| Chat behaviour, Markdown, hidden reasoning, model import, runtime, model store, tools' logic | 67 core tests |
 | Chat storage: restart, switching, deleting, unreadable file | 4 unit tests |
 | Send, stop, new chat, reopen, delete, models, settings | 5 device tests (scripted replies) |
 | Tool code kept for V2 | 29 device tests |
@@ -22,7 +24,7 @@ Release APK: 27 MB, arm64, permissions limited to network, microphone, notificat
 
 ## Not verified
 - Any physical phone. GPU. Voice input and spoken replies. Gemma 4 E4B (never run). Copy buttons.
-- Downloading Qwen, DeepSeek or Phi from inside the app (same URLs and hashes, fetched outside it).
+- In-app download of the other new models (same URLs and hashes, fetched outside the app). Import and the new models in a release build.
 - The free-storage refusals.
 - A very long chat on the real model (the history limit and retry are unit tested only).
 
