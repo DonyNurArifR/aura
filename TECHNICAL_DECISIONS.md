@@ -14,3 +14,7 @@
 | 10 | No backend, no analytics | privacy; nothing requires one |
 | 11 | Workers: Claude Haiku only | Antigravity account is not eligible on this machine, so its tiers cannot be verified or used |
 | 12 | Workers ran as subagents, not Herdr panes | new panes stop at a folder-trust prompt that only the owner should answer |
+| 13 | JSON file and plain SQLite instead of Room | a few small records; no annotation processor needed |
+| 14 | `demo` and `live` flavors | the mockup stays runnable with zero permissions |
+| 15 | Numbers and ids must be grounded in user or tool text | the model produced a wrong phone number on device |
+| 16 | Runtime failure and handoff notes precede model text | the model claimed a draft that had been rejected |

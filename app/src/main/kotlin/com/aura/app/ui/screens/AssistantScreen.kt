@@ -238,17 +238,19 @@ private fun MessageItem(message: Message, state: SessionState, onOpenTask: (Stri
         horizontalAlignment = if (isUser) Alignment.End else Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(Space.s),
     ) {
-        Surface(
-            shape = MaterialTheme.shapes.medium,
-            color = if (isUser) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = if (isUser) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.widthIn(max = 320.dp),
-        ) {
-            Text(
-                text = if (message.streaming) message.text + " \u258D" else message.text,
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.padding(horizontal = Space.l, vertical = Space.m),
-            )
+        if (message.text.isNotEmpty()) {
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = if (isUser) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = if (isUser) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.widthIn(max = 320.dp),
+            ) {
+                Text(
+                    text = if (message.streaming) message.text + " \u258D" else message.text,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(horizontal = Space.l, vertical = Space.m),
+                )
+            }
         }
         if (task != null) TaskCard(task, onOpenTask)
     }

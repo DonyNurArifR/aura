@@ -4,6 +4,7 @@ package com.aura.core
 object ToolCatalog {
     private const val TIME = "Local time as YYYY-MM-DD or YYYY-MM-DDTHH:MM"
     // Must be declared before [all], which reads it while initialising.
+    private val GROUNDED = setOf("number", "recipient", "event_id", "note_id")
     private val HINTS = mapOf(
         "from" to TIME, "to" to TIME, "start" to TIME, "end" to TIME,
         "minutes" to "Length in minutes, digits only",
@@ -23,7 +24,7 @@ object ToolCatalog {
             description = description,
             sideEffect = effect,
             // A trailing "?" marks an optional parameter.
-            params = params.map { it.removeSuffix("?").let { name -> ParamSpec(name, HINTS[name] ?: name, required = !it.endsWith("?")) } },
+            params = params.map { it.removeSuffix("?").let { name -> ParamSpec(name, HINTS[name] ?: name, required = !it.endsWith("?"), grounded = name in GROUNDED) } },
             platformPermissions = listOfNotNull(permission?.let { "android.permission.$it" }),
         )
 

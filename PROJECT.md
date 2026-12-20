@@ -53,4 +53,4 @@ Android 12+ (minSdk 31, provisional until LiteRT-LM's minimum is checked). Model
 | Play policy on `specialUse` foreground service | rejected listing | review before release |
 
 ## Status
-See `TASKS.md`. Phase 1 is a mockup: every operation is simulated.
+See `TASKS.md` and `docs/RELEASE_READINESS.md`. Parts of the MVP above are still missing.

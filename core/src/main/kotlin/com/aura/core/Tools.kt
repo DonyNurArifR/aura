@@ -6,7 +6,13 @@ enum class SideEffect { READ, WRITE, DELETE, COMMUNICATE }
 /** User-configurable policy per tool. */
 enum class Policy { DENIED, READ_ONLY, ASK, AUTONOMOUS }
 
-data class ParamSpec(val name: String, val description: String, val required: Boolean = true)
+data class ParamSpec(
+    val name: String,
+    val description: String,
+    val required: Boolean = true,
+    /** The value must be copied from the user's words or a tool result, never composed by the model. */
+    val grounded: Boolean = false,
+)
 
 data class ToolSpec(
     val name: String,

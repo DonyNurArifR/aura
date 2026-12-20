@@ -32,10 +32,11 @@ class History(private val store: LiveStore, private val journal: File) {
         runCatching {
             val j = JSONObject(journal.readText())
             val trace = j.getJSONArray("trace")
-            store.remember(
+            store.recover(
                 PastTask(
                     "i" + System.currentTimeMillis(), j.getString("request"),
-                    "Interrupted. Check whether the last step happened", false, j.getString("when"), "",
+                    if (j.optBoolean("ran")) "Interrupted. Check whether the last step happened" else "Interrupted before anything ran",
+                    false, j.getString("when"), "",
                     (0 until trace.length()).map { trace.getString(it) },
                 ),
             )
@@ -47,10 +48,12 @@ class History(private val store: LiveStore, private val journal: File) {
     fun observe(state: SessionState) {
         val task = state.tasks.lastOrNull() ?: return
         if (!task.isFinished()) {
-            if (task.steps.any { it.status == StepStatus.ACTIVE || it.status == StepStatus.DONE }) {
+            // A task killed while waiting for approval is still worth a record.
+            if (task.steps.isNotEmpty()) {
+                val ran = task.steps.any { it.status == StepStatus.ACTIVE || it.status == StepStatus.DONE }
                 journal.writeText(
                     JSONObject().put("request", task.request).put("when", store.dateLabel())
-                        .put("trace", JSONArray(task.trace())).toString(),
+                        .put("trace", JSONArray(task.trace())).put("ran", ran).toString(),
                 )
             }
         } else if (recorded.add(task.id)) {
@@ -59,7 +62,9 @@ class History(private val store: LiveStore, private val journal: File) {
             store.remember(
                 PastTask(
                     "p${task.startedAtMs}", task.request,
-                    task.status.name.lowercase().replaceFirstChar { it.uppercase() }, succeeded,
+                    if (task.status == TaskStatus.COMPLETED && !succeeded) "Completed with errors"
+                    else task.status.name.lowercase().replaceFirstChar { it.uppercase() },
+                    succeeded,
                     store.dateLabel(), "%.1f s".format(millis / 1000f), task.trace(),
                 ),
             )

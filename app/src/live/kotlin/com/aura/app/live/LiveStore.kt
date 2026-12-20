@@ -243,6 +243,12 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
 
     fun remember(task: PastTask) = disk.appendHistory(task, _state.value)
 
+    /** For a task no running session knows about, so it has to show up from the store. */
+    fun recover(task: PastTask) {
+        _state.update { it.copy(history = listOf(task) + it.history) }
+        remember(task)
+    }
+
     fun dateLabel(): String = SimpleDateFormat("d MMM, HH:mm", Locale.getDefault()).format(Date())
 
     private companion object {

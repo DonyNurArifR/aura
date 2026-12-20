@@ -12,14 +12,16 @@ Two modules only. Split `:app` further when a boundary starts to hurt. `:core` h
 - `AgentSession` (`core/Session.kt`): everything the UI needs. Mockup: `ScenarioSession`. Production: `AgentRuntime`.
 - `ToolSpec` / `ToolCall` / `ToolResult` (`core/Tools.kt`): platform-neutral tool contract. Implementations live in `:app`.
 - `PolicyEngine` (`core/PolicyEngine.kt`): `decide(spec)` returns ALLOW, ASK or DENY.
-- `ModelEngine` (Milestone 3): load, unload, generate as a stream, emit tool calls without executing them.
+- `ModelEngine` / `ModelChat` (`core/Engine.kt`): load, stream, emit tool calls without executing them. Implemented by `LiteRtEngine`.
+- `ModelStore` (`core/ModelStore.kt`): verified, resumable download of pinned `ModelCatalog` files.
+- `AppStore` (`app/data`): what screens read and change. `MockStore` or `LiveStore`.
 
 ## One turn
 ```
 user request
  -> runtime builds context (history, memory, tool specs not denied)
  -> model emits text or a tool call
- -> validate arguments against ToolSpec
+ -> validate arguments against ToolSpec; numbers and ids must be grounded
  -> PolicyEngine: DENY | ASK (suspend for approval) | ALLOW
  -> tool runs, returns ToolResult
  -> result persisted and fed back to the model as data
@@ -27,5 +29,5 @@ user request
 ```
 The library's automatic tool execution stays off: AURA runs every tool itself.
 
-## Persistence (Milestone 2)
-Room. Tasks, steps, approvals and trace events are written before and after each tool call. A step left ACTIVE after process death is shown as "outcome unknown" and is never re-run automatically if it has side effects.
+## Persistence
+`state.json` (atomic replace) for settings, policies, facts and history; `aura.db` for notes. `journal.json` exists while a task has steps; if found at start-up the task is reported as interrupted and nothing is re-run.

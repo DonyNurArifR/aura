@@ -2,13 +2,21 @@
 
 | Milestone | State |
 |---|---|
-| 1 Product, design, runnable mockup | done |
-| 2 Android foundation (persistence, settings, model manager) | next |
-| 3 Local inference (download, load, generate, tool-call check) | not started |
-| 4 Agent runtime | not started |
-| 5 Native tools | not started |
-| 6 Security and control | policy engine only |
-| 7 Personal knowledge | not started |
-| 8 Release preparation | not started |
+| 1 Product, design, mockup | done (`demo` flavor) |
+| 2 Android foundation | done: settings, policies, history persisted as JSON; model manager |
+| 3 Local inference | done on emulator only |
+| 4 Agent runtime | done except resuming after process death |
+| 5 Native tools | partial: several never run on a device, four not implemented |
+| 6 Security and control | policy, approval, grounding, history done; no independent review |
+| 7 Personal knowledge | minimal: saved facts and word search; no embeddings or document reading |
+| 8 Release preparation | not done |
 
-Worker briefs: `docs/tasks/`. Every brief states files owned; workers never edit shared files.
+## Next, in order
+1. Device tests for every native tool (live flavor).
+2. Run on a physical phone, CPU and GPU.
+3. Show the contact name beside a number in approvals.
+4. Foreground download service.
+5. Document reading and retrieval (Milestone 7).
+6. Tool-accuracy evaluation set.
+
+Gaps and evidence: `docs/RELEASE_READINESS.md`. Worker briefs: `docs/tasks/`.
