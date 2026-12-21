@@ -48,3 +48,13 @@ Not verified: any real iPhone (no signing identity), memory limits and the `incr
 ## Screen sizes
 Android, checked on the emulator by overriding the display: tablet portrait and landscape (1600x2560, 2560x1600), unfolded foldable (2208x1840), narrow split-screen-like window (540x2400), short window (1080x1000), small phone with 1.5x font (720x1280). A real Gemma reply kept streaming, with no crash or restart, while the window changed from phone to unfolded-foldable size and back. iOS: iPad Air 13-inch simulator, portrait.
 Not checked: a real folding phone or tablet (the emulator only fakes the size, not the fold hinge posture), Android's real split-screen mode, iPad landscape and Split View (the simulator could not be rotated from the command line; a rotation request from the app was ignored), iPad with a model loaded.
+
+## Extra emulator checks (2026-12-21, live debug build, Gemma 4 E2B)
+- Full suites pass: core 67, app unit tests (demo and live), 5 demo device tests.
+- Copy button puts the reply on the clipboard (Android's clipboard preview showed the text).
+- Dark theme readable.
+- Speak replies: AURA hands the reply to the system voice. The emulator's Google voice engine crashed (illegal instruction in its own native library), so no audio was heard; AURA kept running. Unverified: actual speech on a real phone.
+- GPU toggle on: a reply still arrives. The emulator cannot show whether the GPU or a CPU fallback ran.
+- Refusals work: Gemma E4B on an 8 GB device ("too little memory, 12 GB needed"); Phi-4 mini with 1.6 GB free ("Not enough free storage. About 7.8 GB is needed."). Nothing was downloaded.
+- iOS UI test runner still hangs before connecting, also with the Simulator app open.
+Still unchecked: microphone input (SpeechRecognizer needs a real mic), E4B on a 12 GB phone, any real device.
