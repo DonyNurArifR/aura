@@ -46,6 +46,9 @@ Or open the folder in Android Studio, pick the build variant and press Run.
 ```
 More in [TESTING.md](TESTING.md). Do not run `connectedLiveDebugAndroidTest` on a device whose chats or models you want: it uninstalls the app.
 
+## iOS
+A SwiftUI port of V1 lives in `ios/` (simulator-tested only; see [ios/README.md](ios/README.md)).
+
 ## Layout
 `core/` chat and agent runtime, Markdown, model store, tool catalogue. `app/src/main` UI, chat storage, model adapter, tool code. `app/src/demo` and `app/src/live` wiring per variant.
 

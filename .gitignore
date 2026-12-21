@@ -13,3 +13,9 @@ local.properties
 *.task
 graphify-out/
 .kotlin/
+
+# iOS
+ios/build/
+ios/AuraCore/.build/
+ios/**/xcuserdata/
+.swiftpm/

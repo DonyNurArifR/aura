@@ -1,0 +1,161 @@
+import AuraCore
+import SwiftUI
+
+private let starters = ["Explain something to me", "Help me write a short message", "Give me ideas for dinner tonight"]
+
+struct ChatView: View {
+    let onMenu: () -> Void
+    let onModels: () -> Void
+
+    @Environment(AppModel.self) private var model
+    @Environment(Voice.self) private var voice
+    @State private var input = ""
+
+    private var session: ChatSession { model.repository.session }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("AURA").font(.headline)
+                Spacer()
+                Button(action: onMenu) { Image(systemName: "line.3.horizontal").frame(width: 44, height: 44) }
+                    .accessibilityLabel("Menu")
+            }
+            .padding(.leading, Theme.margin).padding(.trailing, 8)
+
+            if let status = model.status ?? (model.scripted ? "Demo: replies are scripted." : nil) {
+                Text(status).font(.footnote).foregroundStyle(Theme.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Theme.margin)
+            }
+
+            if session.messages.isEmpty { welcome } else { conversation }
+            composer
+        }
+        .background(Theme.paper)
+        .onChange(of: session.working) { was, now in
+            // Only a reply that finished while this screen was watching is read aloud.
+            if was, !now, model.speakReplies, let last = session.messages.last, last.role == .assistant, !last.notice {
+                voice.speak(last.text)
+            }
+        }
+    }
+
+    private var welcome: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Spacer()
+            Text(model.activeID == nil ? "Pick a model first" : "What do you need?").font(.title.weight(.semibold))
+            Text(model.activeID == nil
+                ? "AURA runs on this phone. Download a model once, then chat without a connection."
+                : "Your chats stay on this phone.")
+                .foregroundStyle(Theme.muted)
+            if model.activeID == nil {
+                Button("Choose a model", action: onModels).buttonStyle(Primary()).padding(.top, 8)
+            } else {
+                ForEach(starters, id: \.self) { text in
+                    Button { send(text) } label: {
+                        Text(text).foregroundStyle(Theme.ink).frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 18).padding(.vertical, 15)
+                            .background(Theme.fill, in: RoundedRectangle(cornerRadius: 16))
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Theme.margin).padding(.vertical, 12)
+    }
+
+    private var conversation: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                ForEach(session.messages) { message in
+                    row(message)
+                }
+                // Nothing written yet, or the model is still reasoning.
+                if session.working && session.messages.last?.streaming != true {
+                    Text("Thinking\u{2026}").foregroundStyle(Theme.muted)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Theme.margin).padding(.vertical, 12)
+        }
+        // Keeps a growing reply in view.
+        .defaultScrollAnchor(.bottom)
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    @ViewBuilder private func row(_ message: AuraCore.Message) -> some View {
+        if message.role == .user {
+            Text(message.text).textSelection(.enabled)
+                .padding(.horizontal, 16).padding(.vertical, 10)
+                .background(Theme.fill, in: RoundedRectangle(cornerRadius: 18))
+                .frame(maxWidth: .infinity, alignment: .trailing)
+        } else {
+            VStack(alignment: .leading, spacing: 8) {
+                if message.notice {
+                    Text(message.text).foregroundStyle(Theme.muted)
+                } else {
+                    MarkdownView(text: message.text)
+                }
+                if !message.streaming {
+                    HStack(spacing: 20) {
+                        if !message.notice { Button("Copy") { UIPasteboard.general.string = message.text } }
+                        if message.id == session.messages.last?.id && !session.working && model.ready {
+                            Button("Regenerate") { session.regenerate() }
+                        }
+                    }
+                    .font(.subheadline.weight(.medium)).padding(.top, 2)
+                }
+            }
+        }
+    }
+
+    private var composer: some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            TextField("Ask AURA", text: $input, axis: .vertical)
+                .lineLimit(1...6).padding(.vertical, 9)
+                .accessibilityIdentifier("chat_input")
+            if voice.canListen && !session.working {
+                Button { voice.toggle { input = $0 } } label: {
+                    Image(systemName: voice.listening ? "mic.fill" : "mic").frame(width: 40, height: 40)
+                }
+                .accessibilityLabel("Voice input")
+            }
+            if session.working {
+                roundButton("stop.fill", "Stop", enabled: true) { session.cancel() }
+            } else {
+                roundButton("arrow.up", "Send", enabled: canSend) { send(input) }
+            }
+        }
+        .padding(.leading, 20).padding(.trailing, 4).padding(.vertical, 4)
+        .overlay(RoundedRectangle(cornerRadius: 26).stroke(Theme.line))
+        .padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 12)
+    }
+
+    private var canSend: Bool { model.ready && !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    private func roundButton(_ symbol: String, _ label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.body.weight(.semibold))
+                .foregroundStyle(enabled ? Theme.paper : Theme.muted)
+                .frame(width: 40, height: 40)
+                .background(enabled ? Theme.ink : Theme.fill, in: Circle())
+        }
+        .disabled(!enabled)
+        .accessibilityLabel(label)
+    }
+
+    private func send(_ text: String) {
+        guard model.ready, !session.working else { return }
+        voice.stop()
+        session.send(text)
+        input = ""
+    }
+}
+
+struct Primary: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.font(.body.weight(.medium)).foregroundStyle(Theme.paper)
+            .padding(.horizontal, 22).padding(.vertical, 13)
+            .background(Theme.ink.opacity(configuration.isPressed ? 0.7 : 1), in: Capsule())
+    }
+}
