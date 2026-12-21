@@ -44,3 +44,6 @@ Release APK: 27 MB, arm64, permissions limited to network, microphone, notificat
 ## iOS (`ios/`)
 Verified here: `AuraCore` 15 unit tests; app builds for the iOS simulator; scripted mode renders; Menu/Chats/Models/Settings screens render in light and dark; real Gemma 4 E2B answers on the iOS 18.5 simulator (model deleted afterwards).
 Not verified: any real iPhone (no signing identity), memory limits and the `increased-memory-limit` entitlement, speed, GPU backend, the XCUITest suite (runner hung on two simulators), taps, file import, removing a model mid-reply, voice, App Store requirements. Downloads pause while the app is suspended.
+
+## Screen sizes
+Android, checked on the emulator by overriding the display: tablet portrait and landscape (1600x2560, 2560x1600), unfolded foldable (2208x1840), small phone with 1.5x font (720x1280). iOS: iPad Air 13-inch simulator, portrait. Not checked: a real folding phone or tablet, a live fold/unfold while a reply streams, Android split-screen, iPad landscape and Split View, iPad with a model loaded.

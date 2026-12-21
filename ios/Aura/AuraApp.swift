@@ -41,6 +41,8 @@ struct RootView: View {
     }
 
     var body: some View {
+        ZStack {
+        Theme.paper.ignoresSafeArea()
         NavigationStack(path: $path) {
             ChatView(onMenu: { menu = true }, onModels: { path = [.models] })
                 .toolbar(.hidden, for: .navigationBar)
@@ -51,6 +53,9 @@ struct RootView: View {
                     case .settings: SettingsView()
                     }
                 }
+        }
+        // iPad and wide windows: keep a readable centred column.
+        .frame(maxWidth: Theme.contentMaxWidth)
         }
         .fullScreenCover(isPresented: $menu) {
             MenuView(
@@ -83,7 +88,9 @@ struct MenuView: View {
             Text("Your intelligence. Your device. Your rules.")
                 .font(.footnote).foregroundStyle(Theme.muted).padding(Theme.margin)
         }
-        .background(Theme.paper)
+        .frame(maxWidth: Theme.contentMaxWidth)
+        .frame(maxWidth: .infinity)
+        .background(Theme.paper.ignoresSafeArea())
     }
 
     private func item(_ label: String, _ action: @escaping () -> Void) -> some View {

@@ -4,6 +4,8 @@ import UIKit
 /// Ink on paper, in both themes. Red is only for failure and deletion.
 enum Theme {
     static let margin: CGFloat = 20
+    /// Widest the content gets; wider windows centre it.
+    static let contentMaxWidth: CGFloat = 720
     static let ink = color(0x111111, 0xF2F2F2)
     static let paper = color(0xFFFFFF, 0x0B0B0C)
     static let muted = color(0x6B6B6B, 0x9A9A9A)

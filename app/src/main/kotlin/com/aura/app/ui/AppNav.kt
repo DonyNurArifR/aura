@@ -1,7 +1,10 @@
 package com.aura.app.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,6 +37,9 @@ import com.aura.app.ui.screens.SettingsScreen
 
 private const val CHAT = "chat"
 
+/** Widest the content gets; wider windows centre it. */
+val ContentMaxWidth = 720.dp
+
 @Composable
 fun AppNav(repository: ChatRepository, store: AppStore) {
     val nav = rememberNavController()
@@ -44,7 +50,9 @@ fun AppNav(repository: ChatRepository, store: AppStore) {
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         androidx.compose.runtime.CompositionLocalProvider(LocalPlatform provides platform) {
-            NavHost(nav, startDestination = CHAT, modifier = Modifier.safeDrawingPadding()) {
+            // Tablets, foldables and resized windows: keep a readable column, centred, with the page colour behind it.
+            Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+            NavHost(nav, startDestination = CHAT, modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxHeight()) {
                 composable(CHAT) {
                     ChatScreen(repository, store, onMenu = { nav.navigate("menu") }, onModels = { nav.navigate("models") })
                 }
@@ -66,6 +74,7 @@ fun AppNav(repository: ChatRepository, store: AppStore) {
                 }
                 composable("models") { ModelsScreen(store, onBack = back) }
                 composable("settings") { SettingsScreen(repository, store, onBack = back) }
+            }
             }
         }
     }

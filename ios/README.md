@@ -8,6 +8,9 @@ SwiftUI app with the same V1 behaviour as Android: chat with a model that runs o
 - Not verified: the XCUITest suite (`AuraUITests`). The test runner hung before connecting on both simulators tried (iOS 18.5 and 26.3), before any app code ran, so it is written but unproven. The Menu, Chats, Models and Settings screens render correctly in light and dark mode (screenshots via the Debug-only `-screen` launch option). Taps, file import, model removal while replying and voice were not exercised on iOS.
 - Downloads use a foreground `URLSession`: they pause when the app is suspended and resume (HTTP Range) when you return. A background session is a later improvement.
 
+## Screen sizes
+iPhone and iPad (all orientations, Split View and Slide Over allowed). Content is centred in a column up to 720 pt wide. Checked on the iPad Air 13-inch simulator in portrait; landscape and multitasking widths were not screenshotted.
+
 ## Layout
 | Path | What |
 |---|---|

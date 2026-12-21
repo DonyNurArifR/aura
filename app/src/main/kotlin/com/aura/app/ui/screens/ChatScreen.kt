@@ -192,7 +192,7 @@ private fun MessageItem(message: Message, onCopy: (String) -> Unit, onRegenerate
     if (message.role == Role.USER) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
             SelectionContainer(
-                Modifier.widthIn(max = 300.dp)
+                Modifier.widthIn(max = 480.dp)
                     .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(18.dp))
                     .padding(horizontal = 16.dp, vertical = 10.dp),
             ) { Text(message.text) }
