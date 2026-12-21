@@ -19,8 +19,26 @@ enum Screen: Hashable { case chats, models, settings }
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
-    @State private var path: [Screen] = []
-    @State private var menu = false
+    @State private var path: [Screen] = RootView.startPath()
+    @State private var menu = RootView.startMenu()
+
+    // Debug only: `-screen menu|chats|models|settings` opens that screen at launch for screenshots.
+    private static func launchScreen() -> String? {
+        #if DEBUG
+        let a = ProcessInfo.processInfo.arguments
+        if let i = a.firstIndex(of: "-screen"), i + 1 < a.count { return a[i + 1] }
+        #endif
+        return nil
+    }
+    private static func startMenu() -> Bool { launchScreen() == "menu" }
+    private static func startPath() -> [Screen] {
+        switch launchScreen() {
+        case "chats": [.chats]
+        case "models": [.models]
+        case "settings": [.settings]
+        default: []
+        }
+    }
 
     var body: some View {
         NavigationStack(path: $path) {

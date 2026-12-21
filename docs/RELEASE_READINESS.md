@@ -42,5 +42,5 @@ Release APK: 27 MB, arm64, permissions limited to network, microphone, notificat
 3. Human security review.
 
 ## iOS (`ios/`)
-Verified here: `AuraCore` 15 unit tests; app builds for the iOS simulator; scripted mode renders; real Gemma 4 E2B answers on the iOS 18.5 simulator (model deleted afterwards).
-Not verified: any real iPhone (no signing identity), memory limits and the `increased-memory-limit` entitlement, speed, GPU backend, the XCUITest suite (runner hung on two simulators), menu/Models/Settings screens, file import, removing a model mid-reply, voice, dark mode, App Store requirements. Downloads pause while the app is suspended.
+Verified here: `AuraCore` 15 unit tests; app builds for the iOS simulator; scripted mode renders; Menu/Chats/Models/Settings screens render in light and dark; real Gemma 4 E2B answers on the iOS 18.5 simulator (model deleted afterwards).
+Not verified: any real iPhone (no signing identity), memory limits and the `increased-memory-limit` entitlement, speed, GPU backend, the XCUITest suite (runner hung on two simulators), taps, file import, removing a model mid-reply, voice, App Store requirements. Downloads pause while the app is suspended.

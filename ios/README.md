@@ -5,7 +5,7 @@ SwiftUI app with the same V1 behaviour as Android: chat with a model that runs o
 ## Status — read this first
 - **Simulator only.** This machine has no Apple signing identity, so nothing was built for or run on a real iPhone. Memory use, speed, the `increased-memory-limit` entitlement and background behaviour are unverified on hardware.
 - Verified on the iOS 18.5 simulator: the app builds; the scripted demo mode launches and renders; the real engine loads Gemma 4 E2B and answers ("The capital of France is Paris."). The 15 `AuraCore` unit tests pass.
-- Not verified: the XCUITest suite (`AuraUITests`). The test runner hung before connecting on both simulators tried (iOS 18.5 and 26.3), before any app code ran, so it is written but unproven. Menu, Models and Settings screens, file import, model removal while replying, dark mode and voice were not exercised on iOS.
+- Not verified: the XCUITest suite (`AuraUITests`). The test runner hung before connecting on both simulators tried (iOS 18.5 and 26.3), before any app code ran, so it is written but unproven. The Menu, Chats, Models and Settings screens render correctly in light and dark mode (screenshots via the Debug-only `-screen` launch option). Taps, file import, model removal while replying and voice were not exercised on iOS.
 - Downloads use a foreground `URLSession`: they pause when the app is suspended and resume (HTTP Range) when you return. A background session is a later improvement.
 
 ## Layout
@@ -27,7 +27,7 @@ cd ios
 GIT_LFS_SKIP_SMUDGE=1 xcodebuild -project Aura.xcodeproj -scheme Aura \
   -derivedDataPath build -destination 'platform=iOS Simulator,name=iPhone 16' build
 ```
-Launch arguments: `-scripted` (canned replies, separate storage), `-reset` (wipe that storage), and in Debug builds `-ask "text"` (send one message 25 s after launch).
+Launch arguments: `-scripted` (canned replies, separate storage), `-reset` (wipe that storage), and in Debug builds `-ask "text"` (send one message 25 s after launch) and `-screen menu|chats|models|settings` (open that screen).
 
 To run on a phone: open `Aura.xcodeproj`, choose your team under Signing, press Run.
 
