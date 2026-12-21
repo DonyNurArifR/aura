@@ -10,11 +10,13 @@ struct ModelsView: View {
     var body: some View {
         let installed = model.models.filter { model.installs[$0.id] == .installed }
         let available = model.models.filter { model.installs[$0.id] != .installed }
+        // Only while nothing is installed: the first model in the list that this device can take.
+        let recommended = installed.isEmpty ? available.first { model.unavailableReason($0) == nil }?.id : nil
         List {
             if !installed.isEmpty {
                 Section("On this device") { ForEach(installed) { row($0) } }
             }
-            Section("Available") { ForEach(available) { row($0) } }
+            Section("Available") { ForEach(available) { row($0, recommended: $0.id == recommended) } }
             Section("Your own model") {
                 Button { picking = true } label: {
                     VStack(alignment: .leading, spacing: 2) {
@@ -42,7 +44,7 @@ struct ModelsView: View {
         }
     }
 
-    private func row(_ entry: ModelEntry) -> some View {
+    private func row(_ entry: ModelEntry, recommended: Bool = false) -> some View {
         let state = model.installs[entry.id] ?? .notInstalled
         let ram = entry.ramGB > 0 ? "needs \(entry.ramGB) GB RAM" : "not tested"
         let facts = "\(gigabytes(entry.size)) GB \u{00B7} \(ram) \u{00B7} \(entry.license)"
@@ -55,7 +57,7 @@ struct ModelsView: View {
                 case .installed:
                     note(model.activeID == entry.id ? "In use \u{00B7} \(facts)" : facts)
                 case .notInstalled:
-                    note("\(entry.note)\n\(facts)" + (blocked.map { "\n\($0)" } ?? ""))
+                    note((recommended ? "Recommended for this device\n" : "") + "\(entry.note)\n\(facts)" + (blocked.map { "\n\($0)" } ?? ""))
                 case .downloading(let progress):
                     note("Downloading \(Int(progress * 100))%")
                     ProgressView(value: progress)

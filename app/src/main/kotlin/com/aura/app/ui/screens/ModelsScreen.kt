@@ -39,13 +39,15 @@ fun ModelsScreen(store: AppStore, onBack: () -> Unit) {
     // Embedding models only serve tools, which this version does not have.
     val chatModels = s.models.filter { Capability.EMBEDDING !in it.capabilities }
     val (installed, available) = chatModels.partition { s.installs[it.id] == InstallState.Installed }
+    // Only while nothing is installed: the first model in the list that this device can take.
+    val recommended = if (installed.isEmpty()) available.firstOrNull { store.unavailableReason(it.id) == null }?.id else null
 
     Page("Models", onBack) {
         LazyColumn(Modifier.fillMaxSize()) {
             if (installed.isNotEmpty()) item { SectionLabel("On this device") }
             items(installed, key = { it.id }) { ModelRows(it, s, store) { removing = it } }
             if (available.isNotEmpty()) item { SectionLabel("Available") }
-            items(available, key = { it.id }) { ModelRows(it, s, store) { removing = it } }
+            items(available, key = { it.id }) { ModelRows(it, s, store, recommended = it.id == recommended) { removing = it } }
             platform.pickModelFile?.let { pick ->
                 item {
                     SectionLabel("Your own model")
@@ -87,7 +89,7 @@ fun ModelsScreen(store: AppStore, onBack: () -> Unit) {
 }
 
 @Composable
-private fun ModelRows(model: ModelInfo, s: StoreState, store: AppStore, onRemove: () -> Unit) {
+private fun ModelRows(model: ModelInfo, s: StoreState, store: AppStore, recommended: Boolean = false, onRemove: () -> Unit) {
     val install = s.installs[model.id] ?: InstallState.NotInstalled
     val platform = LocalPlatform.current
     val download = {
@@ -103,7 +105,7 @@ private fun ModelRows(model: ModelInfo, s: StoreState, store: AppStore, onRemove
         InstallState.Verifying -> "Checking the file"
         is InstallState.Failed -> install.reason
         InstallState.Installed -> if (s.activeModelId == model.id) "In use \u00B7 $facts" else facts
-        InstallState.NotInstalled -> "${model.description}\n$facts" + (blocked?.let { "\n$it" } ?: "")
+        InstallState.NotInstalled -> (if (recommended) "Recommended for this device\n" else "") + "${model.description}\n$facts" + (blocked?.let { "\n$it" } ?: "")
     }
     ListRow(model.displayName, note) {
         when (install) {
