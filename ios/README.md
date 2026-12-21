@@ -9,7 +9,7 @@ SwiftUI app with the same V1 behaviour as Android: chat with a model that runs o
 - Downloads use a foreground `URLSession`: they pause when the app is suspended and resume (HTTP Range) when you return. A background session is a later improvement.
 
 ## Screen sizes
-iPhone and iPad (all orientations, Split View and Slide Over allowed). Content is centred in a column up to 720 pt wide. Checked on the iPad Air 13-inch simulator in portrait; landscape and multitasking widths were not screenshotted.
+iPhone and iPad (all orientations, Split View and Slide Over allowed). Content is centred in a column up to 720 pt wide. Checked on the iPad Air 13-inch simulator in portrait only; landscape and multitasking widths could not be driven from the command line and are unverified.
 
 ## Layout
 | Path | What |
