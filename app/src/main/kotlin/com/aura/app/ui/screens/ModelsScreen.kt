@@ -42,7 +42,7 @@ fun ModelsScreen(store: AppStore, onBack: () -> Unit) {
 
     Page("Models", onBack) {
         LazyColumn(Modifier.fillMaxSize()) {
-            if (installed.isNotEmpty()) item { SectionLabel("On this phone") }
+            if (installed.isNotEmpty()) item { SectionLabel("On this device") }
             items(installed, key = { it.id }) { ModelRows(it, s, store) { removing = it } }
             if (available.isNotEmpty()) item { SectionLabel("Available") }
             items(available, key = { it.id }) { ModelRows(it, s, store) { removing = it } }
@@ -51,7 +51,7 @@ fun ModelsScreen(store: AppStore, onBack: () -> Unit) {
                     SectionLabel("Your own model")
                     ListRow(
                         "Import model file",
-                        s.importStatus ?: "A .litertlm file from your phone. It is not checked or tested.",
+                        s.importStatus ?: "A .litertlm file from your device. It is not checked or tested.",
                         onClick = pick,
                     )
                 }
@@ -75,9 +75,9 @@ fun ModelsScreen(store: AppStore, onBack: () -> Unit) {
         ConfirmSheet(
             title = "Remove ${model.displayName}?",
             body = if (model.family == "Imported") {
-                "The imported file is deleted from this phone. Your original is not touched."
+                "The imported file is deleted from this device. Your original is not touched."
             } else {
-                "The model is deleted from this phone. You can download it again."
+                "The model is deleted from this device. You can download it again."
             },
             verb = "Remove",
             onConfirm = { store.remove(model.id) },
@@ -96,16 +96,18 @@ private fun ModelRows(model: ModelInfo, s: StoreState, store: AppStore, onRemove
     }
     val ram = if (model.minRamGb > 0) "needs ${model.minRamGb} GB RAM" else "not tested"
     val facts = "${gb(model.sizeBytes)} GB \u00B7 $ram \u00B7 ${model.license}"
+    // Known before the tap: no point offering a download the device cannot take.
+    val blocked = if (install == InstallState.NotInstalled) store.unavailableReason(model.id) else null
     val note = when (install) {
         is InstallState.Downloading -> "Downloading ${(install.progress * 100).toInt()}%"
         InstallState.Verifying -> "Checking the file"
         is InstallState.Failed -> install.reason
         InstallState.Installed -> if (s.activeModelId == model.id) "In use \u00B7 $facts" else facts
-        InstallState.NotInstalled -> "${model.description}\n$facts"
+        InstallState.NotInstalled -> "${model.description}\n$facts" + (blocked?.let { "\n$it" } ?: "")
     }
     ListRow(model.displayName, note) {
         when (install) {
-            InstallState.NotInstalled -> SecondaryButton("Get", onClick = download)
+            InstallState.NotInstalled -> SecondaryButton("Get", enabled = blocked == null, onClick = download)
             is InstallState.Failed -> SecondaryButton("Retry", onClick = download)
             is InstallState.Downloading -> QuietButton("Cancel") { store.cancelInstall(model.id) }
             InstallState.Verifying -> Unit

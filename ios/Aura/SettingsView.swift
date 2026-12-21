@@ -8,12 +8,12 @@ struct SettingsView: View {
         @Bindable var model = model
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
         List {
-            Toggle(isOn: $model.speakReplies) { label("Speak replies", "Uses a voice on this phone") }
-            Toggle(isOn: $model.useGPU) { label("Use GPU", "Faster where the phone supports it") }
+            Toggle(isOn: $model.speakReplies) { label("Speak replies", "Uses a voice on this device") }
+            Toggle(isOn: $model.useGPU) { label("Use GPU", "Faster where this device supports it") }
             if !model.repository.chats.isEmpty {
                 Button("Delete all chats", role: .destructive) { confirming = true }.foregroundStyle(Theme.danger)
             }
-            Text("Version \(version). Chats stay on this phone. Only model downloads use the network.")
+            Text("Version \(version). Chats stay on this device. Only model downloads use the network.")
                 .font(.footnote).foregroundStyle(Theme.muted).listRowSeparator(.hidden)
         }
         .listStyle(.plain)
@@ -22,7 +22,7 @@ struct SettingsView: View {
         .confirmationDialog("Delete all chats?", isPresented: $confirming, titleVisibility: .visible) {
             Button("Delete", role: .destructive) { model.repository.deleteAll() }
         } message: {
-            Text("Every saved chat is removed from this phone. This cannot be undone.")
+            Text("Every saved chat is removed from this device. This cannot be undone.")
         }
     }
 

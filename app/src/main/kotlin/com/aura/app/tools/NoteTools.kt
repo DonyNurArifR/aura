@@ -12,7 +12,7 @@ import kotlinx.coroutines.withContext
 /** notes.search, notes.create, notes.update and notes.delete backed by [NotesDb]. */
 fun noteTools(db: NotesDb): List<Tool> = listOf(
     NoteLambdaTool(ToolCatalog.byName("notes.search")!!) { args -> searchNotes(db, args) },
-    NoteLambdaTool(ToolCatalog.byName("notes.create")!!) { args -> createNote(db, args) },
+    NoteLambdaTool(ToolCatalog.byName("notes.create")!!, { args -> newNoteTarget(args) }) { args -> createNote(db, args) },
     NoteLambdaTool(ToolCatalog.byName("notes.update")!!, { args -> noteTarget(db, args) }) { args -> updateNote(db, args) },
     NoteLambdaTool(ToolCatalog.byName("notes.delete")!!, { args -> noteTarget(db, args) }) { args -> deleteNote(db, args) },
 )
@@ -25,6 +25,12 @@ private class NoteLambdaTool(
     override suspend fun describe(args: Map<String, String>): String? = target(args)
 
     override suspend fun execute(args: Map<String, String>): ToolResult = run(args)
+}
+
+private fun newNoteTarget(args: Map<String, String>): String {
+    val title = oneLine(args["title"].orEmpty()).ifBlank { "Untitled" }
+    val body = oneLine(args["body"].orEmpty()).take(200)
+    return "Title: $title\nText: $body"
 }
 
 private suspend fun noteTarget(db: NotesDb, args: Map<String, String>): String? = withContext(Dispatchers.IO) {

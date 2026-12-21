@@ -340,7 +340,8 @@ class AgentRuntime(
     private suspend fun requestApproval(taskId: String, stepId: String, tool: Tool, call: ToolCall): Boolean {
         val spec = tool.spec
         val target = runCatching { tool.describe(call.args) }.getOrNull()
-        val explanation = listOfNotNull(explain(spec, call), target).joinToString("\n")
+        // A tool that can describe exactly what it will touch says so in words; otherwise show the raw arguments.
+        val explanation = if (target != null) "${spec.description}\n$target" else explain(spec, call)
         val decision = CompletableDeferred<Boolean>()
         gate = decision
         setStep(taskId, stepId) { it.copy(status = StepStatus.AWAITING_APPROVAL) }

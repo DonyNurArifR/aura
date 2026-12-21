@@ -120,8 +120,8 @@ fun PrimaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> Un
 }
 
 @Composable
-fun SecondaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    OutlinedButton(onClick, modifier.height(44.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) { Text(text) }
+fun SecondaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    OutlinedButton(onClick, modifier.height(44.dp), enabled = enabled, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) { Text(text) }
 }
 
 @Composable
@@ -149,7 +149,7 @@ fun ConfirmSheet(title: String, body: String, verb: String, onConfirm: () -> Uni
             Text(title, style = MaterialTheme.typography.titleLarge)
             Text(body, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SecondaryButton("Cancel", Modifier.weight(1f), onDismiss)
+                SecondaryButton("Cancel", Modifier.weight(1f), onClick = onDismiss)
                 PrimaryButton(verb, Modifier.weight(1f).heightIn(min = 44.dp)) {
                     onDismiss()
                     onConfirm()

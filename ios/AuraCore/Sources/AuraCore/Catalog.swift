@@ -43,7 +43,7 @@ public enum ModelCatalog {
             id: "qwen2.5-1.5b", name: "Qwen 2.5 1.5B", family: "Qwen", repo: "litert-community/Qwen2.5-1.5B-Instruct",
             commit: "60257f9f1d00ca1f24cc5ce3b829b4139be1ca2b", file: "Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv4096.litertlm",
             size: 1_597_922_856, sha256: "c4a9b7289365ab80fe599b844b77ad253eb3c53fb0e5d963d699146a6f01255e", ramGB: 6, license: "Apache-2.0",
-            note: "Smaller and lighter, for phones with less memory."
+            note: "Smaller and lighter, for devices with less memory."
         ),
         ModelEntry(
             id: "deepseek-r1-1.5b", name: "DeepSeek R1 1.5B", family: "DeepSeek", repo: "litert-community/DeepSeek-R1-Distill-Qwen-1.5B",
@@ -61,7 +61,7 @@ public enum ModelCatalog {
             id: "qwen3-0.6b", name: "Qwen 3 0.6B", family: "Qwen", repo: "litert-community/Qwen3-0.6B",
             commit: "8d42ab5f1db14cad987fac57aeb17d070f9e180d", file: "Qwen3-0.6B.litertlm",
             size: 613_722_264, sha256: "c5f39b4191926786c3e6668b62af4d6eb15248dfc7a5348252a9b406f33f2108", ramGB: 6, license: "Apache-2.0",
-            note: "Small and quick, for modest phones."
+            note: "Small and quick, for modest devices."
         ),
         ModelEntry(
             id: "qwen3.5-2b", name: "Qwen 3.5 2B", family: "Qwen", repo: "litert-community/Qwen3.5-2B",

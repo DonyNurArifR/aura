@@ -36,7 +36,7 @@ struct ChatsView: View {
         .confirmationDialog("Delete this chat?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible, presenting: deleting) { chat in
             Button("Delete", role: .destructive) { model.repository.delete(chat.id) }
         } message: { chat in
-            Text("\"\(chat.title)\" is removed from this phone. This cannot be undone.")
+            Text("\"\(chat.title)\" is removed from this device. This cannot be undone.")
         }
     }
 }

@@ -50,7 +50,7 @@ fun ChatsScreen(repository: ChatRepository, onBack: () -> Unit, onOpen: (Long) -
     deleting?.let { chat ->
         ConfirmSheet(
             title = "Delete this chat?",
-            body = "\"${chat.title}\" is removed from this phone. This cannot be undone.",
+            body = "\"${chat.title}\" is removed from this device. This cannot be undone.",
             verb = "Delete",
             onConfirm = { repository.delete(chat.id) },
             onDismiss = { deleting = null },

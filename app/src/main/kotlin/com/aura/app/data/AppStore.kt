@@ -64,4 +64,6 @@ interface AppStore {
     fun deleteNote(id: String)
     /** Re-reads the notes from storage. */
     fun refreshNotes() = Unit
+    /** Why this model cannot be installed on this device (too little memory or storage), or null. */
+    fun unavailableReason(id: String): String? = null
 }

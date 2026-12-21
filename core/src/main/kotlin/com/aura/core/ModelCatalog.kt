@@ -47,7 +47,7 @@ object ModelCatalog {
             "qwen2.5-1.5b", "Qwen 2.5 1.5B", "Qwen", "litert-community/Qwen2.5-1.5B-Instruct",
             "60257f9f1d00ca1f24cc5ce3b829b4139be1ca2b", "Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv4096.litertlm",
             1_597_922_856, "c4a9b7289365ab80fe599b844b77ad253eb3c53fb0e5d963d699146a6f01255e", 6, "Apache-2.0",
-            "Smaller and lighter, for phones with less memory.",
+            "Smaller and lighter, for devices with less memory.",
         ),
         chat(
             "deepseek-r1-1.5b", "DeepSeek R1 1.5B", "DeepSeek", "litert-community/DeepSeek-R1-Distill-Qwen-1.5B",
@@ -65,7 +65,7 @@ object ModelCatalog {
             "qwen3-0.6b", "Qwen 3 0.6B", "Qwen", "litert-community/Qwen3-0.6B",
             "8d42ab5f1db14cad987fac57aeb17d070f9e180d", "Qwen3-0.6B.litertlm",
             613_722_264, "c5f39b4191926786c3e6668b62af4d6eb15248dfc7a5348252a9b406f33f2108", 6, "Apache-2.0",
-            "Small and quick, for modest phones.",
+            "Small and quick, for modest devices.",
         ),
         chat(
             "qwen3.5-2b", "Qwen 3.5 2B", "Qwen", "litert-community/Qwen3.5-2B",

@@ -45,7 +45,7 @@ fun SettingsScreen(repository: ChatRepository, store: AppStore, onBack: () -> Un
                     store.updateSettings { it.copy(useNotes = v) }
                 }
             }
-            SwitchRow("Use GPU", s.settings.useGpu, "Faster where the phone supports it") { v ->
+            SwitchRow("Use GPU", s.settings.useGpu, "Faster where this device supports it") { v ->
                 store.updateSettings { it.copy(useGpu = v) }
             }
             if (chats.isNotEmpty()) {
@@ -54,7 +54,7 @@ fun SettingsScreen(repository: ChatRepository, store: AppStore, onBack: () -> Un
                 }
             }
             Text(
-                "Version $version. Chats stay on this phone. Only model downloads use the network.",
+                "Version $version. Chats stay on this device. Only model downloads use the network.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(Margin),
@@ -65,7 +65,7 @@ fun SettingsScreen(repository: ChatRepository, store: AppStore, onBack: () -> Un
     if (confirming) {
         ConfirmSheet(
             title = "Delete all chats?",
-            body = "Every saved chat is removed from this phone. This cannot be undone.",
+            body = "Every saved chat is removed from this device. This cannot be undone.",
             verb = "Delete",
             onConfirm = repository::deleteAll,
             onDismiss = { confirming = false },

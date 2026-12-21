@@ -1,5 +1,6 @@
 import AuraCore
 import SwiftUI
+import UIKit
 
 private let starters = ["Explain something to me", "Help me write a short message", "Give me ideas for dinner tonight"]
 
@@ -18,6 +19,11 @@ struct ChatView: View {
             HStack {
                 Text("AURA").font(.headline)
                 Spacer()
+                // A shortcut for the most common action; hidden while there is nothing to leave.
+                if !session.messages.isEmpty && !session.working {
+                    Button { model.repository.newChat() } label: { Image(systemName: "square.and.pencil").frame(width: 44, height: 44) }
+                        .accessibilityLabel("New chat")
+                }
                 Button(action: onMenu) { Image(systemName: "line.3.horizontal").frame(width: 44, height: 44) }
                     .accessibilityLabel("Menu")
             }
@@ -45,8 +51,8 @@ struct ChatView: View {
             Spacer()
             Text(model.activeID == nil ? "Pick a model first" : "What do you need?").font(.title.weight(.semibold))
             Text(model.activeID == nil
-                ? "AURA runs on this phone. Download a model once, then chat without a connection."
-                : "Your chats stay on this phone.")
+                ? "AURA runs on this device. Download a model once, then chat without a connection."
+                : "Your chats stay on this device.")
                 .foregroundStyle(Theme.muted)
             if model.activeID == nil {
                 Button("Choose a model", action: onModels).buttonStyle(Primary()).padding(.top, 8)
@@ -149,6 +155,21 @@ struct ChatView: View {
         voice.stop()
         session.send(text)
         input = ""
+        // Put the keyboard away so the whole reply is visible as it arrives.
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+}
+
+/// A quiet outlined button, the same look as Android's secondary buttons.
+struct Pill: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.font(.body.weight(.medium)).foregroundStyle(Theme.ink)
+            .padding(.horizontal, 18).frame(minHeight: 44)
+            .overlay(Capsule().stroke(Theme.line, lineWidth: 1))
+            .contentShape(Capsule())
+            .opacity(enabled ? (configuration.isPressed ? 0.6 : 1) : 0.4)
     }
 }
 

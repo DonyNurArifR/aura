@@ -54,7 +54,7 @@ fun NotesScreen(store: AppStore, onBack: () -> Unit) {
     deleting?.let { note ->
         ConfirmSheet(
             title = "Delete this note?",
-            body = "\"${note.title.ifBlank { "Untitled" }}\" is removed from this phone. This cannot be undone.",
+            body = "\"${note.title.ifBlank { "Untitled" }}\" is removed from this device. This cannot be undone.",
             verb = "Delete",
             onConfirm = { store.deleteNote(note.id) },
             onDismiss = { deleting = null },

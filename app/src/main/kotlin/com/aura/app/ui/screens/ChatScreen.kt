@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,6 +23,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Stop
@@ -79,6 +81,7 @@ fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: () -> Unit, 
     val scope = rememberCoroutineScope()
     var input by rememberSaveable { mutableStateOf("") }
     val listState = rememberLazyListState()
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
 
     val working = s.activeTask != null
     val ready = st.activeModelId != null && st.modelStatus == null
@@ -102,11 +105,17 @@ fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: () -> Unit, 
         if (text.isBlank() || working || !ready) return
         session.send(text)
         input = ""
+        // Put the keyboard away so the whole reply is visible as it arrives.
+        focus.clearFocus()
     }
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(start = Margin, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("AURA", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            // A shortcut for the most common action; hidden while there is nothing to leave.
+            if (messages.isNotEmpty() && !working) {
+                IconButton(onClick = { repository.newChat() }) { Icon(Icons.Outlined.Edit, contentDescription = "New chat") }
+            }
             IconButton(onClick = onMenu) { Icon(Icons.Outlined.Menu, contentDescription = "Menu") }
         }
         val status = st.modelStatus ?: if (platform.simulated) "Demo: replies are scripted." else null
@@ -173,9 +182,9 @@ private fun Welcome(needsModel: Boolean, onModels: () -> Unit, onPick: (String) 
         Text(if (needsModel) "Pick a model first" else "What do you need?", style = MaterialTheme.typography.headlineMedium)
         Text(
             if (needsModel) {
-                "AURA runs on this phone. Download a model once, then chat without a connection."
+                "AURA runs on this device. Download a model once, then chat without a connection."
             } else {
-                "Your chats stay on this phone."
+                "Your chats stay on this device."
             },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -221,7 +230,8 @@ private fun MessageItem(message: Message, task: AgentTask?, onCopy: (String) -> 
             MarkdownText(message.text, onCopyCode = onCopy)
         }
         if (!message.streaming) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Text buttons carry 12 dp of inner padding; pull them back so their labels line up with the reply.
+            Row(Modifier.offset(x = (-12).dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!message.notice) QuietButton("Copy") { onCopy(message.text) }
                 if (onRegenerate != null) QuietButton("Regenerate", onClick = onRegenerate)
             }

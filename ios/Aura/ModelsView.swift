@@ -12,14 +12,14 @@ struct ModelsView: View {
         let available = model.models.filter { model.installs[$0.id] != .installed }
         List {
             if !installed.isEmpty {
-                Section("On this phone") { ForEach(installed) { row($0) } }
+                Section("On this device") { ForEach(installed) { row($0) } }
             }
             Section("Available") { ForEach(available) { row($0) } }
             Section("Your own model") {
                 Button { picking = true } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Import model file").foregroundStyle(Theme.ink)
-                        Text(model.importStatus ?? "A .litertlm file from your phone. It is not checked or tested.")
+                        Text(model.importStatus ?? "A .litertlm file from your device. It is not checked or tested.")
                             .font(.footnote).foregroundStyle(Theme.muted)
                     }
                 }
@@ -37,8 +37,8 @@ struct ModelsView: View {
             Button("Remove", role: .destructive) { model.remove(entry) }
         } message: { entry in
             Text(entry.isImported
-                ? "The imported file is deleted from this phone. Your original is not touched."
-                : "The model is deleted from this phone. You can download it again.")
+                ? "The imported file is deleted from this device. Your original is not touched."
+                : "The model is deleted from this device. You can download it again.")
         }
     }
 
@@ -46,6 +46,8 @@ struct ModelsView: View {
         let state = model.installs[entry.id] ?? .notInstalled
         let ram = entry.ramGB > 0 ? "needs \(entry.ramGB) GB RAM" : "not tested"
         let facts = "\(gigabytes(entry.size)) GB \u{00B7} \(ram) \u{00B7} \(entry.license)"
+        // Known before the tap: no point offering a download the device cannot take.
+        let blocked = state == .notInstalled ? model.unavailableReason(entry) : nil
         return HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.name)
@@ -53,7 +55,7 @@ struct ModelsView: View {
                 case .installed:
                     note(model.activeID == entry.id ? "In use \u{00B7} \(facts)" : facts)
                 case .notInstalled:
-                    note("\(entry.note)\n\(facts)")
+                    note("\(entry.note)\n\(facts)" + (blocked.map { "\n\($0)" } ?? ""))
                 case .downloading(let progress):
                     note("Downloading \(Int(progress * 100))%")
                     ProgressView(value: progress)
@@ -67,14 +69,16 @@ struct ModelsView: View {
             switch state {
             case .installed:
                 if model.activeID != entry.id {
-                    Button("Use") { model.select(entry.id) }.accessibilityIdentifier("use_\(entry.id)")
+                    Button("Use") { model.select(entry.id) }.buttonStyle(Pill()).accessibilityIdentifier("use_\(entry.id)")
                 }
                 Button("Remove", role: .destructive) { removing = entry }
                     .foregroundStyle(Theme.danger).accessibilityIdentifier("remove_\(entry.id)")
             case .downloading, .verifying:
-                Button("Cancel") { model.cancelDownload(entry.id) }
+                Button("Cancel") { model.cancelDownload(entry.id) }.buttonStyle(Pill())
             default:
                 Button(state == .notInstalled ? "Get" : "Retry") { model.download(entry) }
+                    .buttonStyle(Pill())
+                    .disabled(blocked != nil)
                     .accessibilityIdentifier("get_\(entry.id)")
             }
         }

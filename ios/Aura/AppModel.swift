@@ -92,12 +92,25 @@ final class AppModel {
 
     // MARK: Models
 
-    func download(_ entry: ModelEntry) {
-        guard let url = entry.url, downloads[entry.id] == nil else { return }
+    /// Why this model cannot be installed on this device (too little memory or storage), or nil.
+    func unavailableReason(_ entry: ModelEntry) -> String? {
+        // Devices report a little less than their nominal RAM.
+        let have = Double(ProcessInfo.processInfo.physicalMemory)
+        if entry.ramGB > 0, have < Double(entry.ramGB - 1) * 1_073_741_824 {
+            return "Needs \(entry.ramGB) GB of memory; this device has less."
+        }
         // The file itself, then the engine's cache of up to about the same size.
         let needed = entry.size * 2
         if let free = freeSpace(), free < needed {
-            installs[entry.id] = .failed("Not enough free storage. About \(gigabytes(needed)) GB is needed.")
+            return "Not enough free storage. About \(gigabytes(needed)) GB is needed."
+        }
+        return nil
+    }
+
+    func download(_ entry: ModelEntry) {
+        guard let url = entry.url, downloads[entry.id] == nil else { return }
+        if let reason = unavailableReason(entry) {
+            installs[entry.id] = .failed(reason)
             return
         }
         installs[entry.id] = .downloading(0)

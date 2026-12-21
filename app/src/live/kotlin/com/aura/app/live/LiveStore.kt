@@ -159,19 +159,24 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
 
     // Models
 
-    override fun install(id: String) {
-        val entry = ModelCatalog.entries.first { it.info.id == id }
-        if (downloads[id]?.isActive == true) return
+    override fun unavailableReason(id: String): String? {
+        val entry = ModelCatalog.entries.firstOrNull { it.info.id == id } ?: return null
         val memory = ActivityManager.MemoryInfo().also { context.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }
         // Devices report a little less than their nominal RAM.
         if (memory.totalMem < (entry.info.minRamGb - 1) * (1L shl 30)) {
-            setInstall(id, InstallState.Failed("This phone has too little memory. ${entry.info.minRamGb} GB is needed."))
-            return
+            return "Needs ${entry.info.minRamGb} GB of memory; this device has less."
         }
         // The file itself, then the engine's cache of about the same size.
         val needed = entry.artifact.sizeBytes * 2
-        if (context.filesDir.usableSpace < needed) {
-            setInstall(id, InstallState.Failed("Not enough free storage. About ${gigabytes(needed)} GB is needed."))
+        if (context.filesDir.usableSpace < needed) return "Not enough free storage. About ${gigabytes(needed)} GB is needed."
+        return null
+    }
+
+    override fun install(id: String) {
+        val entry = ModelCatalog.entries.first { it.info.id == id }
+        if (downloads[id]?.isActive == true) return
+        unavailableReason(id)?.let { reason ->
+            setInstall(id, InstallState.Failed(reason))
             return
         }
         DownloadService.start(context)
