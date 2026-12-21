@@ -33,6 +33,7 @@ import com.aura.app.ui.components.Margin
 import com.aura.app.ui.screens.ChatScreen
 import com.aura.app.ui.screens.ChatsScreen
 import com.aura.app.ui.screens.ModelsScreen
+import com.aura.app.ui.screens.NotesScreen
 import com.aura.app.ui.screens.SettingsScreen
 
 private const val CHAT = "chat"
@@ -58,6 +59,7 @@ fun AppNav(repository: ChatRepository, store: AppStore) {
                 }
                 composable("menu") {
                     Menu(
+                        showNotes = storeState.settings.useNotes || storeState.notes.isNotEmpty(),
                         onClose = back,
                         onNewChat = {
                             repository.newChat()
@@ -73,6 +75,7 @@ fun AppNav(repository: ChatRepository, store: AppStore) {
                     })
                 }
                 composable("models") { ModelsScreen(store, onBack = back) }
+                composable("notes") { NotesScreen(store, onBack = back) }
                 composable("settings") { SettingsScreen(repository, store, onBack = back) }
             }
             }
@@ -81,7 +84,7 @@ fun AppNav(repository: ChatRepository, store: AppStore) {
 }
 
 @Composable
-private fun Menu(onClose: () -> Unit, onNewChat: () -> Unit, onOpen: (String) -> Unit) {
+private fun Menu(showNotes: Boolean, onClose: () -> Unit, onNewChat: () -> Unit, onOpen: (String) -> Unit) {
     Column(Modifier.fillMaxSize()) {
         IconButton(onClick = onClose, modifier = Modifier.align(Alignment.End).padding(end = 8.dp, top = 8.dp)) {
             Icon(Icons.Outlined.Close, contentDescription = "Close menu")
@@ -90,6 +93,7 @@ private fun Menu(onClose: () -> Unit, onNewChat: () -> Unit, onOpen: (String) ->
         MenuItem("New chat", onNewChat)
         MenuItem("Chats") { onOpen("chats") }
         MenuItem("Models") { onOpen("models") }
+        if (showNotes) MenuItem("Notes") { onOpen("notes") }
         MenuItem("Settings") { onOpen("settings") }
         Spacer(Modifier.weight(1f))
         Text(

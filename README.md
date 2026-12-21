@@ -46,6 +46,9 @@ Or open the folder in Android Studio, pick the build variant and press Run.
 ```
 More in [TESTING.md](TESTING.md). Do not run `connectedLiveDebugAndroidTest` on a device whose chats or models you want: it uninstalls the app.
 
+## V2 so far (Android)
+Turn on Settings > "Let AURA use your notes" and AURA can search, create, change and delete your notes with a tool call. Searching is automatic; creating, changing and deleting each show an approval card ("AURA wants to ...", Allow / Don't allow). Notes are kept on the phone and listed under Menu > Notes, where you can delete them yourself. Everything else stays chat-only.
+
 ## Screen sizes
 Phones, foldables (folded and unfolded), tablets, iPad, landscape and resized windows: content stays in a centred column up to 720 dp wide. Android handles rotation, folding and window resizing without restarting the activity.
 

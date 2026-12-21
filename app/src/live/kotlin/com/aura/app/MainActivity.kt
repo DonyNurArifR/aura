@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import com.aura.app.data.ChatRepository
 import com.aura.app.data.NotesDb
 import com.aura.app.live.LiveStore
+import com.aura.app.tools.noteTools
 import com.aura.app.ui.AppNav
 import com.aura.app.ui.components.LocalPlatform
 import com.aura.app.ui.components.Platform
@@ -35,13 +36,13 @@ class AuraApp : Application() {
 
     val store by lazy { LiveStore(this, scope, NotesDb(this)) }
 
-    /** The chat runtime. No tools are registered in this version, so the model can only answer. */
+    /** The chat runtime. Only the notes tools exist, and only while the user has turned them on. */
     val repository by lazy {
         lateinit var runtime: AgentRuntime
         runtime = AgentRuntime(
             scope = scope,
             openChat = { store.openChat(it, runtime.history()) },
-            tools = emptyList(),
+            tools = noteTools(store.notes),
             policy = store::runtimePolicy,
         )
         store.beforeModelChange = runtime::reset

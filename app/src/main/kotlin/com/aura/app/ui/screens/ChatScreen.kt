@@ -54,6 +54,11 @@ import com.aura.app.ui.components.MarkdownText
 import com.aura.app.ui.components.PrimaryButton
 import com.aura.app.ui.components.QuietButton
 import com.aura.core.Message
+import com.aura.app.ui.components.SecondaryButton
+import com.aura.core.ToolResult
+import com.aura.core.StepStatus
+import com.aura.core.ApprovalRequest
+import com.aura.core.AgentTask
 import com.aura.core.Role
 import kotlinx.coroutines.launch
 
@@ -80,7 +85,7 @@ fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: () -> Unit, 
     val copy: (String) -> Unit = { text -> scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("AURA", text))) } }
 
     // Newest first: the list is laid out from the bottom, so a growing reply stays in view.
-    val messages = s.messages.filter { it.text.isNotEmpty() }.asReversed()
+    val messages = s.messages.filter { it.text.isNotEmpty() || it.taskId != null }.asReversed()
     LaunchedEffect(messages.size, chatId) { listState.scrollToItem(0) }
 
     // Only a reply that finished while this screen was watching is read aloud, never an opened chat.
@@ -131,18 +136,23 @@ fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: () -> Unit, 
                     verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Top),
                 ) {
                     // Nothing written yet, or the model is still reasoning.
-                    if (working && s.messages.lastOrNull()?.streaming != true) {
+                    if (working && s.pendingApproval == null && s.messages.lastOrNull()?.streaming != true) {
                         item(key = "thinking") { Text("Thinking\u2026", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                     itemsIndexed(messages, key = { _, m -> m.id }) { index, message ->
                         MessageItem(
                             message,
+                            task = message.taskId?.let { s.task(it) },
                             onCopy = copy,
                             onRegenerate = if (index == 0 && !working && ready) session::regenerate else null,
                         )
                     }
                 }
             }
+        }
+
+        s.pendingApproval?.let { request ->
+            ApprovalCard(request, onAllow = session::approve, onDeny = session::deny)
         }
 
         Composer(
@@ -188,7 +198,7 @@ private fun Welcome(needsModel: Boolean, onModels: () -> Unit, onPick: (String) 
 
 
 @Composable
-private fun MessageItem(message: Message, onCopy: (String) -> Unit, onRegenerate: (() -> Unit)?) {
+private fun MessageItem(message: Message, task: AgentTask?, onCopy: (String) -> Unit, onRegenerate: (() -> Unit)?) {
     if (message.role == Role.USER) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
             SelectionContainer(
@@ -197,6 +207,11 @@ private fun MessageItem(message: Message, onCopy: (String) -> Unit, onRegenerate
                     .padding(horizontal = 16.dp, vertical = 10.dp),
             ) { Text(message.text) }
         }
+        return
+    }
+    // A task card: what the tools did, in order. It has no text of its own.
+    if (message.taskId != null && message.text.isEmpty()) {
+        TaskLines(task)
         return
     }
     Column(Modifier.fillMaxWidth()) {
@@ -254,6 +269,54 @@ private fun Composer(
             FilledIconButton(onClick = onSend, enabled = canSend, modifier = Modifier.testTag("send_button")) {
                 Icon(Icons.Outlined.ArrowUpward, contentDescription = "Send")
             }
+        }
+    }
+}
+
+private fun toolLabel(tool: String) = when (tool) {
+    "notes.search" -> "Search notes"
+    "notes.create" -> "Create a note"
+    "notes.update" -> "Change a note"
+    "notes.delete" -> "Delete a note"
+    else -> tool
+}
+
+@Composable
+private fun TaskLines(task: AgentTask?) {
+    if (task == null || task.steps.isEmpty()) return
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        for (step in task.steps) {
+            val outcome = when (step.status) {
+                StepStatus.DONE -> (step.result as? ToolResult.Success)?.summary ?: "Done"
+                StepStatus.FAILED -> "Failed: " + ((step.result as? ToolResult.Failure)?.message ?: "unknown error")
+                StepStatus.DENIED -> "Not done: you or your settings said no"
+                StepStatus.AWAITING_APPROVAL -> "Waiting for you"
+                StepStatus.ACTIVE -> "Working\u2026"
+                else -> "Waiting"
+            }
+            Text(
+                toolLabel(step.title) + " \u00B7 " + outcome,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ApprovalCard(request: ApprovalRequest, onAllow: () -> Unit, onDeny: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text("AURA wants to", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(request.explanation)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PrimaryButton("Allow", onClick = onAllow)
+            SecondaryButton("Don't allow", onClick = onDeny)
         }
     }
 }

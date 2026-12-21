@@ -23,6 +23,8 @@ data class Settings(
     val maxToolSteps: Int = 8,
     val useGpu: Boolean = true,
     val speakReplies: Boolean = false,
+    /** V2: lets the model search, create, change and delete notes. Off until the user turns it on. */
+    val useNotes: Boolean = false,
 )
 
 data class StoreState(
@@ -60,4 +62,6 @@ interface AppStore {
     fun clearMemories()
     fun toggleSource(id: String)
     fun deleteNote(id: String)
+    /** Re-reads the notes from storage. */
+    fun refreshNotes() = Unit
 }

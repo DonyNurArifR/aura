@@ -40,6 +40,11 @@ fun SettingsScreen(repository: ChatRepository, store: AppStore, onBack: () -> Un
                     store.updateSettings { it.copy(speakReplies = v) }
                 }
             }
+            if (!platform.simulated) {
+                SwitchRow("Let AURA use your notes", s.settings.useNotes, "Search, create, change and delete notes. It asks before changing or deleting.") { v ->
+                    store.updateSettings { it.copy(useNotes = v) }
+                }
+            }
             SwitchRow("Use GPU", s.settings.useGpu, "Faster where the phone supports it") { v ->
                 store.updateSettings { it.copy(useGpu = v) }
             }
