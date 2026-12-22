@@ -127,9 +127,18 @@ private fun TableBlock(table: Block.Table) {
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().border(1.dp, line, shape).clip(shape)) {
         // A table that fits fills the width; a wider one scrolls sideways inside its border.
         val available = maxWidth.value
-        val total = natural.sum()
-        val scale = if (total < available) available / total else 1f
-        val widths = natural.map { (it * scale).dp }
+        // Each column gets room for its longest word; what is left is shared by how much more text each one has.
+        val longestWord = List(columns) { c ->
+            all.maxOf { row -> row.getOrNull(c)?.joinToString("") { it.text }.orEmpty().split(' ').maxOfOrNull { it.length } ?: 0 }
+        }
+        val mins = longestWord.map { it * 8.5f + 26f }
+        val spare = available - mins.sum()
+        val want = natural.mapIndexed { c, w -> (w - mins[c]).coerceAtLeast(0f) }
+        val wantTotal = want.sum()
+        val widths = mins.mapIndexed { c, m ->
+            val share = if (spare <= 0f) 0f else if (wantTotal > 0f) spare * want[c] / wantTotal else spare / columns
+            (m + share).dp
+        }
         Column(Modifier.horizontalScroll(rememberScrollState())) {
             all.forEachIndexed { r, row ->
                 if (r > 0) HorizontalDivider(color = line)
