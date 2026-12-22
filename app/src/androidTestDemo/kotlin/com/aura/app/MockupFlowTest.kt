@@ -8,6 +8,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -38,6 +40,7 @@ class MockupFlowTest {
         ui.onNodeWithText(item).performClick()
     }
 
+
     @Test fun aMessageGetsAFormattedReply() {
         send("apples")
         waitFor("You said: apples")
@@ -58,18 +61,42 @@ class MockupFlowTest {
         waitFor("Regenerate")
         menu("New chat")
         waitFor("What do you need?")
-        menu("Chats")
+        ui.onNodeWithContentDescription("Menu").performClick()
         ui.onNodeWithText("apples").performClick()
         waitFor("You said: apples")
+    }
+
+    @Test fun aChatCanBeRenamedAndFound() {
+        send("apples")
+        waitFor("Regenerate")
+        ui.onNodeWithContentDescription("Menu").performClick()
+        ui.onNodeWithContentDescription("More options for apples").performClick()
+        ui.onNodeWithText("Rename").performClick()
+        ui.onNodeWithText("Name").performTextReplacement("Fruit plans")
+        ui.onNodeWithText("Save").performClick()
+        waitFor("Fruit plans")
+        ui.onNodeWithText("Search chats").performTextInput("fruit")
+        ui.onAllNodesWithText("Fruit plans").onFirst().assertExists()
+    }
+
+    @Test fun anEditedMessageReplacesTheOldReply() {
+        send("apples")
+        waitFor("Regenerate")
+        ui.onNodeWithText("Edit").performClick()
+        ui.onNodeWithTag("chat_input").performTextReplacement("pears")
+        ui.onNodeWithTag("send_button").performClick()
+        waitFor("You said: pears")
+        ui.onNodeWithText("You said: apples").assertDoesNotExist()
     }
 
     @Test fun aChatIsDeletedOnlyAfterConfirming() {
         send("apples")
         waitFor("Regenerate")
-        menu("Chats")
-        ui.onNodeWithContentDescription("Delete apples").performClick()
-        waitFor("cannot be undone")
+        ui.onNodeWithContentDescription("Menu").performClick()
+        ui.onNodeWithContentDescription("More options for apples").performClick()
         ui.onNodeWithText("Delete").performClick()
+        waitFor("cannot be undone")
+        ui.onAllNodesWithText("Delete").onLast().performClick()
         waitFor("No chats yet")
     }
 
@@ -77,7 +104,7 @@ class MockupFlowTest {
         menu("Models")
         waitFor("Gemma 4 E2B")
         ui.onNodeWithContentDescription("Back").performClick()
-        ui.onNodeWithText("Settings").performClick()
+        menu("Settings")
         waitFor("Use GPU")
     }
 }

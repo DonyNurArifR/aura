@@ -109,6 +109,20 @@ class AgentRuntime(
         send(messages[last].text)
     }
 
+    /**
+     * Replaces one of the user's messages and answers it again. Everything after it is dropped, as in the
+     * other chat apps. Does nothing while a task runs, or when [messageId] is not a user message.
+     */
+    fun edit(messageId: String, text: String) {
+        if (_state.value.activeTask != null || text.isBlank()) return
+        val messages = _state.value.messages
+        val at = messages.indexOfFirst { it.id == messageId && it.role == Role.USER }
+        if (at < 0) return
+        discardChat()
+        _state.update { it.copy(messages = messages.take(at), pendingApproval = null) }
+        send(text)
+    }
+
     override fun send(text: String) {
         val request = text.trim()
         if (request.isBlank() || _state.value.activeTask != null) return

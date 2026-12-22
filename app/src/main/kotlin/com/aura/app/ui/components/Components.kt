@@ -22,12 +22,17 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +50,8 @@ data class Platform(
     val beforeDownload: () -> Unit = {},
     /** Opens the file picker for a model file, or null when this build cannot import one. */
     val pickModelFile: (() -> Unit)? = null,
+    /** Opens the system share sheet with a title and some text, or null when this build cannot. */
+    val share: ((title: String, text: String) -> Unit)? = null,
 )
 
 val LocalPlatform = staticCompositionLocalOf { Platform() }
@@ -156,6 +163,37 @@ fun ConfirmSheet(title: String, body: String, verb: String, onConfirm: () -> Uni
                 PrimaryButton(verb, Modifier.weight(1f).heightIn(min = 44.dp)) {
                     onDismiss()
                     onConfirm()
+                }
+            }
+        }
+    }
+}
+
+/** Asks for a new name for something. Nothing changes until the user confirms. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RenameSheet(title: String, current: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+    var text by remember { mutableStateOf(current) }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        dragHandle = null,
+    ) {
+        Column(Modifier.fillMaxWidth().padding(Margin), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it.take(80) },
+                singleLine = true,
+                label = { Text("Name") },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryButton("Cancel", Modifier.weight(1f), onClick = onDismiss)
+                PrimaryButton("Save", Modifier.weight(1f), enabled = text.isNotBlank()) {
+                    onDismiss()
+                    onConfirm(text)
                 }
             }
         }

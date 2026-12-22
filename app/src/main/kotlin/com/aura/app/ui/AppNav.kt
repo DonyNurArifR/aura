@@ -1,6 +1,18 @@
 package com.aura.app.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.navigation.compose.currentBackStackEntryAsState
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -31,7 +43,6 @@ import com.aura.app.data.ChatRepository
 import com.aura.app.ui.components.LocalPlatform
 import com.aura.app.ui.components.Margin
 import com.aura.app.ui.screens.ChatScreen
-import com.aura.app.ui.screens.ChatsScreen
 import com.aura.app.ui.screens.ModelsScreen
 import com.aura.app.ui.screens.NotesScreen
 import com.aura.app.ui.screens.CustomIconScreen
@@ -43,77 +54,79 @@ private const val CHAT = "chat"
 /** Widest the content gets; wider windows centre it. */
 val ContentMaxWidth = 720.dp
 
+/** From this width the chat list stays open beside the conversation instead of sliding in. */
+private val WideWindow = 840.dp
+private val DrawerWidth = 320.dp
+
 @Composable
 fun AppNav(repository: ChatRepository, store: AppStore) {
     val nav = rememberNavController()
     val storeState by store.state.collectAsStateWithLifecycle()
     val platform = LocalPlatform.current.copy(simulated = storeState.simulated)
     val back: () -> Unit = { nav.popBackStack() }
-    val toChat: () -> Unit = { nav.popBackStack(CHAT, inclusive = false) }
+    val route by nav.currentBackStackEntryAsState()
+    val drawer = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    val showNotes = storeState.settings.useNotes || storeState.notes.isNotEmpty()
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         androidx.compose.runtime.CompositionLocalProvider(LocalPlatform provides platform) {
-            // Tablets, foldables and resized windows: keep a readable column, centred, with the page colour behind it.
-            Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
-            NavHost(nav, startDestination = CHAT, modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxHeight()) {
-                composable(CHAT) {
-                    ChatScreen(repository, store, onMenu = { nav.navigate("menu") }, onModels = { nav.navigate("models") })
+            // Read from the window and the density, both of which recompose this when they change.
+            // BoxWithConstraints would miss a change of display size that leaves the pixel width alone.
+            Box(Modifier.fillMaxSize()) {
+                val density = LocalDensity.current
+                val wide = with(density) { LocalWindowInfo.current.containerSize.width.toDp() } >= WideWindow
+                fun closeDrawer() { scope.launch { drawer.close() } }
+                val onNewChat = { repository.newChat(); nav.popBackStack(CHAT, inclusive = false); closeDrawer() }
+                val onOpenChat = { id: Long -> repository.open(id); nav.popBackStack(CHAT, inclusive = false); closeDrawer() }
+                val onGo = { to: String ->
+                    nav.navigate(to) { popUpTo(CHAT); launchSingleTop = true }
+                    closeDrawer()
                 }
-                composable("menu") {
-                    Menu(
-                        showNotes = storeState.settings.useNotes || storeState.notes.isNotEmpty(),
-                        onClose = back,
-                        onNewChat = {
-                            repository.newChat()
-                            toChat()
+
+                // Tablets, foldables and resized windows: keep a readable column, centred, with the page colour behind it.
+                val content: @Composable (Modifier) -> Unit = { modifier ->
+                    Box(modifier.safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+                        NavHost(nav, startDestination = CHAT, modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxHeight()) {
+                            composable(CHAT) {
+                                ChatScreen(
+                                    repository, store,
+                                    onMenu = if (wide) null else ({ scope.launch { drawer.open() } }),
+                                    onModels = { nav.navigate("models") },
+                                )
+                            }
+                            composable("models") { ModelsScreen(store, onBack = back) }
+                            composable("notes") { NotesScreen(store, onBack = back) }
+                            composable("icon") { IconScreen(onBack = back, onCustom = { nav.navigate("customicon") }) }
+                            composable("customicon") { CustomIconScreen(store, onBack = back) }
+                            composable("settings") { SettingsScreen(repository, store, onBack = back, onIcon = { nav.navigate("icon") }) }
+                        }
+                    }
+                }
+                val list: @Composable (Modifier) -> Unit = { modifier ->
+                    ChatDrawer(repository, showNotes, onNewChat, onOpenChat, onGo, modifier)
+                }
+
+                if (wide) {
+                    Row(Modifier.fillMaxSize()) {
+                        list(Modifier.width(DrawerWidth).fillMaxHeight().safeDrawingPadding())
+                        VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        content(Modifier.weight(1f).fillMaxHeight())
+                    }
+                } else {
+                    ModalNavigationDrawer(
+                        drawerState = drawer,
+                        // Swiping from the edge belongs to going back on the other screens.
+                        gesturesEnabled = route?.destination?.route == CHAT || drawer.isOpen,
+                        drawerContent = {
+                            ModalDrawerSheet(
+                                drawerContainerColor = MaterialTheme.colorScheme.background,
+                                modifier = Modifier.widthIn(max = DrawerWidth),
+                            ) { list(Modifier) }
                         },
-                        onOpen = { nav.navigate(it) },
-                    )
+                    ) { content(Modifier.fillMaxSize()) }
                 }
-                composable("chats") {
-                    ChatsScreen(repository, onBack = back, onOpen = {
-                        repository.open(it)
-                        toChat()
-                    })
-                }
-                composable("models") { ModelsScreen(store, onBack = back) }
-                composable("notes") { NotesScreen(store, onBack = back) }
-                composable("icon") { IconScreen(onBack = back, onCustom = { nav.navigate("customicon") }) }
-                composable("customicon") { CustomIconScreen(store, onBack = back) }
-                composable("settings") { SettingsScreen(repository, store, onBack = back, onIcon = { nav.navigate("icon") }) }
-            }
             }
         }
     }
-}
-
-@Composable
-private fun Menu(showNotes: Boolean, onClose: () -> Unit, onNewChat: () -> Unit, onOpen: (String) -> Unit) {
-    Column(Modifier.fillMaxSize()) {
-        IconButton(onClick = onClose, modifier = Modifier.align(Alignment.End).padding(end = 8.dp, top = 8.dp)) {
-            Icon(Icons.Outlined.Close, contentDescription = "Close menu")
-        }
-        Spacer(Modifier.padding(top = 16.dp))
-        MenuItem("New chat", onNewChat)
-        MenuItem("Chats") { onOpen("chats") }
-        MenuItem("Models") { onOpen("models") }
-        if (showNotes) MenuItem("Notes") { onOpen("notes") }
-        MenuItem("Settings") { onOpen("settings") }
-        Spacer(Modifier.weight(1f))
-        Text(
-            "Your intelligence. Your device. Your rules.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(Margin),
-        )
-    }
-}
-
-@Composable
-private fun MenuItem(label: String, onClick: () -> Unit) {
-    Text(
-        label,
-        style = MaterialTheme.typography.headlineSmall,
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = Margin, vertical = 14.dp),
-    )
 }

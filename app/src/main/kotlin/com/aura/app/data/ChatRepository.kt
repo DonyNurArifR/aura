@@ -17,7 +17,15 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-data class Chat(val id: Long, val title: String, val updatedAtMs: Long, val messages: List<Message>)
+data class Chat(
+    val id: Long,
+    val title: String,
+    val updatedAtMs: Long,
+    val messages: List<Message>,
+    val pinned: Boolean = false,
+    /** True once the user typed the title, so new messages no longer replace it. */
+    val renamed: Boolean = false,
+)
 
 private const val MESSAGE_LIMIT = 200
 private const val TITLE_LIMIT = 48
@@ -79,6 +87,33 @@ class ChatRepository(
         _chats.value = _chats.value.filterNot { it.id == id }
     }
 
+    /** Gives a saved chat the user's own title. A blank title is ignored. */
+    fun rename(id: Long, title: String) {
+        val clean = title.trim().replace(Regex("\\s+"), " ").take(TITLE_LIMIT * 2)
+        if (clean.isEmpty()) return
+        change(id) { it.copy(title = clean, renamed = true) }
+    }
+
+    /** Pinned chats are listed first. Pinning does not change when a chat was last used. */
+    fun pin(id: Long, pinned: Boolean) = change(id) { it.copy(pinned = pinned) }
+
+    /** The chat as plain text to share or keep, or null when there is no such chat. */
+    fun export(id: Long): String? {
+        val chat = _chats.value.firstOrNull { it.id == id } ?: return null
+        return buildString {
+            append(chat.title).append("\n\n")
+            chat.messages.filter { !it.notice }.forEach { m ->
+                append(if (m.role == Role.USER) "You:\n" else "AURA:\n").append(m.text.trim()).append("\n\n")
+            }
+            append("Exported from AURA. Written on this device.")
+        }
+    }
+
+    private fun change(id: Long, edit: (Chat) -> Chat) {
+        if (_chats.value.none { it.id == id }) return
+        _chats.value = _chats.value.map { if (it.id == id) edit(it) else it }
+    }
+
     fun deleteAll() {
         _currentId.value = null
         session.load(emptyList())
@@ -106,9 +141,11 @@ class ChatRepository(
         val now = clock()
         val chat = Chat(
             id = saved?.id ?: maxOf(now, (_chats.value.maxOfOrNull { it.id } ?: 0) + 1),
-            title = title(messages),
+            title = if (saved?.renamed == true) saved.title else title(messages),
             updatedAtMs = now,
             messages = messages,
+            pinned = saved?.pinned == true,
+            renamed = saved?.renamed == true,
         )
         _currentId.value = chat.id
         _chats.value = listOf(chat) + _chats.value.filterNot { it.id == chat.id }
@@ -138,6 +175,8 @@ class ChatRepository(
                                 notice = m.optBoolean("notice"),
                             )
                         },
+                        pinned = c.optBoolean("pinned"),
+                        renamed = c.optBoolean("renamed"),
                     )
                 }
             } catch (e: Exception) {
@@ -149,7 +188,8 @@ class ChatRepository(
         private fun write(file: File, chats: List<Chat>) {
             val json = JSONArray(
                 chats.map { chat ->
-                    JSONObject().put("id", chat.id).put("title", chat.title).put("updated", chat.updatedAtMs).put(
+                    JSONObject().put("id", chat.id).put("title", chat.title).put("updated", chat.updatedAtMs)
+                        .put("pinned", chat.pinned).put("renamed", chat.renamed).put(
                         "messages",
                         JSONArray(
                             chat.messages.map {

@@ -83,6 +83,15 @@ class MainActivity : ComponentActivity() {
             listen = if (SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) ::listen else null,
             beforeDownload = ::askForNotifications,
             pickModelFile = { modelFile.launch(arrayOf("*/*")) },
+            share = { title, text ->
+                // The system sheet lets the user pick where it goes; AURA sends nothing itself.
+                startActivity(
+                    Intent.createChooser(
+                        Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, title).putExtra(Intent.EXTRA_TEXT, text),
+                        title,
+                    ),
+                )
+            },
         )
         speechEngine = TextToSpeech(this) { status -> if (status == TextToSpeech.SUCCESS) setUpSpeech() }
         setContent {

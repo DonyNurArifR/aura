@@ -97,4 +97,25 @@ class ChatTest {
         assertEquals(listOf("one", "reply 1", "two", "reply 3"), runtime.texts())
         assertEquals(listOf("one", "reply 1"), seeds.last())
     }
+
+    @Test fun editingAMessageDropsEverythingAfterItAndAnswersTheNewText() = runTest {
+        val runtime = runtime()
+        runtime.send("one"); advanceUntilIdle()
+        runtime.send("two"); advanceUntilIdle()
+        runtime.send("three"); advanceUntilIdle()
+        val second = runtime.state.value.messages.first { it.text == "two" }
+        runtime.edit(second.id, "deux"); advanceUntilIdle()
+        assertEquals(listOf("one", "reply 1", "deux", "reply 4"), runtime.texts())
+        assertEquals(listOf("one", "reply 1"), seeds.last())
+    }
+
+    @Test fun editIgnoresRepliesBlankTextAndUnknownIds() = runTest {
+        val runtime = runtime()
+        runtime.send("one"); advanceUntilIdle()
+        val before = runtime.texts()
+        runtime.edit(runtime.state.value.messages.last().id, "x"); advanceUntilIdle()
+        runtime.edit(runtime.state.value.messages.first().id, "  "); advanceUntilIdle()
+        runtime.edit("nope", "x"); advanceUntilIdle()
+        assertEquals(before, runtime.texts())
+    }
 }

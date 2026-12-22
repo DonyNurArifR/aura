@@ -22,7 +22,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.Mic
@@ -31,9 +33,11 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,15 +75,19 @@ private val starters = listOf(
 )
 
 @Composable
-fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: () -> Unit, onModels: () -> Unit) {
+fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: (() -> Unit)?, onModels: () -> Unit) {
     val session = repository.session
     val s by session.state.collectAsStateWithLifecycle()
     val st by store.state.collectAsStateWithLifecycle()
     val chatId by repository.currentId.collectAsStateWithLifecycle()
+    val chats by repository.chats.collectAsStateWithLifecycle()
+    val title = chats.firstOrNull { it.id == chatId }?.title?.ifBlank { null } ?: "AURA"
     val platform = LocalPlatform.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     var input by rememberSaveable { mutableStateOf("") }
+    /** The user message being rewritten; the next send replaces it and what followed. */
+    var editing by remember { mutableStateOf<Message?>(null) }
     val listState = rememberLazyListState()
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
 
@@ -90,6 +98,9 @@ fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: () -> Unit, 
     // Newest first: the list is laid out from the bottom, so a growing reply stays in view.
     val messages = s.messages.filter { it.text.isNotEmpty() || it.taskId != null }.asReversed()
     LaunchedEffect(messages.size, chatId) { listState.scrollToItem(0) }
+    // Leaving a chat drops a half-made edit; it belonged to the other conversation.
+    LaunchedEffect(chatId) { editing = null }
+    val awayFromBottom by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 300 } }
 
     // Only a reply that finished while this screen was watching is read aloud, never an opened chat.
     var answering by remember { mutableStateOf(false) }
@@ -103,20 +114,28 @@ fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: () -> Unit, 
 
     fun send(text: String) {
         if (text.isBlank() || working || !ready) return
-        session.send(text)
+        val rewriting = editing
+        if (rewriting != null) session.edit(rewriting.id, text) else session.send(text)
+        editing = null
         input = ""
         // Put the keyboard away so the whole reply is visible as it arrives.
         focus.clearFocus()
     }
 
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().height(64.dp).padding(start = Margin, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("AURA", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth().height(64.dp).padding(start = if (onMenu != null) 8.dp else Margin, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (onMenu != null) IconButton(onClick = onMenu) { Icon(Icons.Outlined.Menu, contentDescription = "Menu") }
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(horizontal = if (onMenu != null) 4.dp else 0.dp),
+            )
             // A shortcut for the most common action; hidden while there is nothing to leave.
             if (messages.isNotEmpty() && !working) {
                 IconButton(onClick = { repository.newChat() }) { Icon(Icons.Outlined.Edit, contentDescription = "New chat") }
             }
-            IconButton(onClick = onMenu) { Icon(Icons.Outlined.Menu, contentDescription = "Menu") }
         }
         val status = st.modelStatus ?: if (platform.simulated) "Demo: replies are scripted." else null
         status?.let {
@@ -154,8 +173,17 @@ fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: () -> Unit, 
                             task = message.taskId?.let { s.task(it) },
                             onCopy = copy,
                             onRegenerate = if (index == 0 && !working && ready) session::regenerate else null,
+                            onEdit = if (!working && ready) ({ editing = message; input = message.text }) else null,
                         )
                     }
+                }
+                if (awayFromBottom) {
+                    SmallFloatingActionButton(
+                        onClick = { scope.launch { listState.animateScrollToItem(0) } },
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ) { Icon(Icons.Outlined.ArrowDownward, contentDescription = "Scroll to latest") }
                 }
             }
         }
@@ -164,6 +192,17 @@ fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: () -> Unit, 
             ApprovalCard(request, onAllow = session::approve, onDeny = session::deny)
         }
 
+        editing?.let {
+            Row(Modifier.fillMaxWidth().padding(start = Margin, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Editing your message. Sending replaces it and the replies after it.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = { editing = null; input = "" }) { Icon(Icons.Outlined.Close, contentDescription = "Cancel editing") }
+            }
+        }
         Composer(
             input = input,
             onInput = { input = it },
@@ -207,14 +246,18 @@ private fun Welcome(needsModel: Boolean, onModels: () -> Unit, onPick: (String) 
 
 
 @Composable
-private fun MessageItem(message: Message, task: AgentTask?, onCopy: (String) -> Unit, onRegenerate: (() -> Unit)?) {
+private fun MessageItem(message: Message, task: AgentTask?, onCopy: (String) -> Unit, onRegenerate: (() -> Unit)?, onEdit: (() -> Unit)?) {
     if (message.role == Role.USER) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
             SelectionContainer(
                 Modifier.widthIn(max = 480.dp)
                     .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(18.dp))
                     .padding(horizontal = 16.dp, vertical = 10.dp),
             ) { Text(message.text) }
+            Row(Modifier.offset(x = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                QuietButton("Copy") { onCopy(message.text) }
+                if (onEdit != null) QuietButton("Edit", onClick = onEdit)
+            }
         }
         return
     }

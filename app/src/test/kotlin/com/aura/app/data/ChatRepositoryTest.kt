@@ -83,4 +83,36 @@ class ChatRepositoryTest {
         assertTrue(ChatRepository.read(file).isEmpty())
         assertEquals("not json", File(file.path + ".unreadable").readText())
     }
+
+    @Test fun renamePinAndExportSurviveNewMessagesAndARestart() = runTest {
+        val file = File(folder.root, "chats.json")
+        val repository = repository(file)
+        repository.session.send("apples"); advanceUntilIdle()
+        val id = repository.currentId.value!!
+        repository.rename(id, "  Fruit \n plans ")
+        repository.pin(id, true)
+        repository.session.send("more"); advanceUntilIdle()
+
+        val chat = repository.chats.value.single()
+        assertEquals("Fruit plans", chat.title)
+        assertTrue(chat.pinned)
+        val restarted = repository(file).chats.value.single()
+        assertEquals("Fruit plans", restarted.title)
+        assertTrue(restarted.pinned && restarted.renamed)
+
+        repository.rename(id, "   ")
+        assertEquals("Fruit plans", repository.chats.value.single().title)
+        val text = repository.export(id)!!
+        assertTrue(text.startsWith("Fruit plans\n\nYou:\napples\n\nAURA:\nYou said: apples"))
+        assertNull(repository.export(id + 1))
+    }
+
+    @Test fun anOldFileWithoutTheNewFieldsStillLoads() {
+        val file = File(folder.root, "chats.json").apply {
+            writeText("""[{"id":1,"title":"old","updated":5,"messages":[{"id":"m1","role":"USER","text":"hi","notice":false}]}]""")
+        }
+        val chat = ChatRepository.read(file).single()
+        assertEquals("old", chat.title)
+        assertTrue(!chat.pinned && !chat.renamed)
+    }
 }
