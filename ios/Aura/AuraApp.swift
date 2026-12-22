@@ -9,13 +9,28 @@ struct AuraApp: App {
         WindowGroup {
             RootView()
                 .environment(model)
+                .preferredColorScheme(model.theme == "dark" ? .dark : model.theme == "light" ? .light : nil)
+                .modifier(TextSize(choice: model.textSize))
                 .environment(voice)
                 .tint(Theme.ink)
         }
     }
 }
 
-enum Screen: Hashable { case models, settings, icon, customIcon }
+/// Scales text relative to the system setting only when the user asked for a size.
+private struct TextSize: ViewModifier {
+    let choice: String
+    @ViewBuilder func body(content: Content) -> some View {
+        switch choice {
+        case "small": content.dynamicTypeSize(.small)
+        case "large": content.dynamicTypeSize(.xxLarge)
+        case "larger": content.dynamicTypeSize(.xxxLarge)
+        default: content
+        }
+    }
+}
+
+enum Screen: Hashable { case models, settings, icon, customIcon, personalize }
 
 /// From this width the chat list stays open beside the conversation instead of sliding in.
 private let wideWindow: CGFloat = 840
@@ -39,6 +54,7 @@ struct RootView: View {
         switch launchScreen() {
         case "models": [.models]
         case "settings": [.settings]
+        case "personalize": [.settings, .personalize]
         case "icon": [.settings, .icon]
         case "customicon": [.settings, .icon, .customIcon]
         default: []
@@ -93,6 +109,7 @@ struct RootView: View {
                     case .settings: SettingsView()
                     case .icon: IconView()
                     case .customIcon: CustomIconView()
+                    case .personalize: PersonalizeView()
                     }
                 }
         }
@@ -104,6 +121,7 @@ struct RootView: View {
     private var drawer: some View {
         ChatDrawerView(
             onNewChat: { model.repository.newChat(); path = []; drawerOpen = false },
+            onTemporary: { model.repository.startTemporary(); path = []; drawerOpen = false },
             onOpenChat: { model.repository.open($0); path = []; drawerOpen = false },
             onGo: { path = [$0]; drawerOpen = false }
         )

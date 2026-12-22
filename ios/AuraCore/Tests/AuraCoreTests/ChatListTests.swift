@@ -2,7 +2,6 @@ import Foundation
 import Testing
 @testable import AuraCore
 
-@MainActor
 private final class Replies: ModelChat, @unchecked Sendable {
     func send(_ text: String) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { c in c.yield("re: " + text); c.finish() }
@@ -95,5 +94,36 @@ private func chat(_ title: String, daysAgo: Int, hour: Int = 9, pinned: Bool = f
         session.edit(try #require(session.messages.first).id, to: "  ")
         session.edit(UUID(), to: "x")
         #expect(session.messages.map(\.text) == before)
+    }
+
+    @Test func aTemporaryChatIsNeverSavedAndIsGoneWhenLeft() async throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
+        let session = ChatSession()
+        session.openChat = { _ in Replies() }
+        let repository = ChatRepository(session: session, file: file)
+        session.send("kept"); await settled(session)
+        repository.startTemporary()
+        #expect(repository.temporary && session.messages.isEmpty)
+        session.send("secret"); await settled(session)
+        #expect(repository.chats.map(\.title) == ["kept"])
+        #expect(ChatRepository(session: ChatSession(), file: file).chats.map(\.title) == ["kept"])
+
+        repository.newChat()
+        #expect(!repository.temporary && session.messages.isEmpty)
+        repository.open(try #require(repository.chats.first).id)
+        #expect(session.messages.map(\.text) == ["kept", "re: kept"])
+        #expect(!repository.chats.contains { $0.messages.contains { $0.text.contains("secret") } })
+    }
+
+    @Test func exportAllJoinsEveryChat() async throws {
+        let session = ChatSession()
+        session.openChat = { _ in Replies() }
+        let repository = ChatRepository(session: session, file: nil)
+        #expect(repository.exportAll() == nil)
+        session.send("apples"); await settled(session)
+        repository.newChat()
+        session.send("pears"); await settled(session)
+        let all = try #require(repository.exportAll())
+        #expect(all.hasPrefix("pears") && all.contains("\n\n---\n\n") && all.contains("apples"))
     }
 }

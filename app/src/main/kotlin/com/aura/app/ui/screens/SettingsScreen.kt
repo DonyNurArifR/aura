@@ -24,10 +24,12 @@ import com.aura.app.ui.components.LocalPlatform
 import com.aura.app.ui.components.Margin
 import com.aura.app.ui.components.Page
 import com.aura.app.ui.components.QuietButton
+import com.aura.app.ui.components.SectionLabel
 import com.aura.app.ui.components.SwitchRow
+import com.aura.app.ui.components.ChoiceRow
 
 @Composable
-fun SettingsScreen(repository: ChatRepository, store: AppStore, onBack: () -> Unit, onIcon: () -> Unit = {}) {
+fun SettingsScreen(repository: ChatRepository, store: AppStore, onBack: () -> Unit, onIcon: () -> Unit = {}, onPersonalize: () -> Unit = {}) {
     val s by store.state.collectAsStateWithLifecycle()
     val chats by repository.chats.collectAsStateWithLifecycle()
     var confirming by remember { mutableStateOf(false) }
@@ -37,6 +39,21 @@ fun SettingsScreen(repository: ChatRepository, store: AppStore, onBack: () -> Un
 
     Page("Settings", onBack) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            ListRow(
+                "Personalize",
+                if (s.settings.callMe.isEmpty() && s.settings.replyStyle.isEmpty()) "Your name and how AURA should reply" else "On",
+                onClick = onPersonalize,
+            )
+            SectionLabel("Appearance")
+            ChoiceRow("Theme", listOf("System" to "system", "Light" to "light", "Dark" to "dark"), s.settings.theme) { v ->
+                store.updateSettings { it.copy(theme = v) }
+            }
+            ChoiceRow(
+                "Text size",
+                listOf("Small" to "small", "Default" to "default", "Large" to "large", "Larger" to "larger"),
+                s.settings.textSize,
+            ) { v -> store.updateSettings { it.copy(textSize = v) } }
+            SectionLabel("Replies")
             if (platform.speak != null) {
                 SwitchRow("Speak replies", s.settings.speakReplies, "Uses a voice that works offline") { v ->
                     store.updateSettings { it.copy(speakReplies = v) }
@@ -51,6 +68,11 @@ fun SettingsScreen(repository: ChatRepository, store: AppStore, onBack: () -> Un
                 store.updateSettings { it.copy(useGpu = v) }
             }
             ListRow("App icon", currentAppIcon(context).name, onClick = onIcon)
+            if (chats.isNotEmpty() && platform.share != null) {
+                QuietButton("Export all chats", Modifier.padding(horizontal = Margin / 2)) {
+                    repository.exportAll()?.let { platform.share("AURA chats", it) }
+                }
+            }
             if (chats.isNotEmpty()) {
                 QuietButton("Delete all chats", Modifier.padding(horizontal = Margin / 2, vertical = Margin), danger = true) {
                     confirming = true

@@ -18,6 +18,7 @@ import com.aura.app.llm.LiteRtEngine
 import com.aura.core.CatalogEntry
 import com.aura.core.Capability
 import com.aura.core.Embedder
+import com.aura.core.Personalization
 import com.aura.core.HiddenThinking
 import com.aura.core.ImportedModels
 import com.aura.core.InstallState
@@ -155,6 +156,8 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
         if (before.useGpu != after.useGpu) reloadModel()
         // The model conversation was opened with, or without, the tools.
         if (before.useNotes != after.useNotes) beforeModelChange()
+        // The instructions are part of the prompt a conversation starts with.
+        if (before.callMe != after.callMe || before.replyStyle != after.replyStyle) beforeModelChange()
     }
 
     // Models
@@ -340,7 +343,8 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
         }
         val prompt = "You are AURA, an assistant running entirely on the user's phone. It is $now.\n" + abilities +
             "Writing is part of chatting: stories, emails, explanations, lists and code, at whatever length is asked for.\n" +
-            "Answer in the user's language, briefly unless more is asked for. If you are not sure of a fact, say so."
+            "Answer in the user's language, briefly unless more is asked for. If you are not sure of a fact, say so." +
+            Personalization.promptSection(_state.value.settings.callMe, _state.value.settings.replyStyle)
         val chat = current.startChat(prompt, tools, _state.value.settings.temperature, history)
         val model = _state.value.models.firstOrNull { it.id == _state.value.activeModelId }
         return if (model != null && Capability.THINKING in model.capabilities) HiddenThinking(chat) else chat

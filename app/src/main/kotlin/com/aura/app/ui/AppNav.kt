@@ -47,6 +47,7 @@ import com.aura.app.ui.screens.ModelsScreen
 import com.aura.app.ui.screens.NotesScreen
 import com.aura.app.ui.screens.CustomIconScreen
 import com.aura.app.ui.screens.IconScreen
+import com.aura.app.ui.screens.PersonalizeScreen
 import com.aura.app.ui.screens.SettingsScreen
 
 private const val CHAT = "chat"
@@ -68,6 +69,9 @@ fun AppNav(repository: ChatRepository, store: AppStore) {
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val showNotes = storeState.settings.useNotes || storeState.notes.isNotEmpty()
+    // The search box is the first thing that can take focus; opening the drawer must not raise the keyboard.
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    androidx.compose.runtime.LaunchedEffect(drawer.currentValue) { focus.clearFocus() }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         androidx.compose.runtime.CompositionLocalProvider(LocalPlatform provides platform) {
@@ -78,6 +82,7 @@ fun AppNav(repository: ChatRepository, store: AppStore) {
                 val wide = with(density) { LocalWindowInfo.current.containerSize.width.toDp() } >= WideWindow
                 fun closeDrawer() { scope.launch { drawer.close() } }
                 val onNewChat = { repository.newChat(); nav.popBackStack(CHAT, inclusive = false); closeDrawer() }
+                val onTemporary = { repository.startTemporary(); nav.popBackStack(CHAT, inclusive = false); closeDrawer() }
                 val onOpenChat = { id: Long -> repository.open(id); nav.popBackStack(CHAT, inclusive = false); closeDrawer() }
                 val onGo = { to: String ->
                     nav.navigate(to) { popUpTo(CHAT); launchSingleTop = true }
@@ -99,12 +104,15 @@ fun AppNav(repository: ChatRepository, store: AppStore) {
                             composable("notes") { NotesScreen(store, onBack = back) }
                             composable("icon") { IconScreen(onBack = back, onCustom = { nav.navigate("customicon") }) }
                             composable("customicon") { CustomIconScreen(store, onBack = back) }
-                            composable("settings") { SettingsScreen(repository, store, onBack = back, onIcon = { nav.navigate("icon") }) }
+                            composable("personalize") { PersonalizeScreen(store, onBack = back) }
+                            composable("settings") {
+                                SettingsScreen(repository, store, onBack = back, onIcon = { nav.navigate("icon") }, onPersonalize = { nav.navigate("personalize") })
+                            }
                         }
                     }
                 }
                 val list: @Composable (Modifier) -> Unit = { modifier ->
-                    ChatDrawer(repository, showNotes, onNewChat, onOpenChat, onGo, modifier)
+                    ChatDrawer(repository, showNotes, onNewChat, onTemporary, onOpenChat, onGo, modifier)
                 }
 
                 if (wide) {

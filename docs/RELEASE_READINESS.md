@@ -91,3 +91,11 @@ Follows the layout people know from other chat apps. Same behaviour on Android a
 - Files saved before pinning and renaming existed still load.
 - **Checked:** unit tests on both platforms (grouping, search, rename, pin, export, edit, old-file loading); Android demo UI tests (new chat, rename and search, edit, delete, models, settings) on the emulator; screenshots of the Android phone and a tablet-sized window, including resizing a running app across the wide threshold, and of the iPhone and iPad simulators.
 - **Not checked:** the share sheet on either platform, swipe-from-edge on a real device, TalkBack and VoiceOver, iOS taps (no UI automation here), long chat lists on a real phone.
+
+### Personal touches (2026-12-23)
+- **Personalize** (Settings): what AURA calls you and how it should reply, typed by you, kept on the device. Added to the system prompt after the fixed rules and worded as tone and format only. Quotes and control characters are stripped and the lengths are capped (40 and 500), so the text cannot close its own quotes or add lines of rules. A change starts a fresh model conversation. Checked on the emulator with the real Gemma E2B ("Hello Sam.", one-sentence answers).
+- **Temporary chat** (drawer): never written to the chat file; gone when you leave it.
+- **Appearance:** theme (system, light, dark) and text size (small to larger); the status and navigation bars follow the chosen theme on Android.
+- **Export all chats** (plain text, system share sheet) and **Read aloud** on replies, using the device's offline voice.
+- **Not built, on purpose:** photo and file attachments (needs a vision-capable model path that has not been tested here, and document text must be handled as untrusted data), web search and cloud sync (they would send data off the device).
+- **Not checked:** the share sheet and read-aloud on a device, VoiceOver and TalkBack, iOS taps through the new screens (no UI automation here).

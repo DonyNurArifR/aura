@@ -81,7 +81,8 @@ fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: (() -> Unit)
     val st by store.state.collectAsStateWithLifecycle()
     val chatId by repository.currentId.collectAsStateWithLifecycle()
     val chats by repository.chats.collectAsStateWithLifecycle()
-    val title = chats.firstOrNull { it.id == chatId }?.title?.ifBlank { null } ?: "AURA"
+    val temporary by repository.temporary.collectAsStateWithLifecycle()
+    val title = if (temporary) "Temporary chat" else chats.firstOrNull { it.id == chatId }?.title?.ifBlank { null } ?: "AURA"
     val platform = LocalPlatform.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
@@ -151,6 +152,7 @@ fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: (() -> Unit)
             if (messages.isEmpty()) {
                 Welcome(
                     needsModel = st.activeModelId == null,
+                    temporary = temporary,
                     onModels = onModels,
                     onPick = { send(it) },
                     modifier = Modifier.align(Alignment.BottomStart),
@@ -216,12 +218,17 @@ fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: (() -> Unit)
 }
 
 @Composable
-private fun Welcome(needsModel: Boolean, onModels: () -> Unit, onPick: (String) -> Unit, modifier: Modifier) {
+private fun Welcome(needsModel: Boolean, temporary: Boolean, onModels: () -> Unit, onPick: (String) -> Unit, modifier: Modifier) {
     Column(modifier.fillMaxWidth().padding(horizontal = Margin, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(if (needsModel) "Pick a model first" else "What do you need?", style = MaterialTheme.typography.headlineMedium)
+        Text(
+            if (needsModel) "Pick a model first" else if (temporary) "Temporary chat" else "What do you need?",
+            style = MaterialTheme.typography.headlineMedium,
+        )
         Text(
             if (needsModel) {
                 "AURA runs on this device. Download a model once, then chat without a connection."
+            } else if (temporary) {
+                "This chat is not saved. It is gone when you leave it."
             } else {
                 "Your chats stay on this device."
             },
@@ -276,6 +283,8 @@ private fun MessageItem(message: Message, task: AgentTask?, onCopy: (String) -> 
             // Text buttons carry 12 dp of inner padding; pull them back so their labels line up with the reply.
             Row(Modifier.offset(x = (-12).dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!message.notice) QuietButton("Copy") { onCopy(message.text) }
+                val speak = LocalPlatform.current.speak
+                if (!message.notice && speak != null) QuietButton("Read aloud") { speak(message.text) }
                 if (onRegenerate != null) QuietButton("Regenerate", onClick = onRegenerate)
             }
         }

@@ -22,6 +22,26 @@ final class AppModel {
     var speakReplies = UserDefaults.standard.bool(forKey: "speak") {
         didSet { UserDefaults.standard.set(speakReplies, forKey: "speak") }
     }
+    /// What AURA calls the user, and how they want replies written. Both written by the user, on this device.
+    private(set) var callMe = UserDefaults.standard.string(forKey: "callMe") ?? ""
+    private(set) var replyStyle = UserDefaults.standard.string(forKey: "replyStyle") ?? ""
+    /// "system", "light" or "dark".
+    var theme = UserDefaults.standard.string(forKey: "theme") ?? "system" {
+        didSet { UserDefaults.standard.set(theme, forKey: "theme") }
+    }
+    /// "small", "default", "large" or "larger".
+    var textSize = UserDefaults.standard.string(forKey: "textSize") ?? "default" {
+        didSet { UserDefaults.standard.set(textSize, forKey: "textSize") }
+    }
+
+    /// The instructions are part of the prompt a conversation starts with, so the next reply starts a new one.
+    func savePersonalization(name: String, style: String) {
+        callMe = Personalization.clean(name, Personalization.maxName)
+        replyStyle = Personalization.clean(style, Personalization.maxStyle)
+        UserDefaults.standard.set(callMe, forKey: "callMe")
+        UserDefaults.standard.set(replyStyle, forKey: "replyStyle")
+        repository.session.reset()
+    }
 
     var ready: Bool { activeID != nil && status == nil }
 
@@ -261,6 +281,7 @@ final class AppModel {
             + "send anything. If asked to, say so plainly and never claim it was done.\n"
             + "Writing is part of chatting: stories, emails, explanations, lists and code, at whatever length is asked for.\n"
             + "Answer in the user's language, briefly unless more is asked for. If you are not sure of a fact, say so."
+            + Personalization.promptSection(name: callMe, style: replyStyle)
         guard let chat = try? LiteRTChat(model: engine, systemPrompt: prompt, history: history, temperature: 0.4) else { return nil }
         return entry.thinks ? HiddenThinking(chat) : chat
     }

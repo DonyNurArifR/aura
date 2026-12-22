@@ -37,6 +37,8 @@ public final class ChatRepository {
     public private(set) var chats: [Chat] = []
     /// Nil while the chat on screen has nothing saved yet.
     public private(set) var currentID: UUID?
+    /// True while the chat on screen is a temporary one: nothing of it is saved.
+    public private(set) var temporary = false
 
     @ObservationIgnored private let file: URL?
 
@@ -51,8 +53,17 @@ public final class ChatRepository {
         session.onChange = { [weak self] in self?.sync() }
     }
 
+    /// Starts a chat that is never saved. It is gone once the user leaves it.
+    public func startTemporary() {
+        leave()
+        temporary = true
+        currentID = nil
+        session.load([])
+    }
+
     public func newChat() {
         leave()
+        temporary = false
         currentID = nil
         session.load([])
     }
@@ -60,6 +71,7 @@ public final class ChatRepository {
     public func open(_ id: UUID) {
         guard id != currentID, let chat = chats.first(where: { $0.id == id }) else { return }
         leave()
+        temporary = false
         currentID = id
         session.load(chat.messages)
     }
@@ -95,6 +107,12 @@ public final class ChatRepository {
         return out + "Exported from AURA. Written on this device."
     }
 
+    /// Every chat as plain text, newest first, or nil when there are none.
+    public func exportAll() -> String? {
+        let all = chats.compactMap { export($0.id) }
+        return all.isEmpty ? nil : all.joined(separator: "\n\n---\n\n")
+    }
+
     private func change(_ id: UUID, _ edit: (inout Chat) -> Void) {
         guard let index = chats.firstIndex(where: { $0.id == id }) else { return }
         edit(&chats[index])
@@ -102,6 +120,7 @@ public final class ChatRepository {
     }
 
     public func deleteAll() {
+        temporary = false
         currentID = nil
         session.load([])
         chats = []
@@ -118,6 +137,7 @@ public final class ChatRepository {
 
     /// Copies the finished messages on screen into their chat, creating it on the first one.
     private func sync() {
+        if temporary { return }
         let messages = Array(session.messages.filter { !$0.streaming && !$0.text.isEmpty }.suffix(Self.messageLimit))
         if messages.isEmpty { return }
         let saved = chats.first { $0.id == currentID }

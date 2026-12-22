@@ -23,6 +23,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -195,6 +198,25 @@ fun RenameSheet(title: String, current: String, onConfirm: (String) -> Unit, onD
                     onDismiss()
                     onConfirm(text)
                 }
+            }
+        }
+    }
+}
+
+/** A title and a few exclusive choices side by side. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ChoiceRow(title: String, options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = Margin, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, style = MaterialTheme.typography.bodyLarge)
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            options.forEachIndexed { index, (label, key) ->
+                SegmentedButton(
+                    selected = key == selected,
+                    onClick = { onSelect(key) },
+                    shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                    label = { Text(label, maxLines = 1) },
+                )
             }
         }
     }

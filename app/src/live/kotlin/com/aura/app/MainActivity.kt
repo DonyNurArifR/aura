@@ -26,7 +26,7 @@ import com.aura.app.tools.noteTools
 import com.aura.app.ui.AppNav
 import com.aura.app.ui.components.LocalPlatform
 import com.aura.app.ui.components.Platform
-import com.aura.app.ui.theme.AuraTheme
+import com.aura.app.ui.theme.AuraThemed
 import com.aura.core.AgentRuntime
 import kotlinx.coroutines.MainScope
 import java.io.File
@@ -95,7 +95,7 @@ class MainActivity : ComponentActivity() {
         )
         speechEngine = TextToSpeech(this) { status -> if (status == TextToSpeech.SUCCESS) setUpSpeech() }
         setContent {
-            AuraTheme {
+            AuraThemed(this, app.store) {
                 CompositionLocalProvider(LocalPlatform provides platform.copy(speak = speak)) { AppNav(app.repository, app.store) }
             }
         }

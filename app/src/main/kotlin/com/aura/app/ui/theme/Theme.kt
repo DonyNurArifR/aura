@@ -1,6 +1,16 @@
 package com.aura.app.ui.theme
 
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.aura.app.data.AppStore
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -55,6 +65,34 @@ private val AuraType = Typography(
 )
 
 @Composable
-fun AuraTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (dark) Dark else Light, typography = AuraType, content = content)
+fun AuraTheme(dark: Boolean = isSystemInDarkTheme(), textScale: Float = 1f, content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    // Scales text only, on top of the size the user chose in the system settings.
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * textScale)) {
+        MaterialTheme(colorScheme = if (dark) Dark else Light, typography = AuraType, content = content)
+    }
+}
+
+/** The theme the user picked in Settings, with the status and navigation bars drawn to match it. */
+@Composable
+fun AuraThemed(activity: ComponentActivity, store: AppStore, content: @Composable () -> Unit) {
+    val state by store.state.collectAsStateWithLifecycle()
+    val system = isSystemInDarkTheme()
+    val dark = when (state.settings.theme) {
+        "dark" -> true
+        "light" -> false
+        else -> system
+    }
+    val scale = when (state.settings.textSize) {
+        "small" -> 0.9f
+        "large" -> 1.15f
+        "larger" -> 1.3f
+        else -> 1f
+    }
+    DisposableEffect(dark) {
+        val bar = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT) else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+        activity.enableEdgeToEdge(statusBarStyle = bar, navigationBarStyle = bar)
+        onDispose {}
+    }
+    AuraTheme(dark, scale, content)
 }

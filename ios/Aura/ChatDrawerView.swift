@@ -5,6 +5,7 @@ import SwiftUI
 /// used, and the other screens at the bottom. A side drawer on iPhone, always visible on wide windows.
 struct ChatDrawerView: View {
     let onNewChat: () -> Void
+    let onTemporary: () -> Void
     let onOpenChat: (UUID) -> Void
     let onGo: (Screen) -> Void
 
@@ -22,6 +23,7 @@ struct ChatDrawerView: View {
             Text("AURA").font(.headline)
                 .padding(.horizontal, Theme.margin).padding(.top, 20).padding(.bottom, 8)
             row("New chat", symbol: "square.and.pencil", action: onNewChat)
+            row("Temporary chat", symbol: "eye.slash", action: onTemporary)
             search
             list
             Divider().padding(.horizontal, Theme.margin).padding(.vertical, 4)

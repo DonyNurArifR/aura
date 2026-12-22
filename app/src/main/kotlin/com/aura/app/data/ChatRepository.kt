@@ -49,6 +49,10 @@ class ChatRepository(
     private val _currentId = MutableStateFlow<Long?>(null)
     val currentId: StateFlow<Long?> = _currentId
 
+    /** True while the chat on screen is a temporary one: nothing of it is saved. */
+    private val _temporary = MutableStateFlow(false)
+    val temporary: StateFlow<Boolean> = _temporary
+
     init {
         _chats.value.firstOrNull()?.let {
             _currentId.value = it.id
@@ -65,8 +69,17 @@ class ChatRepository(
         }
     }
 
+    /** Starts a chat that is never saved. It is gone once the user leaves it. */
+    fun startTemporary() {
+        leave()
+        _temporary.value = true
+        _currentId.value = null
+        session.load(emptyList())
+    }
+
     fun newChat() {
         leave()
+        _temporary.value = false
         _currentId.value = null
         session.load(emptyList())
     }
@@ -75,6 +88,7 @@ class ChatRepository(
         if (id == _currentId.value) return
         val chat = _chats.value.firstOrNull { it.id == id } ?: return
         leave()
+        _temporary.value = false
         _currentId.value = id
         session.load(chat.messages)
     }
@@ -109,12 +123,17 @@ class ChatRepository(
         }
     }
 
+    /** Every chat as plain text, newest first, or null when there are none. */
+    fun exportAll(): String? =
+        _chats.value.mapNotNull { export(it.id) }.takeIf { it.isNotEmpty() }?.joinToString("\n\n---\n\n")
+
     private fun change(id: Long, edit: (Chat) -> Chat) {
         if (_chats.value.none { it.id == id }) return
         _chats.value = _chats.value.map { if (it.id == id) edit(it) else it }
     }
 
     fun deleteAll() {
+        _temporary.value = false
         _currentId.value = null
         session.load(emptyList())
         _chats.value = emptyList()
@@ -130,6 +149,7 @@ class ChatRepository(
 
     /** Copies the finished messages on screen into their chat, creating it on the first one. */
     private fun sync() {
+        if (_temporary.value) return
         val messages = session.state.value.messages
             .filter { !it.streaming && it.text.isNotBlank() }
             .map { it.copy(taskId = null) }

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -66,6 +67,7 @@ fun ChatDrawer(
     repository: ChatRepository,
     showNotes: Boolean,
     onNewChat: () -> Unit,
+    onTemporary: () -> Unit,
     onOpenChat: (Long) -> Unit,
     onGo: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -85,6 +87,9 @@ fun ChatDrawer(
         Text("AURA", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = Margin, top = 20.dp, bottom = 8.dp))
         DrawerRow("New chat", onClick = onNewChat) {
             Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(20.dp))
+        }
+        DrawerRow("Temporary chat", onClick = onTemporary) {
+            Icon(Icons.Outlined.VisibilityOff, contentDescription = null, modifier = Modifier.size(20.dp))
         }
         SearchField(query, { query = it })
 

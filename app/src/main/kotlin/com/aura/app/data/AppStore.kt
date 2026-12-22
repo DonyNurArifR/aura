@@ -25,6 +25,13 @@ data class Settings(
     val speakReplies: Boolean = false,
     /** V2: lets the model search, create, change and delete notes. Off until the user turns it on. */
     val useNotes: Boolean = false,
+    /** What AURA calls the user, and how they want replies written. Both written by the user, on this device. */
+    val callMe: String = "",
+    val replyStyle: String = "",
+    /** "system", "light" or "dark". */
+    val theme: String = "system",
+    /** "small", "default", "large" or "larger". */
+    val textSize: String = "default",
 )
 
 data class StoreState(

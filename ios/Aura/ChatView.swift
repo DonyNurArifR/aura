@@ -19,6 +19,7 @@ struct ChatView: View {
 
     private var title: String {
         let repository = model.repository
+        if repository.temporary { return "Temporary chat" }
         guard let id = repository.currentID, let chat = repository.chats.first(where: { $0.id == id }), !chat.title.isEmpty else { return "AURA" }
         return chat.title
     }
@@ -74,10 +75,11 @@ struct ChatView: View {
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 8) {
             Spacer()
-            Text(model.activeID == nil ? "Pick a model first" : "What do you need?").font(.title.weight(.semibold))
+            Text(model.activeID == nil ? "Pick a model first" : model.repository.temporary ? "Temporary chat" : "What do you need?")
+                .font(.title.weight(.semibold))
             Text(model.activeID == nil
                 ? "AURA runs on this device. Download a model once, then chat without a connection."
-                : "Your chats stay on this device.")
+                : model.repository.temporary ? "This chat is not saved. It is gone when you leave it." : "Your chats stay on this device.")
                 .foregroundStyle(Theme.muted)
             if model.activeID == nil {
                 Button("Choose a model", action: onModels).buttonStyle(Primary()).padding(.top, 8)
@@ -156,6 +158,7 @@ struct ChatView: View {
                 if !message.streaming {
                     HStack(spacing: 20) {
                         if !message.notice { Button("Copy") { UIPasteboard.general.string = message.text } }
+                        if !message.notice { Button("Read aloud") { voice.speak(message.text) } }
                         if message.id == session.messages.last?.id && !session.working && model.ready {
                             Button("Regenerate") { session.regenerate() }
                         }

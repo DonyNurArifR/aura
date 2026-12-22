@@ -107,4 +107,34 @@ class MockupFlowTest {
         menu("Settings")
         waitFor("Use GPU")
     }
+
+    @Test fun aTemporaryChatIsNotKept() {
+        menu("Temporary chat")
+        waitFor("not saved")
+        send("secret")
+        waitFor("Regenerate")
+        ui.onNodeWithContentDescription("New chat").performClick()
+        waitFor("What do you need?")
+        ui.onNodeWithContentDescription("Menu").performClick()
+        ui.onNodeWithText("No chats yet.").assertExists()
+    }
+
+    @Test fun personalizeSavesTheNameAndStyle() {
+        menu("Settings")
+        ui.onNodeWithText("Personalize").performClick()
+        ui.onNodeWithText("What should AURA call you?").performTextInput("Sam")
+        ui.onNodeWithText("How should AURA reply?").performTextInput("Short answers.")
+        ui.onNodeWithText("Save").performClick()
+        ui.waitUntilAtLeastOneExists(hasText("Clear"), timeoutMillis = 5_000)
+    }
+
+    @Test fun theThemeAndTextSizeCanBeChosen() {
+        menu("Settings")
+        waitFor("Appearance")
+        ui.onNodeWithText("Dark").performClick()
+        ui.onNodeWithText("Larger").performClick()
+        ui.onNodeWithText("System").performClick()
+        ui.onNodeWithText("Default").performClick()
+        waitFor("Text size")
+    }
 }

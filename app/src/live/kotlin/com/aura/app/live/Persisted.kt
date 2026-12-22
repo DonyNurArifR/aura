@@ -53,6 +53,8 @@ class Persisted(private val file: File) {
                 confirmAllWrites = s.getBoolean("confirm"), temperature = s.getDouble("temperature").toFloat(),
                 maxToolSteps = s.getInt("steps"), useGpu = s.getBoolean("gpu"),
                 speakReplies = s.optBoolean("speak", false), useNotes = s.optBoolean("notes", false),
+                callMe = s.optString("callMe", ""), replyStyle = s.optString("replyStyle", ""),
+                theme = s.optString("theme", "system"), textSize = s.optString("textSize", "default"),
             ),
             memories = j.optJSONArray("memories").objects { m ->
                 MemoryItem(m.getString("id"), m.getString("text"), m.getString("source"), m.getString("added"))
@@ -80,7 +82,9 @@ class Persisted(private val file: File) {
                 "settings",
                 JSONObject().put("memory", s.memoryEnabled).put("trace", s.showTrace).put("confirm", s.confirmAllWrites)
                     .put("temperature", s.temperature.toDouble()).put("steps", s.maxToolSteps).put("gpu", s.useGpu)
-                    .put("speak", s.speakReplies).put("notes", s.useNotes),
+                    .put("speak", s.speakReplies).put("notes", s.useNotes)
+                    .put("callMe", s.callMe).put("replyStyle", s.replyStyle)
+                    .put("theme", s.theme).put("textSize", s.textSize),
             )
             .put(
                 "memories",

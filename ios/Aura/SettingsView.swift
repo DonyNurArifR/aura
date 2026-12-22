@@ -8,9 +8,26 @@ struct SettingsView: View {
         @Bindable var model = model
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
         List {
+            NavigationLink(value: Screen.personalize) {
+                label("Personalize", model.callMe.isEmpty && model.replyStyle.isEmpty ? "Your name and how AURA should reply" : "On")
+            }
+            Section("Appearance") {
+                Picker("Theme", selection: $model.theme) {
+                    Text("System").tag("system"); Text("Light").tag("light"); Text("Dark").tag("dark")
+                }.pickerStyle(.segmented)
+                Picker("Text size", selection: $model.textSize) {
+                    Text("Small").tag("small"); Text("Default").tag("default"); Text("Large").tag("large"); Text("Larger").tag("larger")
+                }.pickerStyle(.segmented)
+            }
+            Section("Replies") {
             Toggle(isOn: $model.speakReplies) { label("Speak replies", "Uses a voice on this device") }
             Toggle(isOn: $model.useGPU) { label("Use GPU", "Faster where this device supports it") }
             NavigationLink(value: Screen.icon) { label("App icon", currentIconName()) }
+            }
+            if let all = model.repository.exportAll() {
+                // The system sheet lets the user pick where it goes; AURA sends nothing itself.
+                ShareLink(item: all, subject: Text("AURA chats")) { Text("Export all chats") }
+            }
             if !model.repository.chats.isEmpty {
                 Button("Delete all chats", role: .destructive) { confirming = true }.foregroundStyle(Theme.danger)
             }

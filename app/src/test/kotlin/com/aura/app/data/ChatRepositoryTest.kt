@@ -115,4 +115,33 @@ class ChatRepositoryTest {
         assertEquals("old", chat.title)
         assertTrue(!chat.pinned && !chat.renamed)
     }
+
+    @Test fun aTemporaryChatIsNeverSavedAndIsGoneWhenLeft() = runTest {
+        val file = File(folder.root, "chats.json")
+        val repository = repository(file)
+        repository.session.send("kept"); advanceUntilIdle()
+        repository.startTemporary()
+        assertTrue(repository.temporary.value)
+        assertTrue(repository.session.state.value.messages.isEmpty())
+        repository.session.send("secret"); advanceUntilIdle()
+        assertEquals(listOf("kept"), repository.chats.value.map { it.title })
+        assertEquals(listOf("kept"), repository(file).chats.value.map { it.title })
+
+        repository.newChat()
+        assertTrue(!repository.temporary.value)
+        assertTrue(repository.session.state.value.messages.isEmpty())
+        repository.open(repository.chats.value.single().id)
+        assertEquals(listOf("kept", "You said: kept"), repository.firstLines())
+        assertTrue(repository.chats.value.none { chat -> chat.messages.any { "secret" in it.text } })
+    }
+
+    @Test fun exportAllJoinsEveryChat() = runTest {
+        val repository = repository(null)
+        assertNull(repository.exportAll())
+        repository.session.send("apples"); advanceUntilIdle()
+        repository.newChat()
+        repository.session.send("pears"); advanceUntilIdle()
+        val all = repository.exportAll()!!
+        assertTrue(all.startsWith("pears") && "\n\n---\n\n" in all && "apples" in all)
+    }
 }
