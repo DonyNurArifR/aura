@@ -63,6 +63,9 @@ final class AppModel {
 
         if scripted {
             activeID = "scripted"
+            #if DEBUG
+            debugAsk()
+            #endif
             return
         }
         var crashed: String?
@@ -78,19 +81,24 @@ final class AppModel {
         }
         reload(whenNone: crashed.map { "\($0) stopped AURA while loading. Pick another model in Models." })
         #if DEBUG
-        // Debug only: `-ask "text"` sends one message after launch so the engine can be checked without UI automation.
-        let args = ProcessInfo.processInfo.arguments
-        if let i = args.firstIndex(of: "-ask"), i + 1 < args.count {
-            let text = args[i + 1]
-            Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .seconds(25))
-                self?.repository.session.send(text)
-            }
-        }
+        debugAsk()
         #endif
     }
 
     // MARK: Models
+
+    #if DEBUG
+    /// Debug only: `-ask "text"` sends one message after launch so the engine can be checked without UI automation.
+    private func debugAsk() {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-ask"), i + 1 < args.count else { return }
+        let text = args[i + 1]
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(25))
+            self?.repository.session.send(text)
+        }
+    }
+    #endif
 
     /// Why this model cannot be installed on this device (too little memory or storage), or nil.
     func unavailableReason(_ entry: ModelEntry) -> String? {

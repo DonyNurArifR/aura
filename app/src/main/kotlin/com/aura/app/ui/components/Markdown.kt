@@ -2,7 +2,17 @@ package com.aura.app.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,30 +38,107 @@ import com.aura.core.Block
 import com.aura.core.Span
 import com.aura.core.parseMarkdown
 
+private val Body = TextStyle(fontSize = 16.sp, lineHeight = 26.sp)
+
+/** Space above a block: tight inside a list, roomy between paragraphs, extra before a heading. */
+private fun gapAbove(previous: Block?, block: Block): Int = when {
+    previous == null -> 0
+    block is Block.Heading -> if (previous is Block.Heading) 12 else 28
+    previous is Block.Heading -> 8
+    previous is Block.Item && block is Block.Item -> 8
+    previous is Block.Item || block is Block.Item -> 14
+    else -> 18
+}
+
 /** A model reply. Links are shown as written and are never tappable. */
 @Composable
 fun MarkdownText(text: String, onCopyCode: (String) -> Unit, modifier: Modifier = Modifier) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     SelectionContainer(modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column {
+            var previous: Block? = null
             parseMarkdown(text).forEach { block ->
-                when (block) {
-                    is Block.Paragraph -> Text(block.spans.styled(), style = MaterialTheme.typography.bodyLarge)
-                    is Block.Heading -> Text(block.spans.styled(), style = MaterialTheme.typography.titleMedium)
-                    is Block.Item -> Row(Modifier.padding(start = (block.depth.coerceAtMost(3) * 20).dp)) {
-                        Text(block.marker, Modifier.widthIn(min = 24.dp), style = MaterialTheme.typography.bodyLarge)
-                        Text(block.spans.styled(), style = MaterialTheme.typography.bodyLarge)
+                Box(Modifier.padding(top = gapAbove(previous, block).dp)) {
+                    when (block) {
+                        is Block.Paragraph -> Text(block.spans.styled(), style = Body)
+                        is Block.Heading -> Text(
+                            block.spans.styled(),
+                            style = when (block.level) {
+                                1 -> TextStyle(fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold)
+                                2 -> TextStyle(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold)
+                                else -> TextStyle(fontSize = 17.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold)
+                            },
+                        )
+                        is Block.Item -> Row(Modifier.padding(start = (block.depth.coerceAtMost(3) * 20).dp)) {
+                            Text(
+                                block.marker,
+                                Modifier.widthIn(min = if (block.marker == "\u2022") 22.dp else 28.dp),
+                                style = Body,
+                                color = muted,
+                            )
+                            Text(block.spans.styled(), style = Body, modifier = Modifier.weight(1f))
+                        }
+                        is Block.Quote -> Row(Modifier.height(IntrinsicSize.Min)) {
+                            Box(
+                                Modifier.width(3.dp).fillMaxHeight()
+                                    .background(MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(2.dp)),
+                            )
+                            Text(block.spans.styled(), style = Body, color = muted, modifier = Modifier.padding(start = 14.dp))
+                        }
+                        Block.Rule -> HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        is Block.Table -> TableBlock(block)
+                        is Block.Code -> Column(
+                            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp)),
+                        ) {
+                            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    block.language.ifBlank { "code" },
+                                    Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = muted,
+                                )
+                                QuietButton("Copy code") { onCopyCode(block.text) }
+                            }
+                            Text(
+                                block.text,
+                                style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 20.sp),
+                                softWrap = false,
+                                modifier = Modifier.horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                            )
+                        }
                     }
-                    is Block.Code -> Column(
-                        Modifier.fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
-                            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
-                    ) {
-                        QuietButton("Copy code", Modifier.align(Alignment.End)) { onCopyCode(block.text) }
+                }
+                previous = block
+            }
+        }
+    }
+}
+
+@Composable
+private fun TableBlock(table: Block.Table) {
+    val columns = table.header.size
+    val all = listOf(table.header) + table.rows
+    val natural = List(columns) { c ->
+        val longest = all.maxOf { row -> row.getOrNull(c)?.sumOf { it.text.length } ?: 0 }
+        (longest * 7 + 28).coerceIn(72, 240)
+    }
+    val line = MaterialTheme.colorScheme.outlineVariant
+    val shape = RoundedCornerShape(10.dp)
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().border(1.dp, line, shape).clip(shape)) {
+        // A table that fits fills the width; a wider one scrolls sideways inside its border.
+        val available = maxWidth.value
+        val total = natural.sum()
+        val scale = if (total < available) available / total else 1f
+        val widths = natural.map { (it * scale).dp }
+        Column(Modifier.horizontalScroll(rememberScrollState())) {
+            all.forEachIndexed { r, row ->
+                if (r > 0) HorizontalDivider(color = line)
+                Row(if (r == 0) Modifier.background(MaterialTheme.colorScheme.surfaceVariant) else Modifier) {
+                    for (c in 0 until columns) {
                         Text(
-                            block.text,
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                            softWrap = false,
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            (row.getOrNull(c) ?: emptyList()).styled(),
+                            modifier = Modifier.width(widths[c]).padding(horizontal = 12.dp, vertical = 9.dp),
+                            style = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = if (r == 0) FontWeight.SemiBold else null),
                         )
                     }
                 }
@@ -69,6 +156,7 @@ private fun List<Span>.styled(): AnnotatedString {
                 fontWeight = if (span.bold) FontWeight.SemiBold else null,
                 fontStyle = if (span.italic) FontStyle.Italic else null,
                 fontFamily = if (span.code) FontFamily.Monospace else null,
+                fontSize = if (span.code) 0.9.em else androidx.compose.ui.unit.TextUnit.Unspecified,
                 background = if (span.code) codeBackground else androidx.compose.ui.graphics.Color.Unspecified,
             )
             withStyle(style) { append(span.text) }

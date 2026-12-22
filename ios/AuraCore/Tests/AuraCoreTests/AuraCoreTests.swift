@@ -218,9 +218,18 @@ final class ModelTests: XCTestCase {
     func testMarkdownBlocks() {
         XCTAssertEqual(
             parseMarkdown("# Title\ntext\nmore\n\n- one\n  2) two\n```\ncode"),
-            [.heading("Title"), .paragraph("text\nmore"), .item(marker: "\u{2022}", depth: 0, text: "one"),
+            [.heading(level: 1, text: "Title"), .paragraph("text\nmore"), .item(marker: "\u{2022}", depth: 0, text: "one"),
              .item(marker: "2.", depth: 1, text: "two"), .code("code")]
         )
+    }
+
+    func testQuotesRulesTablesAndCodeLanguage() {
+        XCTAssertEqual(
+            parseMarkdown("> wise\n> words\n\n---\n\n| A | B |\n|---|:-:|\n| 1 | 2 |\nafter\n```swift\nlet a = 1\n```"),
+            [.quote("wise\nwords"), .rule, .table(header: ["A", "B"], rows: [["1", "2"]]), .paragraph("after"),
+             .code("let a = 1", language: "swift")]
+        )
+        XCTAssertEqual(parseMarkdown("a | b\nc"), [.paragraph("a | b\nc")])
     }
 }
 

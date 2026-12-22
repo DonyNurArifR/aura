@@ -4,7 +4,8 @@ import Foundation
 /// Stands in for a model in UI tests: launch with `-scripted`.
 final class ScriptedChat: ModelChat, @unchecked Sendable {
     func send(_ text: String) -> AsyncThrowingStream<String, Error> {
-        let reply = "You said: **\(text)**\n\n- This reply is scripted.\n- No model is running."
+        // "md:" followed by text is answered with that text as written, to look at Markdown styling.
+        let reply = text.hasPrefix("md:") ? String(text.dropFirst(3)) : "You said: **\(text)**\n\n- This reply is scripted.\n- No model is running."
             + String(repeating: " More words follow so that there is time to stop.", count: text.contains("long") ? 40 : 0)
         return AsyncThrowingStream { continuation in
             let task = Task {
