@@ -66,4 +66,7 @@ interface AppStore {
     fun refreshNotes() = Unit
     /** Why this model cannot be installed on this device (too little memory or storage), or null. */
     fun unavailableReason(id: String): String? = null
+    /** Has the chosen model draw an icon from the user's words. Nothing leaves the device. */
+    suspend fun designIcon(description: String): com.aura.core.IconDesign =
+        com.aura.core.IconDesign.Failed("Drawing icons needs a model on this device.")
 }

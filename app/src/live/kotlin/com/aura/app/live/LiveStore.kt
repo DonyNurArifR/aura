@@ -315,6 +315,17 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
 
     private fun CatalogEntry.isEmbedding() = Capability.EMBEDDING in info.capabilities
 
+    override suspend fun designIcon(description: String): com.aura.core.IconDesign =
+        com.aura.core.IconDesigner.design(description) { openIconChat() }
+
+    /** A tool-free chat with only the drawing prompt: it can answer with text and do nothing else. */
+    private fun openIconChat(): ModelChat? {
+        val current = loaded ?: return null
+        val chat = current.startChat(com.aura.core.IconDesigner.PROMPT, emptyList(), 0.6f, emptyList())
+        val model = _state.value.models.firstOrNull { it.id == _state.value.activeModelId }
+        return if (model != null && Capability.THINKING in model.capabilities) HiddenThinking(chat) else chat
+    }
+
     fun openChat(tools: List<ToolSpec>, history: List<Message>): ModelChat? {
         val current = loaded ?: return null
         val now = LocalDateTime.now().format(DateTimeFormatter.ofPattern("EEEE yyyy-MM-dd HH:mm", Locale.US))

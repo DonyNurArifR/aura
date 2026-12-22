@@ -37,6 +37,28 @@ struct IconView: View {
                 }
             }
             .padding(.horizontal, 20).padding(.top, 8)
+            NavigationLink(value: Screen.customIcon) {
+                HStack(spacing: 14) {
+                    Group {
+                        if let mine = CustomIconStore.load() {
+                            Image(uiImage: CustomIconStore.render(mine, size: 256)).resizable().scaledToFit()
+                        } else {
+                            Text("+").font(.largeTitle).foregroundStyle(Theme.muted)
+                        }
+                    }
+                    .frame(width: 56, height: 56)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(CustomIconStore.load() == nil ? "Make your own" : "Your own").foregroundStyle(Theme.ink)
+                        Text("The model on this device draws it from your words").font(.footnote).foregroundStyle(Theme.muted)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").foregroundStyle(Theme.muted)
+                }
+                .padding(.horizontal, 20).padding(.top, 20)
+            }
+            .buttonStyle(.plain)
             Text("The icon changes on your home screen. iOS shows a short notice when it does.")
                 .font(.footnote).foregroundStyle(Theme.muted)
                 .padding(20).frame(maxWidth: .infinity, alignment: .leading)

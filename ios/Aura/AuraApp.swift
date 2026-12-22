@@ -15,7 +15,7 @@ struct AuraApp: App {
     }
 }
 
-enum Screen: Hashable { case chats, models, settings, icon }
+enum Screen: Hashable { case chats, models, settings, icon, customIcon }
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
@@ -37,6 +37,7 @@ struct RootView: View {
         case "models": [.models]
         case "settings": [.settings]
         case "icon": [.settings, .icon]
+        case "customicon": [.settings, .icon, .customIcon]
         default: []
         }
     }
@@ -53,6 +54,7 @@ struct RootView: View {
                     case .models: ModelsView()
                     case .settings: SettingsView()
                     case .icon: IconView()
+                    case .customIcon: CustomIconView()
                     }
                 }
         }

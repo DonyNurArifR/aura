@@ -115,8 +115,11 @@ fun SectionLabel(text: String) {
 }
 
 @Composable
-fun PrimaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Button(onClick, modifier.height(44.dp)) { Text(text) }
+fun PrimaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) = PrimaryButton(text, modifier, true, onClick)
+
+@Composable
+fun PrimaryButton(text: String, modifier: Modifier, enabled: Boolean, onClick: () -> Unit) {
+    Button(onClick, modifier.height(44.dp), enabled = enabled) { Text(text) }
 }
 
 @Composable

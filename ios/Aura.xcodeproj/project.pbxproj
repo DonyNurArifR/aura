@@ -1,47 +1,217 @@
 // !$*UTF8*$!
 {
 	archiveVersion = 1;
-	classes = {};
+	classes = {
+	};
 	objectVersion = 77;
 	objects = {
-		A00000000000000000000034 = {isa = PBXBuildFile; productRef = A00000000000000000000032; };
-		A00000000000000000000035 = {isa = PBXBuildFile; productRef = A00000000000000000000033; };
-		A00000000000000000000006 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Aura.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		A00000000000000000000007 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AuraUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		A00000000000000000000004 = {isa = PBXFileSystemSynchronizedRootGroup; path = Aura; sourceTree = "<group>"; };
-		A00000000000000000000005 = {isa = PBXFileSystemSynchronizedRootGroup; path = AuraUITests; sourceTree = "<group>"; };
-		A00000000000000000000002 = {isa = PBXGroup; children = (A00000000000000000000004, A00000000000000000000005, A00000000000000000000003, ); sourceTree = "<group>"; };
-		A00000000000000000000003 = {isa = PBXGroup; children = (A00000000000000000000006, A00000000000000000000007, ); name = Products; sourceTree = "<group>"; };
-		A00000000000000000000010 = {isa = PBXSourcesBuildPhase; files = (); };
-		A00000000000000000000011 = {isa = PBXFrameworksBuildPhase; files = (A00000000000000000000034, A00000000000000000000035, ); };
-		A00000000000000000000012 = {isa = PBXResourcesBuildPhase; files = (); };
-		A00000000000000000000013 = {isa = PBXSourcesBuildPhase; files = (); };
-		A00000000000000000000014 = {isa = PBXFrameworksBuildPhase; files = (); };
-		A00000000000000000000008 = {isa = PBXNativeTarget; buildConfigurationList = A00000000000000000000021; buildPhases = (A00000000000000000000010, A00000000000000000000011, A00000000000000000000012, ); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (A00000000000000000000004, ); name = Aura; packageProductDependencies = (A00000000000000000000032, A00000000000000000000033, ); productName = Aura; productReference = A00000000000000000000006; productType = "com.apple.product-type.application"; };
-		A00000000000000000000009 = {isa = PBXNativeTarget; buildConfigurationList = A00000000000000000000022; buildPhases = (A00000000000000000000013, A00000000000000000000014, ); buildRules = (); dependencies = (A00000000000000000000036, ); fileSystemSynchronizedGroups = (A00000000000000000000005, ); name = AuraUITests; productName = AuraUITests; productReference = A00000000000000000000007; productType = "com.apple.product-type.bundle.ui-testing"; };
-		A00000000000000000000037 = {isa = PBXContainerItemProxy; containerPortal = A00000000000000000000001; proxyType = 1; remoteGlobalIDString = A00000000000000000000008; remoteInfo = Aura; };
-		A00000000000000000000036 = {isa = PBXTargetDependency; target = A00000000000000000000008; targetProxy = A00000000000000000000037; };
-		A00000000000000000000001 = {isa = PBXProject; attributes = {LastUpgradeCheck = 2630; TargetAttributes = {A00000000000000000000009 = {TestTargetID = A00000000000000000000008; }; }; }; buildConfigurationList = A00000000000000000000020; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base, ); mainGroup = A00000000000000000000002; packageReferences = (A00000000000000000000030, A00000000000000000000031, ); productRefGroup = A00000000000000000000003; projectDirPath = ""; projectRoot = ""; targets = (A00000000000000000000008, A00000000000000000000009, ); };
-		A00000000000000000000030 = {isa = XCLocalSwiftPackageReference; relativePath = AuraCore; };
-		A00000000000000000000031 = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/google-ai-edge/LiteRT-LM"; requirement = {kind = exactVersion; version = 0.21.0; }; };
-		A00000000000000000000032 = {isa = XCSwiftPackageProductDependency; productName = AuraCore; };
-		A00000000000000000000033 = {isa = XCSwiftPackageProductDependency; package = A00000000000000000000031; productName = LiteRTLM; };
+
+/* Begin PBXBuildFile section */
+		A00000000000000000000034 /* AuraCore in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000032 /* AuraCore */; };
+		A00000000000000000000035 /* LiteRTLM in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000033 /* LiteRTLM */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A00000000000000000000037 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A00000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A00000000000000000000008;
+			remoteInfo = Aura;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		A00000000000000000000006 /* Aura.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Aura.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A00000000000000000000007 /* AuraUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AuraUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		A00000000000000000000004 /* Aura */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Aura;
+			sourceTree = "<group>";
+		};
+		A00000000000000000000005 /* AuraUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AuraUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A00000000000000000000011 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A00000000000000000000034 /* AuraCore in Frameworks */,
+				A00000000000000000000035 /* LiteRTLM in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A00000000000000000000014 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A00000000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				A00000000000000000000004 /* Aura */,
+				A00000000000000000000005 /* AuraUITests */,
+				A00000000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A00000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A00000000000000000000006 /* Aura.app */,
+				A00000000000000000000007 /* AuraUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A00000000000000000000008 /* Aura */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A00000000000000000000021 /* Build configuration list for PBXNativeTarget "Aura" */;
+			buildPhases = (
+				A00000000000000000000010 /* Sources */,
+				A00000000000000000000011 /* Frameworks */,
+				A00000000000000000000012 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A00000000000000000000004 /* Aura */,
+			);
+			name = Aura;
+			packageProductDependencies = (
+				A00000000000000000000032 /* AuraCore */,
+				A00000000000000000000033 /* LiteRTLM */,
+			);
+			productName = Aura;
+			productReference = A00000000000000000000006 /* Aura.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A00000000000000000000009 /* AuraUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A00000000000000000000022 /* Build configuration list for PBXNativeTarget "AuraUITests" */;
+			buildPhases = (
+				A00000000000000000000013 /* Sources */,
+				A00000000000000000000014 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A00000000000000000000036 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A00000000000000000000005 /* AuraUITests */,
+			);
+			name = AuraUITests;
+			productName = AuraUITests;
+			productReference = A00000000000000000000007 /* AuraUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A00000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastUpgradeCheck = 2630;
+				TargetAttributes = {
+					A00000000000000000000009 = {
+						TestTargetID = A00000000000000000000008;
+					};
+				};
+			};
+			buildConfigurationList = A00000000000000000000020 /* Build configuration list for PBXProject "Aura" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A00000000000000000000002;
+			packageReferences = (
+				A00000000000000000000030 /* XCLocalSwiftPackageReference "AuraCore" */,
+				A00000000000000000000031 /* XCRemoteSwiftPackageReference "LiteRT-LM" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = A00000000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A00000000000000000000008 /* Aura */,
+				A00000000000000000000009 /* AuraUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A00000000000000000000012 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A00000000000000000000010 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A00000000000000000000013 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A00000000000000000000036 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A00000000000000000000008 /* Aura */;
+			targetProxy = A00000000000000000000037 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
 		A00000000000000000000023 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				CLANG_ENABLE_MODULES = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				SDKROOT = iphoneos;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				CODE_SIGN_STYLE = Automatic;
 				ARCHS = arm64;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_TESTABILITY = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
@@ -49,66 +219,72 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				CODE_SIGN_STYLE = Automatic;
-				ARCHS = arm64;
-				SWIFT_COMPILATION_MODE = wholemodule;
-				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 			};
 			name = Release;
 		};
 		A00000000000000000000025 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				PRODUCT_BUNDLE_IDENTIFIER = com.aura.app;
-				MARKETING_VERSION = 1.0.0;
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon02 AppIcon03 AppIcon04 AppIcon05 AppIcon06 AppIcon07 AppIcon08 AppIcon09 AppIcon10 AppIcon11 AppIcon12 AppIcon13 AppIcon14 AppIcon15";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Aura/Aura.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon02 AppIcon03 AppIcon04 AppIcon05 AppIcon06 AppIcon07 AppIcon08 AppIcon09 AppIcon10 AppIcon11 AppIcon12 AppIcon13 AppIcon14 AppIcon15";
-				CODE_SIGN_ENTITLEMENTS = Aura/Aura.entitlements;
 				INFOPLIST_KEY_CFBundleDisplayName = AURA;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				"INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad" = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "AURA listens only while you dictate. Audio stays on this phone.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "AURA turns your speech into text on this phone.";
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aura.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Debug;
 		};
 		A00000000000000000000026 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				PRODUCT_BUNDLE_IDENTIFIER = com.aura.app;
-				MARKETING_VERSION = 1.0.0;
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon02 AppIcon03 AppIcon04 AppIcon05 AppIcon06 AppIcon07 AppIcon08 AppIcon09 AppIcon10 AppIcon11 AppIcon12 AppIcon13 AppIcon14 AppIcon15";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Aura/Aura.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon02 AppIcon03 AppIcon04 AppIcon05 AppIcon06 AppIcon07 AppIcon08 AppIcon09 AppIcon10 AppIcon11 AppIcon12 AppIcon13 AppIcon14 AppIcon15";
-				CODE_SIGN_ENTITLEMENTS = Aura/Aura.entitlements;
 				INFOPLIST_KEY_CFBundleDisplayName = AURA;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				"INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad" = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "AURA listens only while you dictate. Audio stays on this phone.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "AURA turns your speech into text on this phone.";
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aura.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Release;
 		};
 		A00000000000000000000027 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				PRODUCT_BUNDLE_IDENTIFIER = com.aura.app.uitests;
 				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aura.app.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
 				TEST_TARGET_NAME = Aura;
 			};
 			name = Debug;
@@ -116,16 +292,74 @@
 		A00000000000000000000028 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				PRODUCT_BUNDLE_IDENTIFIER = com.aura.app.uitests;
 				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aura.app.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
 				TEST_TARGET_NAME = Aura;
 			};
 			name = Release;
 		};
-		A00000000000000000000020 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000000023, A00000000000000000000024, ); defaultConfigurationName = Release; };
-		A00000000000000000000021 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000000025, A00000000000000000000026, ); defaultConfigurationName = Release; };
-		A00000000000000000000022 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000000027, A00000000000000000000028, ); defaultConfigurationName = Release; };
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A00000000000000000000020 /* Build configuration list for PBXProject "Aura" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A00000000000000000000023 /* Debug */,
+				A00000000000000000000024 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A00000000000000000000021 /* Build configuration list for PBXNativeTarget "Aura" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A00000000000000000000025 /* Debug */,
+				A00000000000000000000026 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A00000000000000000000022 /* Build configuration list for PBXNativeTarget "AuraUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A00000000000000000000027 /* Debug */,
+				A00000000000000000000028 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		A00000000000000000000030 /* XCLocalSwiftPackageReference "AuraCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = AuraCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		A00000000000000000000031 /* XCRemoteSwiftPackageReference "LiteRT-LM" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/google-ai-edge/LiteRT-LM";
+			requirement = {
+				kind = exactVersion;
+				version = 0.21.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A00000000000000000000032 /* AuraCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = AuraCore;
+		};
+		A00000000000000000000033 /* LiteRTLM */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A00000000000000000000031 /* XCRemoteSwiftPackageReference "LiteRT-LM" */;
+			productName = LiteRTLM;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
-	rootObject = A00000000000000000000001;
+	rootObject = A00000000000000000000001 /* Project object */;
 }

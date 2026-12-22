@@ -234,6 +234,22 @@ final class AppModel {
         }
     }
 
+    /// Has the chosen model draw an icon from the user's words. Nothing leaves the device.
+    func designIcon(_ description: String) async -> IconDesign {
+        if scripted {
+            return description.trimmingCharacters(in: .whitespaces).isEmpty ? .failed("Describe the icon first.")
+                : .ready(CustomIcon.parse("ring 54 54 24 5\ncircle 54 54 8\narc 54 54 34 200 120 4 faint")!)
+        }
+        return await IconDesigner.design(description) { openIconChat() }
+    }
+
+    /// A chat with only the drawing prompt: it can answer with text and do nothing else.
+    private func openIconChat() -> (any ModelChat)? {
+        guard ready, let entry = find(activeID),
+              let chat = try? LiteRTChat(model: engine, systemPrompt: IconDesigner.prompt, history: [], temperature: 0.6) else { return nil }
+        return entry.thinks ? HiddenThinking(chat) : chat
+    }
+
     private func openChat(_ history: [AuraCore.Message]) -> (any ModelChat)? {
         if scripted { return ScriptedChat() }
         guard ready, let entry = find(activeID) else { return nil }

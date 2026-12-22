@@ -34,6 +34,7 @@ import com.aura.app.ui.screens.ChatScreen
 import com.aura.app.ui.screens.ChatsScreen
 import com.aura.app.ui.screens.ModelsScreen
 import com.aura.app.ui.screens.NotesScreen
+import com.aura.app.ui.screens.CustomIconScreen
 import com.aura.app.ui.screens.IconScreen
 import com.aura.app.ui.screens.SettingsScreen
 
@@ -77,7 +78,8 @@ fun AppNav(repository: ChatRepository, store: AppStore) {
                 }
                 composable("models") { ModelsScreen(store, onBack = back) }
                 composable("notes") { NotesScreen(store, onBack = back) }
-                composable("icon") { IconScreen(onBack = back) }
+                composable("icon") { IconScreen(onBack = back, onCustom = { nav.navigate("customicon") }) }
+                composable("customicon") { CustomIconScreen(store, onBack = back) }
                 composable("settings") { SettingsScreen(repository, store, onBack = back, onIcon = { nav.navigate("icon") }) }
             }
             }
