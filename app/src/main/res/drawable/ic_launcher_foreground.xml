@@ -1,5 +1,9 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="6" android:pathData="M54,32a22,22 0,1 1,0 44a22,22 0,1 1,0 -44z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M54,46a8,8 0,1 1,0 16a8,8 0,1 1,0 -16z" />
+    <!-- An A with a dot where the crossbar would be. Sized to stay inside the circular mask some launchers apply. -->
+    <path
+        android:strokeColor="#FFFFFF" android:strokeWidth="7.2"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M35.6,74.8 L54,32.4 L72.4,74.8" />
+    <path android:fillColor="#FFFFFF" android:pathData="M54,56a5.2,5.2 0,1 1,0 10.4a5.2,5.2 0,1 1,0 -10.4z" />
 </vector>

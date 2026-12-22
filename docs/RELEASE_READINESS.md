@@ -70,5 +70,8 @@ Fixed: user-facing "phone" now "device" (tablets, iPad); models the device canno
 Found fine: contrast (muted text about 5:1 or better in both themes), touch targets (no tappable element under 48 dp on the five screens scanned), large text on iOS (wraps, nothing cut off).
 Not reviewed: TalkBack and VoiceOver by ear (labels exist on icon buttons, but no screen reader was run), a user test with a real first-time user, landscape on phones, long download interruption states on a real network.
 
+## App icon (2026-12-22)
+A white "A" with a dot for its crossbar on near-black (#0E0E0E), replacing the ring-and-dot target. Android: adaptive icon (vector foreground, same artwork as the themed monochrome icon), sized to stay inside a circular launcher mask. iOS: 1024 px square, no transparency. Checked in the Android emulator app drawer and the iOS simulator home screen; not yet on the POCO or the iPad home screens.
+
 ## Reply styling (2026-12-22)
 Model replies follow the look of common chat apps: 16 sp text with 1.6 line height, 18 dp between paragraphs, 8 dp inside lists, 28 dp above headings, three heading sizes, muted list markers, quotes with a side bar, dividers, tables (fill the width, or scroll sideways inside their border when wider), code blocks with a language label and Copy code. Same rules on Android and iOS; one parser per platform with matching tests (core 70, AuraCore 16). Checked on the emulator (light and dark) and iOS simulator with a long reply and with tables. Android tables squeeze their columns to fit, never splitting a word, and scroll sideways only if they cannot. Not yet checked on the iPad, or on the POCO phone with the new blocks (input injection is blocked there).
