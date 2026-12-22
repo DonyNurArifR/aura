@@ -18,6 +18,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aura.app.data.AppStore
 import com.aura.app.data.ChatRepository
 import com.aura.app.ui.components.ConfirmSheet
+import com.aura.app.ui.components.ListRow
+import com.aura.app.ui.currentAppIcon
 import com.aura.app.ui.components.LocalPlatform
 import com.aura.app.ui.components.Margin
 import com.aura.app.ui.components.Page
@@ -25,7 +27,7 @@ import com.aura.app.ui.components.QuietButton
 import com.aura.app.ui.components.SwitchRow
 
 @Composable
-fun SettingsScreen(repository: ChatRepository, store: AppStore, onBack: () -> Unit) {
+fun SettingsScreen(repository: ChatRepository, store: AppStore, onBack: () -> Unit, onIcon: () -> Unit = {}) {
     val s by store.state.collectAsStateWithLifecycle()
     val chats by repository.chats.collectAsStateWithLifecycle()
     var confirming by remember { mutableStateOf(false) }
@@ -48,6 +50,7 @@ fun SettingsScreen(repository: ChatRepository, store: AppStore, onBack: () -> Un
             SwitchRow("Use GPU", s.settings.useGpu, "Faster where this device supports it") { v ->
                 store.updateSettings { it.copy(useGpu = v) }
             }
+            ListRow("App icon", currentAppIcon(context).name, onClick = onIcon)
             if (chats.isNotEmpty()) {
                 QuietButton("Delete all chats", Modifier.padding(horizontal = Margin / 2, vertical = Margin), danger = true) {
                     confirming = true

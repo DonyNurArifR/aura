@@ -4,16 +4,134 @@
         android:extractNativeLibs="false"
         android:allowBackup="false"
         android:label="@string/app_name"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@mipmap/ic_launcher_01"
         android:supportsRtl="true"
         android:theme="@style/Theme.Aura">
-        <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize"
+        <!-- Not exported: the launcher starts it through one of the icon aliases below. -->
+        <activity android:name=".MainActivity" android:exported="false" android:windowSoftInputMode="adjustResize"
             android:resizeableActivity="true"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode">
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode" />
+
+        <!-- One launcher entry per app icon. Settings > App icon turns exactly one of them on. -->
+        <activity-alias android:name=".Icon01" android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher_01" android:label="@string/app_name"
+            android:enabled="true" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias android:name=".Icon02" android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher_02" android:label="@string/app_name"
+            android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon03" android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher_03" android:label="@string/app_name"
+            android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon04" android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher_04" android:label="@string/app_name"
+            android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon05" android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher_05" android:label="@string/app_name"
+            android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon06" android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher_06" android:label="@string/app_name"
+            android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon07" android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher_07" android:label="@string/app_name"
+            android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon08" android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher_08" android:label="@string/app_name"
+            android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon09" android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher_09" android:label="@string/app_name"
+            android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon10" android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher_10" android:label="@string/app_name"
+            android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon11" android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher_11" android:label="@string/app_name"
+            android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon12" android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher_12" android:label="@string/app_name"
+            android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon13" android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher_13" android:label="@string/app_name"
+            android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon14" android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher_14" android:label="@string/app_name"
+            android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon15" android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher_15" android:label="@string/app_name"
+            android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
     </application>
 </manifest>

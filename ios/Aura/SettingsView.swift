@@ -10,6 +10,7 @@ struct SettingsView: View {
         List {
             Toggle(isOn: $model.speakReplies) { label("Speak replies", "Uses a voice on this device") }
             Toggle(isOn: $model.useGPU) { label("Use GPU", "Faster where this device supports it") }
+            NavigationLink(value: Screen.icon) { label("App icon", currentIconName()) }
             if !model.repository.chats.isEmpty {
                 Button("Delete all chats", role: .destructive) { confirming = true }.foregroundStyle(Theme.danger)
             }
