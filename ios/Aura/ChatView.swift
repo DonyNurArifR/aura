@@ -5,29 +5,42 @@ import UIKit
 private let starters = ["Explain something to me", "Help me write a short message", "Give me ideas for dinner tonight"]
 
 struct ChatView: View {
-    let onMenu: () -> Void
+    let onMenu: (() -> Void)?
     let onModels: () -> Void
 
     @Environment(AppModel.self) private var model
     @Environment(Voice.self) private var voice
     @State private var input = ""
+    /// The user message being rewritten; the next send replaces it and what followed.
+    @State private var editing: AuraCore.Message?
+    @State private var atBottom = true
 
     private var session: ChatSession { model.repository.session }
 
+    private var title: String {
+        let repository = model.repository
+        guard let id = repository.currentID, let chat = repository.chats.first(where: { $0.id == id }), !chat.title.isEmpty else { return "AURA" }
+        return chat.title
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Text("AURA").font(.headline)
-                Spacer()
+            HStack(spacing: 0) {
+                if let onMenu {
+                    Button(action: onMenu) { Image(systemName: "line.3.horizontal").frame(width: 44, height: 44) }
+                        .accessibilityLabel("Menu")
+                }
+                Text(title).font(.headline).lineLimit(1)
+                    .padding(.horizontal, onMenu == nil ? 0 : 4)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 8)
                 // A shortcut for the most common action; hidden while there is nothing to leave.
                 if !session.messages.isEmpty && !session.working {
                     Button { model.repository.newChat() } label: { Image(systemName: "square.and.pencil").frame(width: 44, height: 44) }
                         .accessibilityLabel("New chat")
                 }
-                Button(action: onMenu) { Image(systemName: "line.3.horizontal").frame(width: 44, height: 44) }
-                    .accessibilityLabel("Menu")
             }
-            .padding(.leading, Theme.margin).padding(.trailing, 8)
+            .padding(.leading, onMenu == nil ? Theme.margin : 8).padding(.trailing, 8)
 
             if let status = model.status ?? (model.scripted ? "Demo: replies are scripted." : nil) {
                 Text(status).font(.footnote).foregroundStyle(Theme.muted)
@@ -35,9 +48,21 @@ struct ChatView: View {
             }
 
             if session.messages.isEmpty { welcome } else { conversation }
+            if editing != nil {
+                HStack {
+                    Text("Editing your message. Sending replaces it and the replies after it.")
+                        .font(.footnote).foregroundStyle(Theme.muted)
+                    Spacer(minLength: 0)
+                    Button { editing = nil; input = "" } label: { Image(systemName: "xmark").frame(width: 44, height: 44) }
+                        .accessibilityLabel("Cancel editing")
+                }
+                .padding(.leading, Theme.margin).padding(.trailing, 8)
+            }
             composer
         }
         .background(Theme.paper)
+        // Leaving a chat drops a half-made edit; it belonged to the other conversation.
+        .onChange(of: model.repository.currentID) { _, _ in editing = nil }
         .onChange(of: session.working) { was, now in
             // Only a reply that finished while this screen was watching is read aloud.
             if was, !now, model.speakReplies, let last = session.messages.last, last.role == .assistant, !last.notice {
@@ -71,30 +96,56 @@ struct ChatView: View {
     }
 
     private var conversation: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                ForEach(session.messages) { message in
-                    row(message)
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 16) {
+                    ForEach(session.messages) { message in
+                        row(message)
+                    }
+                    // Nothing written yet, or the model is still reasoning.
+                    if session.working && session.messages.last?.streaming != true {
+                        Text("Thinking\u{2026}").foregroundStyle(Theme.muted)
+                    }
+                    // Whether this is on screen tells if the newest message is in view.
+                    Color.clear.frame(height: 1).id("bottom")
+                        .onAppear { atBottom = true }
+                        .onDisappear { atBottom = false }
                 }
-                // Nothing written yet, or the model is still reasoning.
-                if session.working && session.messages.last?.streaming != true {
-                    Text("Thinking\u{2026}").foregroundStyle(Theme.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Theme.margin).padding(.vertical, 12)
+            }
+            // Keeps a growing reply in view.
+            .defaultScrollAnchor(.bottom)
+            .scrollDismissesKeyboard(.interactively)
+            .overlay(alignment: .bottom) {
+                if !atBottom {
+                    Button { withAnimation { proxy.scrollTo("bottom", anchor: .bottom) } } label: {
+                        Image(systemName: "arrow.down").font(.body.weight(.semibold)).foregroundStyle(Theme.ink)
+                            .frame(width: 44, height: 44).background(Theme.fill, in: Circle())
+                            .overlay(Circle().stroke(Theme.line))
+                    }
+                    .padding(.bottom, 12)
+                    .accessibilityLabel("Scroll to latest")
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Theme.margin).padding(.vertical, 12)
         }
-        // Keeps a growing reply in view.
-        .defaultScrollAnchor(.bottom)
-        .scrollDismissesKeyboard(.interactively)
     }
 
     @ViewBuilder private func row(_ message: AuraCore.Message) -> some View {
         if message.role == .user {
-            Text(message.text).textSelection(.enabled)
-                .padding(.horizontal, 16).padding(.vertical, 10)
-                .background(Theme.fill, in: RoundedRectangle(cornerRadius: 18))
-                .frame(maxWidth: .infinity, alignment: .trailing)
+            VStack(alignment: .trailing, spacing: 4) {
+                Text(message.text).textSelection(.enabled)
+                    .padding(.horizontal, 16).padding(.vertical, 10)
+                    .background(Theme.fill, in: RoundedRectangle(cornerRadius: 18))
+                HStack(spacing: 20) {
+                    Button("Copy") { UIPasteboard.general.string = message.text }
+                    if !session.working && model.ready {
+                        Button("Edit") { editing = message; input = message.text }
+                    }
+                }
+                .font(.subheadline.weight(.medium)).frame(minHeight: 32)
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
         } else {
             VStack(alignment: .leading, spacing: 8) {
                 if message.notice {
@@ -153,7 +204,8 @@ struct ChatView: View {
     private func send(_ text: String) {
         guard model.ready, !session.working else { return }
         voice.stop()
-        session.send(text)
+        if let rewriting = editing { session.edit(rewriting.id, to: text) } else { session.send(text) }
+        editing = nil
         input = ""
         // Put the keyboard away so the whole reply is visible as it arrives.
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)

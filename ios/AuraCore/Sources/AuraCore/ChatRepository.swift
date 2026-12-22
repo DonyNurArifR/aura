@@ -6,6 +6,25 @@ public struct Chat: Identifiable, Equatable, Codable, Sendable {
     public var title: String
     public var updated: Date
     public var messages: [Message]
+    public var pinned: Bool
+    /// True once the user typed the title, so new messages no longer replace it.
+    public var renamed: Bool
+
+    public init(id: UUID = UUID(), title: String, updated: Date, messages: [Message], pinned: Bool = false, renamed: Bool = false) {
+        self.id = id; self.title = title; self.updated = updated; self.messages = messages
+        self.pinned = pinned; self.renamed = renamed
+    }
+
+    /// Files saved before pinning and renaming existed have neither key.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        title = try c.decode(String.self, forKey: .title)
+        updated = try c.decode(Date.self, forKey: .updated)
+        messages = try c.decode([Message].self, forKey: .messages)
+        pinned = try c.decodeIfPresent(Bool.self, forKey: .pinned) ?? false
+        renamed = try c.decodeIfPresent(Bool.self, forKey: .renamed) ?? false
+    }
 }
 
 /// Every saved chat, newest first, and which one the session holds. One JSON file replaced atomically.
@@ -54,6 +73,34 @@ public final class ChatRepository {
         save()
     }
 
+    /// Gives a saved chat the user's own title. A blank title is ignored.
+    public func rename(_ id: UUID, to title: String) {
+        let clean = title.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        guard !clean.isEmpty else { return }
+        change(id) { $0.title = String(clean.prefix(Self.titleLimit * 2)); $0.renamed = true }
+    }
+
+    /// Pinned chats are listed first. Pinning does not change when a chat was last used.
+    public func pin(_ id: UUID, _ pinned: Bool) {
+        change(id) { $0.pinned = pinned }
+    }
+
+    /// The chat as plain text to share or keep, or nil when there is no such chat.
+    public func export(_ id: UUID) -> String? {
+        guard let chat = chats.first(where: { $0.id == id }) else { return nil }
+        var out = chat.title + "\n\n"
+        for message in chat.messages where !message.notice {
+            out += (message.role == .user ? "You:\n" : "AURA:\n") + message.text.trimmingCharacters(in: .whitespacesAndNewlines) + "\n\n"
+        }
+        return out + "Exported from AURA. Written on this device."
+    }
+
+    private func change(_ id: UUID, _ edit: (inout Chat) -> Void) {
+        guard let index = chats.firstIndex(where: { $0.id == id }) else { return }
+        edit(&chats[index])
+        save()
+    }
+
     public func deleteAll() {
         currentID = nil
         session.load([])
@@ -75,7 +122,12 @@ public final class ChatRepository {
         if messages.isEmpty { return }
         let saved = chats.first { $0.id == currentID }
         if saved?.messages == messages { return }
-        let chat = Chat(id: saved?.id ?? UUID(), title: Self.title(messages), updated: Date(), messages: messages)
+        let chat = Chat(
+            id: saved?.id ?? UUID(),
+            title: saved?.renamed == true ? saved!.title : Self.title(messages),
+            updated: Date(), messages: messages,
+            pinned: saved?.pinned ?? false, renamed: saved?.renamed ?? false
+        )
         currentID = chat.id
         chats.removeAll { $0.id == chat.id }
         chats.insert(chat, at: 0)

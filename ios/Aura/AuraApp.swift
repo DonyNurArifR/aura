@@ -15,12 +15,16 @@ struct AuraApp: App {
     }
 }
 
-enum Screen: Hashable { case chats, models, settings, icon, customIcon }
+enum Screen: Hashable { case models, settings, icon, customIcon }
+
+/// From this width the chat list stays open beside the conversation instead of sliding in.
+private let wideWindow: CGFloat = 840
+private let drawerWidth: CGFloat = 320
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @State private var path: [Screen] = RootView.startPath()
-    @State private var menu = RootView.startMenu()
+    @State private var drawerOpen = RootView.startDrawer()
 
     // Debug only: `-screen menu|chats|models|settings` opens that screen at launch for screenshots.
     private static func launchScreen() -> String? {
@@ -30,10 +34,9 @@ struct RootView: View {
         #endif
         return nil
     }
-    private static func startMenu() -> Bool { launchScreen() == "menu" }
+    private static func startDrawer() -> Bool { launchScreen() == "menu" || launchScreen() == "chats" }
     private static func startPath() -> [Screen] {
         switch launchScreen() {
-        case "chats": [.chats]
         case "models": [.models]
         case "settings": [.settings]
         case "icon": [.settings, .icon]
@@ -43,14 +46,49 @@ struct RootView: View {
     }
 
     var body: some View {
-        ZStack {
-        Theme.paper.ignoresSafeArea()
+        GeometryReader { geo in
+            let wide = geo.size.width >= wideWindow
+            ZStack(alignment: .leading) {
+                Theme.paper.ignoresSafeArea()
+                if wide {
+                    HStack(spacing: 0) {
+                        drawer.frame(width: drawerWidth)
+                        Divider()
+                        content(wide: true).frame(maxWidth: .infinity)
+                    }
+                } else {
+                    content(wide: false).frame(maxWidth: .infinity)
+                    if drawerOpen {
+                        Color.black.opacity(0.35).ignoresSafeArea()
+                            .onTapGesture { drawerOpen = false }
+                            .accessibilityElement().accessibilityLabel("Close menu").accessibilityAddTraits(.isButton)
+                            .transition(.opacity)
+                        drawer.frame(width: min(drawerWidth, geo.size.width * 0.86))
+                            .shadow(color: .black.opacity(0.15), radius: 12)
+                            .accessibilityAddTraits(.isModal)
+                            .transition(.move(edge: .leading))
+                    }
+                }
+            }
+            .animation(.easeOut(duration: 0.22), value: drawerOpen)
+            // Swipe in from the left edge to open, or back to close. Other screens keep the back swipe.
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 16).onEnded { drag in
+                    guard !wide, path.isEmpty else { return }
+                    if !drawerOpen, drag.startLocation.x < 28, drag.translation.width > 60 { drawerOpen = true }
+                    if drawerOpen, drag.translation.width < -60, abs(drag.translation.height) < 80 { drawerOpen = false }
+                }
+            )
+            .onChange(of: wide) { _, nowWide in if nowWide { drawerOpen = false } }
+        }
+    }
+
+    private func content(wide: Bool) -> some View {
         NavigationStack(path: $path) {
-            ChatView(onMenu: { menu = true }, onModels: { path = [.models] })
+            ChatView(onMenu: wide ? nil : { drawerOpen = true }, onModels: { path = [.models] })
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: Screen.self) { screen in
                     switch screen {
-                    case .chats: ChatsView { path = [] }
                     case .models: ModelsView()
                     case .settings: SettingsView()
                     case .icon: IconView()
@@ -60,49 +98,14 @@ struct RootView: View {
         }
         // iPad and wide windows: keep a readable centred column.
         .frame(maxWidth: Theme.contentMaxWidth)
-        }
-        .fullScreenCover(isPresented: $menu) {
-            MenuView(
-                onNewChat: { model.repository.newChat(); path = []; menu = false },
-                onOpen: { path = [$0]; menu = false },
-                onClose: { menu = false }
-            )
-        }
-    }
-}
-
-struct MenuView: View {
-    let onNewChat: () -> Void
-    let onOpen: (Screen) -> Void
-    let onClose: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Spacer()
-                Button(action: onClose) { Image(systemName: "xmark").frame(width: 44, height: 44) }
-                    .accessibilityLabel("Close menu")
-            }
-            .padding(.horizontal, 8)
-            item("New chat", onNewChat)
-            item("Chats") { onOpen(.chats) }
-            item("Models") { onOpen(.models) }
-            item("Settings") { onOpen(.settings) }
-            Spacer()
-            Text("Your intelligence. Your device. Your rules.")
-                .font(.footnote).foregroundStyle(Theme.muted).padding(Theme.margin)
-        }
-        .frame(maxWidth: Theme.contentMaxWidth)
         .frame(maxWidth: .infinity)
-        .background(Theme.paper.ignoresSafeArea())
     }
 
-    private func item(_ label: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(label).font(.title2.weight(.medium)).foregroundStyle(Theme.ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, Theme.margin).padding(.vertical, 14)
-                .contentShape(Rectangle())
-        }
+    private var drawer: some View {
+        ChatDrawerView(
+            onNewChat: { model.repository.newChat(); path = []; drawerOpen = false },
+            onOpenChat: { model.repository.open($0); path = []; drawerOpen = false },
+            onGo: { path = [$0]; drawerOpen = false }
+        )
     }
 }

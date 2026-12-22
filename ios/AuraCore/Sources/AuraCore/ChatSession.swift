@@ -60,6 +60,16 @@ public final class ChatSession {
         answer(messages[last].text)
     }
 
+    /// Replaces one of the user's messages and answers it again. Everything after it is dropped, as in
+    /// the other chat apps. Does nothing while a reply is being written, or for a message that is not the user's.
+    public func edit(_ id: UUID, to text: String) {
+        let request = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !working, !request.isEmpty, let at = messages.firstIndex(where: { $0.id == id && $0.role == .user }) else { return }
+        discardChat()
+        messages.removeSubrange(at...)
+        send(request)
+    }
+
     /// Stops the reply. What was written so far stays.
     public func cancel() {
         guard working else { return }

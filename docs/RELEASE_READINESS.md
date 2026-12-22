@@ -81,3 +81,13 @@ Besides the 15 designs there is one slot the user draws with the on-device model
 
 ## Reply styling (2026-12-22)
 Model replies follow the look of common chat apps: 16 sp text with 1.6 line height, 18 dp between paragraphs, 8 dp inside lists, 28 dp above headings, three heading sizes, muted list markers, quotes with a side bar, dividers, tables (fill the width, or scroll sideways inside their border when wider), code blocks with a language label and Copy code. Same rules on Android and iOS; one parser per platform with matching tests (core 70, AuraCore 16). Checked on the emulator (light and dark) and iOS simulator with a long reply and with tables. Android tables squeeze their columns to fit, never splitting a word, and scroll sideways only if they cannot. Not yet checked on the iPad, or on the POCO phone with the new blocks (input injection is blocked there).
+
+## Chat list and chat actions (2026-12-23)
+Follows the layout people know from other chat apps. Same behaviour on Android and iOS.
+- **Chat list** is a left drawer (menu button or swipe from the left edge): New chat, search, chats grouped as Pinned / Today / Yesterday / Previous 7 days / Older, and Models, Notes, Settings at the bottom. From 840 dp / pt wide it stays open beside the conversation. The old full-screen menu and Chats screen are gone.
+- **Per chat:** rename, pin, share (plain text through the system share sheet; AURA sends nothing itself), delete with confirmation. Search matches titles and message text, on the device only.
+- **Header** shows the open chat's title.
+- **Messages:** Copy and Edit under your messages (editing drops the replies after it and answers again), Copy and Regenerate under replies, scroll-to-latest button.
+- Files saved before pinning and renaming existed still load.
+- **Checked:** unit tests on both platforms (grouping, search, rename, pin, export, edit, old-file loading); Android demo UI tests (new chat, rename and search, edit, delete, models, settings) on the emulator; screenshots of the Android phone and a tablet-sized window, including resizing a running app across the wide threshold, and of the iPhone and iPad simulators.
+- **Not checked:** the share sheet on either platform, swipe-from-edge on a real device, TalkBack and VoiceOver, iOS taps (no UI automation here), long chat lists on a real phone.
