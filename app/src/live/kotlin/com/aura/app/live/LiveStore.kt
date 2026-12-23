@@ -261,6 +261,12 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
         if (wasActive) reloadModel()
     }
 
+    override fun unload() {
+        if (_state.value.activeModelId == null) return
+        change { it.copy(activeModelId = null) }
+        reloadModel()
+    }
+
     override fun select(id: String) {
         // An embedding model cannot chat, so it is never the active model.
         val entry = find(id) ?: return

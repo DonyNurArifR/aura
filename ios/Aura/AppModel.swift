@@ -182,6 +182,13 @@ final class AppModel {
         reload()
     }
 
+    /// Frees the loaded model's memory but keeps its file; "Use" loads it again.
+    func unload() {
+        guard activeID != nil, !scripted else { return }
+        setActive(nil)
+        reload()
+    }
+
     func remove(_ entry: ModelEntry) {
         let wasActive = activeID == entry.id
         if wasActive { setActive(nil) }

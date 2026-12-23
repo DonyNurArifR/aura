@@ -19,6 +19,7 @@ Status: **Done** (Android and iOS unless noted), **Next** (fits, not built yet),
 | Per-model context size | Skip | Replay window is a fixed 6,000 characters. The engine's real limit comes from the model file and the catalog's `contextTokens` is not tied to it, so a bigger window would be a guess. Overflow already falls back to notes |
 | Trim very long tool results before replay | Next | |
 | Model name in the header, tap to change | Done | |
+| Load and unload a model | Done | Models: Use loads, Unload frees the memory and keeps the file, Remove deletes it |
 | Reply variants (1/2/3 pager) | Skip | Costs a second full generation on a phone |
 | Branching from an earlier message | Skip | Edit-and-resend covers the common case |
 | Suggested follow-up questions | Skip | Extra generation per reply; drains battery for little value |

@@ -62,6 +62,8 @@ class MockStore(private val scope: CoroutineScope) : AppStore {
         _state.update { if (it.activeModelId == id) it.copy(activeModelId = null) else it }
     }
 
+    override fun unload() = _state.update { it.copy(activeModelId = null) }
+
     override fun select(id: String) {
         _state.update { s ->
             // Same rule as the live store: an embedding model is never the active chat model.
