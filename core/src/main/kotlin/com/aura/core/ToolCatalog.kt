@@ -17,6 +17,10 @@ object ToolCatalog {
         "app" to "whatsapp or sms",
         "text" to "One short sentence",
         "recipient" to "Phone number with country code, from contacts.search",
+        "hour" to "Hour of the day, 0 to 23, digits only",
+        "minute" to "Minute, 0 to 59, digits only",
+        "seconds" to "Length in seconds, digits only",
+        "label" to "A few words naming it",
     )
 
     private fun tool(name: String, description: String, effect: SideEffect, vararg params: String, permission: String? = null) =
@@ -45,6 +49,8 @@ object ToolCatalog {
         tool("notes.update", "Change the title or text of a note", SideEffect.WRITE, "note_id", "title?", "body?"),
         tool("files.search", "Search folders you have shared", SideEffect.READ, "query"),
         tool("files.read_authorized_document", "Read a text document from a shared folder", SideEffect.READ, "path"),
+        tool("alarm.set", "Open the clock app with an alarm", SideEffect.WRITE, "hour", "minute", "label?"),
+        tool("timer.set", "Open the clock app with a timer", SideEffect.WRITE, "seconds", "label?"),
         tool("phone.dial", "Open the dialer with a number", SideEffect.COMMUNICATE, "number"),
         tool("messaging.prepare_message", "Open a messaging app with a draft. You press send", SideEffect.COMMUNICATE, "recipient", "body", "app?"),
     )

@@ -243,7 +243,7 @@ class AgentRuntime(
                 if (calls.isEmpty()) {
                     // Small models sometimes end a turn without a word. Show what was found instead of nothing.
                     val answer = text.toString().ifBlank {
-                        lastResult?.let { "The model gave no answer. The last tool returned:\n$it" } ?: "The model gave no answer."
+                        lastResult?.let { "The model did not write a reply. The tool returned:\n$it" } ?: "The model gave no answer."
                     }
                     finish(taskId, TaskStatus.COMPLETED, answer, notice = text.isBlank())
                     return

@@ -27,6 +27,10 @@ data class Settings(
     val useNotes: Boolean = false,
     /** V2: lets the model read, create, change and delete calendar events. Off until the user turns it on, and needs the Android calendar permission. */
     val useCalendar: Boolean = false,
+    /** V2: lets the model open the clock app with an alarm or timer ready. The user saves it there. Off until the user turns it on. */
+    val useClock: Boolean = false,
+    /** V2: lets the model look up contacts and open the dialer or a message draft. The user presses call or send. Needs the Android contacts permission. */
+    val useContacts: Boolean = false,
     /** What AURA calls the user, and how they want replies written. Both written by the user, on this device. */
     val callMe: String = "",
     val replyStyle: String = "",

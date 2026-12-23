@@ -65,28 +65,18 @@ fun SettingsScreen(repository: ChatRepository, store: AppStore, onBack: () -> Un
                 }
             }
             if (!platform.simulated && platform.requestPermissions != null) {
-                val calendarPermissions = listOf(android.Manifest.permission.READ_CALENDAR, android.Manifest.permission.WRITE_CALENDAR)
-                var refused by remember { mutableStateOf(false) }
-                var granted by remember { mutableStateOf(calendarPermissions.all { context.checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED }) }
-                val note = when {
-                    refused -> "Android did not give AURA calendar access. Allow it in Android Settings, Apps, AURA, Permissions."
-                    s.settings.useCalendar && !granted -> "Calendar access is off in Android Settings, so AURA cannot use it."
-                    else -> "Read events and find free time. It asks before creating, changing or deleting."
-                }
-                SwitchRow("Let AURA use your calendar", s.settings.useCalendar && granted, note) { v ->
-                    refused = false
-                    if (!v) {
-                        store.updateSettings { it.copy(useCalendar = false) }
-                    } else if (granted) {
-                        store.updateSettings { it.copy(useCalendar = true) }
-                    } else {
-                        platform.requestPermissions(calendarPermissions) { ok ->
-                            granted = ok
-                            refused = !ok
-                            if (ok) store.updateSettings { it.copy(useCalendar = true) }
-                        }
-                    }
-                }
+                AppAccessRow(
+                    "Let AURA use your calendar", "Read events and find free time. It asks before creating, changing or deleting.",
+                    "calendar", listOf(android.Manifest.permission.READ_CALENDAR, android.Manifest.permission.WRITE_CALENDAR), s.settings.useCalendar,
+                ) { v -> store.updateSettings { it.copy(useCalendar = v) } }
+                AppAccessRow(
+                    "Let AURA set alarms and timers", "Opens your clock app with the alarm or timer filled in. It asks first.",
+                    "", emptyList(), s.settings.useClock,
+                ) { v -> store.updateSettings { it.copy(useClock = v) } }
+                AppAccessRow(
+                    "Let AURA use your contacts", "Find a contact, then open the dialer or a message draft. You press call or send. It asks first.",
+                    "contacts", listOf(android.Manifest.permission.READ_CONTACTS), s.settings.useContacts,
+                ) { v -> store.updateSettings { it.copy(useContacts = v) } }
             }
             SwitchRow("Use GPU", s.settings.useGpu, "Faster where this device supports it") { v ->
                 store.updateSettings { it.copy(useGpu = v) }
@@ -119,5 +109,31 @@ fun SettingsScreen(repository: ChatRepository, store: AppStore, onBack: () -> Un
             onConfirm = repository::deleteAll,
             onDismiss = { confirming = false },
         )
+    }
+}
+
+/** A switch that lets AURA use one app. Turning it on first asks Android for [permissions], if any; a refusal leaves it off and says why. */
+@Composable
+private fun AppAccessRow(title: String, idleNote: String, what: String, permissions: List<String>, on: Boolean, set: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    val platform = com.aura.app.ui.components.LocalPlatform.current
+    var refused by remember { mutableStateOf(false) }
+    var granted by remember { mutableStateOf(permissions.all { context.checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED }) }
+    val note = when {
+        refused -> "Android did not give AURA $what access. Allow it in Android Settings, Apps, AURA, Permissions."
+        on && !granted -> "$what access is off in Android Settings, so AURA cannot use it.".replaceFirstChar { it.uppercase() }
+        else -> idleNote
+    }
+    SwitchRow(title, on && granted, note) { v ->
+        refused = false
+        when {
+            !v -> set(false)
+            granted -> set(true)
+            else -> platform.requestPermissions?.invoke(permissions) { ok ->
+                granted = ok
+                refused = !ok
+                if (ok) set(true)
+            }
+        }
     }
 }

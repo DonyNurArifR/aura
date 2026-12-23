@@ -109,3 +109,13 @@ Checked on the emulator with the real Gemma 4 E2B (live debug build): denied per
 Also found and fixed while testing: opening the chat drawer raised the keyboard on a fresh start and hid Models and Settings. The search box now takes focus only after it is touched.
 
 Not verified: other models' tool calling, recurring and all-day events beyond the device tests, a revoked permission while a task is running, a real phone, iOS (no calendar on iOS yet; it needs EventKit and its own permission text).
+
+## Alarms, timers, contacts, calls and messages (2026-12-23, Android only)
+
+Three more switches in Settings, each off by default: "Let AURA set alarms and timers", "Let AURA use your contacts" (asks Android for contacts access; a refusal leaves it off with an explanation) and the calendar one above. Nothing is sent or placed by AURA. `alarm.set` and `timer.set` open the clock app with the values filled in; `phone.dial` opens the dialer; `messaging.prepare_message` opens a draft in SMS or WhatsApp. All of them ask first, only run while AURA is on screen, and report "handed off", never "done", because AURA cannot see what the other app does next. The message approval card shows the contact name, the number and the exact text, or says the number is not in the contacts.
+
+Checked on the emulator with the real Gemma 4 E2B: contacts permission prompt appeared and allow worked; "Set an alarm for 6:30 in the morning called Gym" showed a card with hour 6, minute 30, label Gym, and after Allow Google Clock opened with the alarm (Google Clock saves it at once, other clock apps may wait for the user, so the text says to check it there); the test alarm was deleted afterwards. "Text Steven that I will be 10 minutes late" ran `contacts.search`, showed a card with "To: Steven, +6281234567890 / Message: I will be 10 minutes late.", and after Allow Google Messages opened with the draft in the box and nothing sent. New device tests (bad hours, minutes and seconds are refused, nothing opens from the background, the card shows number and words) pass, and the existing 27 tool device tests still pass.
+
+Fixed on the way: the old message card showed only the contact name and not the text; the "model gave no answer" fallback now reads "did not write a reply. The tool returned: ...".
+
+Not verified: `phone.dial` and WhatsApp on a device in this session (they have device tests from before), the timer in a real clock app, other models' tool calling, a real phone, iOS (none of these exist on iOS yet), messages to a number the model made up (the number must come from a contacts search, which the runtime checks).

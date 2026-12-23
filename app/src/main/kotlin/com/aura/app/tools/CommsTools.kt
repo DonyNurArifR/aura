@@ -31,16 +31,18 @@ private class CommsLambdaTool(
     private val context: Context,
     private val run: suspend (Map<String, String>) -> ToolResult,
 ) : Tool {
-    /** Names the contact behind the number, so a real but wrong number is visible before approval. */
+    /** Shows who, which number and the exact words before approval, so a real but wrong number or text is visible. */
     override suspend fun describe(args: Map<String, String>): String? = withContext(Dispatchers.IO) {
-        val number = args["number"] ?: args["recipient"] ?: return@withContext null
-        if (context.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
-            return@withContext null
+        val number = (args["number"] ?: args["recipient"])?.trim() ?: return@withContext null
+        val name = if (context.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) null else {
+            val uri = Uri.withAppendedPath(PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
+            context.contentResolver.query(uri, arrayOf(PhoneLookup.DISPLAY_NAME), null, null, null)
+                ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
         }
-        val uri = Uri.withAppendedPath(PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
-        val name = context.contentResolver.query(uri, arrayOf(PhoneLookup.DISPLAY_NAME), null, null, null)
-            ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
-        if (name == null) "This number is not in your contacts." else "Contact: ${oneLine(name)}"
+        val who = if (name == null) "$number (not in your contacts)" else "${oneLine(name)}, $number"
+        val body = args["body"]?.let { "\nMessage: " + oneLine(it).take(300) }.orEmpty()
+        val via = args["app"]?.trim()?.lowercase()?.takeIf { it == "whatsapp" }?.let { "\nApp: WhatsApp" }.orEmpty()
+        "To: $who$via$body"
     }
 
     override suspend fun execute(args: Map<String, String>): ToolResult = run(args)

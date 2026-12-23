@@ -23,6 +23,9 @@ import com.aura.app.data.ChatRepository
 import com.aura.app.data.NotesDb
 import com.aura.app.live.LiveStore
 import com.aura.app.tools.calendarTools
+import com.aura.app.tools.clockTools
+import com.aura.app.tools.commsTools
+import com.aura.app.tools.contactsTools
 import com.aura.app.tools.noteTools
 import com.aura.app.ui.AppNav
 import com.aura.app.ui.components.LocalPlatform
@@ -35,6 +38,24 @@ import java.io.File
 class AuraApp : Application() {
     private val scope = MainScope()
 
+    private var started = 0
+
+    /** True while one of AURA's screens is visible; opening another app from the background is not allowed. */
+    fun isForeground() = started > 0
+
+    override fun onCreate() {
+        super.onCreate()
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityStarted(activity: android.app.Activity) { started++ }
+            override fun onActivityStopped(activity: android.app.Activity) { started-- }
+            override fun onActivityCreated(activity: android.app.Activity, savedInstanceState: Bundle?) = Unit
+            override fun onActivityResumed(activity: android.app.Activity) = Unit
+            override fun onActivityPaused(activity: android.app.Activity) = Unit
+            override fun onActivitySaveInstanceState(activity: android.app.Activity, outState: Bundle) = Unit
+            override fun onActivityDestroyed(activity: android.app.Activity) = Unit
+        })
+    }
+
     val store by lazy { LiveStore(this, scope, NotesDb(this)) }
 
     /** The chat runtime. Only the notes and calendar tools exist, and only while the user has turned them on. */
@@ -43,7 +64,8 @@ class AuraApp : Application() {
         runtime = AgentRuntime(
             scope = scope,
             openChat = { store.openChat(it, runtime.history()) },
-            tools = noteTools(store.notes) + calendarTools(this@AuraApp),
+            tools = noteTools(store.notes) + calendarTools(this@AuraApp) + clockTools(this@AuraApp, ::isForeground) +
+                contactsTools(this@AuraApp) + commsTools(this@AuraApp, ::isForeground),
             policy = store::runtimePolicy,
         )
         store.beforeModelChange = runtime::reset
