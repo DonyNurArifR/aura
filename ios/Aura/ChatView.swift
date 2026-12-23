@@ -80,7 +80,7 @@ struct ChatView: View {
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 8) {
             Spacer()
-            Text(model.activeID == nil ? "Pick a model first" : model.repository.temporary ? "Temporary chat" : "What do you need?")
+            Text(model.activeID == nil ? "Pick a model first" : model.repository.temporary ? "Temporary chat" : model.callMe.isEmpty ? "What do you need?" : "Hello, \(model.callMe)")
                 .font(.title.weight(.semibold))
             Text(model.activeID == nil
                 ? "AURA runs on this device. Download a model once, then chat without a connection."
@@ -138,19 +138,27 @@ struct ChatView: View {
         }
     }
 
+    /// A quiet icon under a message, like the other chat apps. The label is for VoiceOver.
+    private func actionIcon(_ symbol: String, _ label: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 16)).foregroundStyle(Theme.muted)
+                .frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .accessibilityLabel(label)
+    }
+
     @ViewBuilder private func row(_ message: AuraCore.Message) -> some View {
         if message.role == .user {
             VStack(alignment: .trailing, spacing: 4) {
                 Text(message.text).textSelection(.enabled)
                     .padding(.horizontal, 16).padding(.vertical, 10)
                     .background(Theme.fill, in: RoundedRectangle(cornerRadius: 18))
-                HStack(spacing: 20) {
-                    Button("Copy") { UIPasteboard.general.string = message.text }
+                HStack(spacing: 0) {
+                    actionIcon("doc.on.doc", "Copy") { UIPasteboard.general.string = message.text }
                     if !session.working && model.ready {
-                        Button("Edit") { editing = message; input = message.text }
+                        actionIcon("pencil", "Edit") { editing = message; input = message.text }
                     }
                 }
-                .font(.subheadline.weight(.medium)).frame(minHeight: 32)
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
         } else {
@@ -161,14 +169,15 @@ struct ChatView: View {
                     MarkdownView(text: message.text)
                 }
                 if !message.streaming {
-                    HStack(spacing: 20) {
-                        if !message.notice { Button("Copy") { UIPasteboard.general.string = message.text } }
-                        if !message.notice { Button("Read aloud") { voice.speak(message.text) } }
+                    HStack(spacing: 0) {
+                        if !message.notice { actionIcon("doc.on.doc", "Copy") { UIPasteboard.general.string = message.text } }
+                        if !message.notice { actionIcon("speaker.wave.2", "Read aloud") { voice.speak(message.text) } }
                         if message.id == session.messages.last?.id && !session.working && model.ready {
-                            Button("Regenerate") { session.regenerate() }
+                            actionIcon("arrow.clockwise", "Regenerate") { session.regenerate() }
                         }
                     }
-                    .font(.subheadline.weight(.medium)).padding(.top, 2)
+                    // The icon is 44 pt wide; pull it back so it lines up with the reply text.
+                    .padding(.leading, -12)
                 }
             }
         }

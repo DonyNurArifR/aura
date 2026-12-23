@@ -38,7 +38,7 @@ import com.aura.core.Block
 import com.aura.core.Span
 import com.aura.core.parseMarkdown
 
-private val Body = TextStyle(fontSize = 16.sp, lineHeight = 26.sp)
+private val Body = TextStyle(fontSize = 16.sp, lineHeight = 24.sp)
 
 /** Space above a block: tight inside a list, roomy between paragraphs, extra before a heading. */
 private fun gapAbove(previous: Block?, block: Block): Int = when {

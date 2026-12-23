@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -22,7 +23,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.ArrowDownward
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Edit
@@ -158,6 +162,7 @@ fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: (() -> Unit)
                 Welcome(
                     needsModel = st.activeModelId == null,
                     temporary = temporary,
+                    name = st.settings.callMe,
                     onModels = onModels,
                     onPick = { send(it) },
                     modifier = Modifier.align(Alignment.BottomStart),
@@ -223,10 +228,10 @@ fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: (() -> Unit)
 }
 
 @Composable
-private fun Welcome(needsModel: Boolean, temporary: Boolean, onModels: () -> Unit, onPick: (String) -> Unit, modifier: Modifier) {
+private fun Welcome(needsModel: Boolean, temporary: Boolean, name: String, onModels: () -> Unit, onPick: (String) -> Unit, modifier: Modifier) {
     Column(modifier.fillMaxWidth().padding(horizontal = Margin, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            if (needsModel) "Pick a model first" else if (temporary) "Temporary chat" else "What do you need?",
+            if (needsModel) "Pick a model first" else if (temporary) "Temporary chat" else if (name.isNotBlank()) "Hello, $name" else "What do you need?",
             style = MaterialTheme.typography.headlineMedium,
         )
         Text(
@@ -257,6 +262,14 @@ private fun Welcome(needsModel: Boolean, temporary: Boolean, onModels: () -> Uni
 
 
 
+/** A quiet icon under a message, like the other chat apps. The label is for screen readers and tests. */
+@Composable
+private fun ActionIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(icon, contentDescription = label, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
 @Composable
 private fun MessageItem(message: Message, task: AgentTask?, onCopy: (String) -> Unit, onRegenerate: (() -> Unit)?, onEdit: (() -> Unit)?) {
     if (message.role == Role.USER) {
@@ -267,8 +280,8 @@ private fun MessageItem(message: Message, task: AgentTask?, onCopy: (String) -> 
                     .padding(horizontal = 16.dp, vertical = 10.dp),
             ) { Text(message.text) }
             Row(Modifier.offset(x = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                QuietButton("Copy") { onCopy(message.text) }
-                if (onEdit != null) QuietButton("Edit", onClick = onEdit)
+                ActionIcon(Icons.Outlined.ContentCopy, "Copy") { onCopy(message.text) }
+                if (onEdit != null) ActionIcon(Icons.Outlined.Edit, "Edit", onEdit)
             }
         }
         return
@@ -285,12 +298,12 @@ private fun MessageItem(message: Message, task: AgentTask?, onCopy: (String) -> 
             MarkdownText(message.text, onCopyCode = onCopy)
         }
         if (!message.streaming) {
-            // Text buttons carry 12 dp of inner padding; pull them back so their labels line up with the reply.
-            Row(Modifier.offset(x = (-12).dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!message.notice) QuietButton("Copy") { onCopy(message.text) }
+            // Icon buttons carry 12 dp of inner padding; pull them back so the first icon lines up with the reply.
+            Row(Modifier.offset(x = (-12).dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (!message.notice) ActionIcon(Icons.Outlined.ContentCopy, "Copy") { onCopy(message.text) }
                 val speak = LocalPlatform.current.speak
-                if (!message.notice && speak != null) QuietButton("Read aloud") { speak(message.text) }
-                if (onRegenerate != null) QuietButton("Regenerate", onClick = onRegenerate)
+                if (!message.notice && speak != null) ActionIcon(Icons.AutoMirrored.Outlined.VolumeUp, "Read aloud") { speak(message.text) }
+                if (onRegenerate != null) ActionIcon(Icons.Outlined.Refresh, "Regenerate", onRegenerate)
             }
         }
     }

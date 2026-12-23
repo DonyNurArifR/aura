@@ -84,7 +84,7 @@ struct ChatDrawerView: View {
                 Image(systemName: "pin.fill").font(.caption).foregroundStyle(Theme.muted).accessibilityLabel("Pinned")
             }
             Button { onOpenChat(chat.id) } label: {
-                Text(chat.title.isEmpty ? "Untitled" : chat.title).foregroundStyle(Theme.ink).lineLimit(2).multilineTextAlignment(.leading)
+                Text(chat.title.isEmpty ? "Untitled" : chat.title).foregroundStyle(Theme.ink).lineLimit(1).multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
             }
             Menu { actions(chat) } label: {

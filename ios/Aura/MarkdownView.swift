@@ -29,7 +29,7 @@ struct MarkdownView: View {
     @ViewBuilder private func view(_ block: Block) -> some View {
         switch block {
         case .paragraph(let text):
-            inline(text).lineSpacing(6)
+            inline(text).lineSpacing(4)
         case .heading(let level, let text):
             inline(text)
                 .font(level == 1 ? .title2.weight(.semibold) : level == 2 ? .title3.weight(.semibold) : .headline)
@@ -37,13 +37,13 @@ struct MarkdownView: View {
         case .item(let marker, let depth, let text):
             HStack(alignment: .firstTextBaseline, spacing: 0) {
                 Text(marker).foregroundStyle(Theme.muted).frame(minWidth: marker == "\u{2022}" ? 22 : 28, alignment: .leading)
-                inline(text).lineSpacing(6).frame(maxWidth: .infinity, alignment: .leading)
+                inline(text).lineSpacing(4).frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.leading, CGFloat(min(depth, 3)) * 20)
         case .quote(let text):
             HStack(spacing: 14) {
                 RoundedRectangle(cornerRadius: 2).fill(Theme.line).frame(width: 3)
-                inline(text).lineSpacing(6).foregroundStyle(Theme.muted).frame(maxWidth: .infinity, alignment: .leading)
+                inline(text).lineSpacing(4).foregroundStyle(Theme.muted).frame(maxWidth: .infinity, alignment: .leading)
             }
             .fixedSize(horizontal: false, vertical: true)
         case .rule:

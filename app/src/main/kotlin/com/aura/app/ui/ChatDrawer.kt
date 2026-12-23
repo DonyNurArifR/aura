@@ -139,7 +139,7 @@ fun ChatDrawer(
                         }
                         Text(
                             chat.title.ifBlank { "Untitled" },
-                            maxLines = 2,
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f).padding(vertical = 8.dp),
                             style = MaterialTheme.typography.bodyLarge,

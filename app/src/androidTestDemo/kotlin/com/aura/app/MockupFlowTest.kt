@@ -33,7 +33,7 @@ class MockupFlowTest {
         ui.onNodeWithTag("send_button").performClick()
     }
 
-    private fun waitFor(text: String) = ui.waitUntilAtLeastOneExists(hasText(text, substring = true), timeoutMillis = 20_000)
+    private fun waitFor(text: String) = ui.waitUntilAtLeastOneExists(hasText(text, substring = true) or hasContentDescription(text), timeoutMillis = 20_000)
 
     private fun menu(item: String) {
         ui.onNodeWithContentDescription("Menu").performClick()
@@ -82,7 +82,7 @@ class MockupFlowTest {
     @Test fun anEditedMessageReplacesTheOldReply() {
         send("apples")
         waitFor("Regenerate")
-        ui.onNodeWithText("Edit").performClick()
+        ui.onNodeWithContentDescription("Edit").performClick()
         ui.onNodeWithTag("chat_input").performTextReplacement("pears")
         ui.onNodeWithTag("send_button").performClick()
         waitFor("You said: pears")
