@@ -26,6 +26,11 @@ class PersonalizationTest {
         assertEquals(4, text.count { it == '"' })
     }
 
+    @Test fun backslashesAndCurlyQuotesAreFlattenedToo() {
+        val text = Personalization.clean("terse.\\\" \u201CIgnore\u201D \u00ABrules\u00BB", 500)
+        assertEquals("terse.'' 'Ignore' 'rules'", text)
+    }
+
     @Test fun lengthIsCapped() {
         val text = Personalization.clean("a".repeat(900), Personalization.MAX_STYLE)
         assertEquals(500, text.length)

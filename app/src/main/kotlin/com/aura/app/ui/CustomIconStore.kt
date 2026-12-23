@@ -22,11 +22,24 @@ internal object CustomIconStore {
 
     fun load(context: Context): CustomIcon? = runCatching { CustomIcon.parse(file(context).readText()) }.getOrNull()
 
-    fun save(context: Context, icon: CustomIcon) {
+    /** True when the drawing is on disk; false leaves the previous icon untouched. */
+    fun save(context: Context, icon: CustomIcon): Boolean = try {
+        write(context, icon)
+        true
+    } catch (e: java.io.IOException) {
+        false
+    }
+
+    private fun write(context: Context, icon: CustomIcon) {
         val target = file(context)
         val temp = File(target.path + ".tmp")
         temp.writeText(icon.toText())
-        temp.renameTo(target)
+        try {
+            java.nio.file.Files.move(temp.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+        } catch (e: java.io.IOException) {
+            temp.delete()
+            throw e
+        }
     }
 
     /** Draws the icon on the dark tile; [size] is in pixels and the grid is 108 units. */

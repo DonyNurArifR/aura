@@ -75,7 +75,7 @@ data class CustomIcon(val shapes: List<IconShape>) {
         /** Reads the model's reply. Lines that are not a shape are ignored. Null when no shape survives. */
         fun parse(text: String): CustomIcon? {
             val shapes = text.lineSequence().mapNotNull(::line).take(MAX_SHAPES).toList()
-            if (shapes.isEmpty()) return null
+            if (shapes.none { it !is IconShape.Hole }) return null
             return CustomIcon(fit(shapes))
         }
 
@@ -128,6 +128,8 @@ data class CustomIcon(val shapes: List<IconShape>) {
                 is IconShape.Box -> grow(s.x, s.y, s.x + s.w, s.y + s.h)
                 is IconShape.Frame -> grow(s.x - s.width / 2, s.y - s.width / 2, s.x + s.w + s.width / 2, s.y + s.h + s.width / 2)
             }
+            // Holes alone draw nothing, so there is nothing to centre.
+            if (x0 > x1) return shapes
             val k = min(1.0, FIT / max(max(x1 - x0, y1 - y0), 1.0))
             val dx = GRID / 2 - k * (x0 + x1) / 2
             val dy = GRID / 2 - k * (y0 + y1) / 2

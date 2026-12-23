@@ -100,7 +100,12 @@ fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: (() -> Unit)
     val messages = s.messages.filter { it.text.isNotEmpty() || it.taskId != null }.asReversed()
     LaunchedEffect(messages.size, chatId) { listState.scrollToItem(0) }
     // Leaving a chat drops a half-made edit; it belonged to the other conversation.
-    LaunchedEffect(chatId) { editing = null }
+    LaunchedEffect(chatId, temporary) { editing = null }
+    // A temporary or unsaved chat has no id, so also drop an edit whose message is no longer in this conversation.
+    LaunchedEffect(s.messages) {
+        val e = editing
+        if (e != null && s.messages.none { it.id == e.id }) { editing = null; input = "" }
+    }
     val awayFromBottom by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 300 } }
 
     // Only a reply that finished while this screen was watching is read aloud, never an opened chat.

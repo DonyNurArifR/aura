@@ -64,6 +64,11 @@ struct ChatView: View {
         .background(Theme.paper)
         // Leaving a chat drops a half-made edit; it belonged to the other conversation.
         .onChange(of: model.repository.currentID) { _, _ in editing = nil }
+        .onChange(of: model.repository.temporary) { _, _ in editing = nil }
+        // A temporary or unsaved chat has no id, so also drop an edit whose message is gone.
+        .onChange(of: session.messages.count) { _, _ in
+            if let e = editing, !session.messages.contains(where: { $0.id == e.id }) { editing = nil; input = "" }
+        }
         .onChange(of: session.working) { was, now in
             // Only a reply that finished while this screen was watching is read aloud.
             if was, !now, model.speakReplies, let last = session.messages.last, last.role == .assistant, !last.notice {

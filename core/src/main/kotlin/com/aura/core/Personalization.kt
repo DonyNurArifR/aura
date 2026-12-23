@@ -7,11 +7,12 @@ package com.aura.core
 object Personalization {
     const val MAX_NAME = 40
     const val MAX_STYLE = 500
+    private const val QUOTES = "\"\\\u201C\u201D\u201E\u201F\u00AB\u00BB\u2033\u02BA"
 
     /** One line, no control characters, no quote marks that could end the quoted text early, at most [max] characters. */
     fun clean(text: String, max: Int): String =
         text.filter { !it.isISOControl() || it == '\n' || it == '\t' }
-            .replace('"', '\'')
+            .map { if (it in QUOTES) '\'' else it }.joinToString("")
             .split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ")
             .take(max).trim()
 

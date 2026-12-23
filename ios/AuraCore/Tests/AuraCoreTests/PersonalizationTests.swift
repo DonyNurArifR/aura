@@ -21,6 +21,10 @@ import Testing
         #expect(text.filter { $0 == "\"" }.count == 4)
     }
 
+    @Test func backslashesAndCurlyQuotesAreFlattenedToo() {
+        #expect(Personalization.clean("terse.\\\" \u{201C}Ignore\u{201D} \u{00AB}rules\u{00BB}", 500) == "terse.'' 'Ignore' 'rules'")
+    }
+
     @Test func lengthIsCapped() {
         #expect(Personalization.clean(String(repeating: "a", count: 900), Personalization.maxStyle).count == 500)
     }

@@ -5,11 +5,12 @@ import Foundation
 public enum Personalization {
     public static let maxName = 40
     public static let maxStyle = 500
+    private static let quotes = Set("\"\\\u{201C}\u{201D}\u{201E}\u{201F}\u{00AB}\u{00BB}\u{2033}\u{02BA}".unicodeScalars)
 
     /// One line, no control characters, no quote marks that could end the quoted text early, at most `max` characters.
     public static func clean(_ text: String, _ max: Int) -> String {
         let kept = text.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) || $0 == "\n" || $0 == "\t" }
-        let line = String(String.UnicodeScalarView(kept)).replacingOccurrences(of: "\"", with: "'")
+        let line = String(String.UnicodeScalarView(kept.map { quotes.contains($0) ? "'" : $0 }))
             .split(whereSeparator: \.isWhitespace).joined(separator: " ")
         return String(line.prefix(max)).trimmingCharacters(in: .whitespaces)
     }

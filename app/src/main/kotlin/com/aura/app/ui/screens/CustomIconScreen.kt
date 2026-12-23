@@ -108,7 +108,10 @@ fun CustomIconScreen(store: AppStore, onBack: () -> Unit) {
             if (draft != null) {
                 PrimaryButton("Use this icon", Modifier.fillMaxWidth(), enabled = !working) {
                     val icon = draft ?: return@PrimaryButton
-                    CustomIconStore.save(context, icon)
+                    if (!CustomIconStore.save(context, icon)) {
+                        message = "Could not save the icon. Nothing was changed."
+                        return@PrimaryButton
+                    }
                     saved = icon
                     draft = null
                     message = when {
