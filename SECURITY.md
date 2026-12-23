@@ -1,6 +1,6 @@
 # Security and privacy
 
-**V1 (chat only):** no tools are registered, the release build asks for no calendar or contacts permission, and nothing the model writes can act. Chats are stored unencrypted in the app's private storage, backup is off, and links in replies are not tappable. The sections below also cover the tool path kept for V2.
+**V1 (chat only):** with every switch off, no tool is offered and nothing the model writes can act. The release build declares the calendar permission, but Android is asked for it only when the user turns on "Let AURA use your calendar" in Settings (off by default, as is the notes switch). It never asks for contacts, messages or calls. Chats are stored unencrypted in the app's private storage, backup is off, and links in replies are not tappable. The sections below also cover the tool path kept for V2.
 
 ## Rules
 - The model only proposes tool calls. AURA validates, decides and executes.

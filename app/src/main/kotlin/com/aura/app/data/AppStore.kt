@@ -25,6 +25,8 @@ data class Settings(
     val speakReplies: Boolean = false,
     /** V2: lets the model search, create, change and delete notes. Off until the user turns it on. */
     val useNotes: Boolean = false,
+    /** V2: lets the model read, create, change and delete calendar events. Off until the user turns it on, and needs the Android calendar permission. */
+    val useCalendar: Boolean = false,
     /** What AURA calls the user, and how they want replies written. Both written by the user, on this device. */
     val callMe: String = "",
     val replyStyle: String = "",

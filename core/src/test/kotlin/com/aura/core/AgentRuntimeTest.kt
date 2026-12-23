@@ -104,6 +104,15 @@ class AgentRuntimeTest {
         assertNull(r.state.value.pendingApproval)
     }
 
+    @Test fun approvalTextListsArgumentsInTheToolsOwnOrder() = runTest {
+        val r = runtime(FakeChat(call("calendar.create_event", "end" to "2026-12-25T15:30", "start" to "2026-12-25T15:00", "title" to "Sync")))
+        r.send("book it"); advanceUntilIdle()
+        assertEquals(
+            "Create a calendar event: title Sync, start 2026-12-25T15:00, end 2026-12-25T15:30",
+            r.state.value.pendingApproval!!.explanation,
+        )
+    }
+
     @Test fun denyRunsNothingAndEndsTheTask() = runTest {
         val chat = FakeChat(call("calendar.create_event", *createArgs))
         val r = runtime(chat)

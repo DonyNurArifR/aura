@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import com.aura.app.data.ChatRepository
 import com.aura.app.data.NotesDb
 import com.aura.app.live.LiveStore
+import com.aura.app.tools.calendarTools
 import com.aura.app.tools.noteTools
 import com.aura.app.ui.AppNav
 import com.aura.app.ui.components.LocalPlatform
@@ -36,13 +37,13 @@ class AuraApp : Application() {
 
     val store by lazy { LiveStore(this, scope, NotesDb(this)) }
 
-    /** The chat runtime. Only the notes tools exist, and only while the user has turned them on. */
+    /** The chat runtime. Only the notes and calendar tools exist, and only while the user has turned them on. */
     val repository by lazy {
         lateinit var runtime: AgentRuntime
         runtime = AgentRuntime(
             scope = scope,
             openChat = { store.openChat(it, runtime.history()) },
-            tools = noteTools(store.notes),
+            tools = noteTools(store.notes) + calendarTools(this@AuraApp),
             policy = store::runtimePolicy,
         )
         store.beforeModelChange = runtime::reset
@@ -54,6 +55,13 @@ class MainActivity : ComponentActivity() {
     private val app get() = application as AuraApp
     private var pendingListen: ((String) -> Unit)? = null
     private var recognizer: SpeechRecognizer? = null
+
+    private var pendingPermissions: ((Boolean) -> Unit)? = null
+    private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        val done = pendingPermissions
+        pendingPermissions = null
+        done?.invoke(result.isNotEmpty() && result.values.all { it })
+    }
 
     private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
@@ -83,6 +91,10 @@ class MainActivity : ComponentActivity() {
             listen = if (SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) ::listen else null,
             beforeDownload = ::askForNotifications,
             pickModelFile = { modelFile.launch(arrayOf("*/*")) },
+            requestPermissions = { wanted, onResult ->
+                pendingPermissions = onResult
+                permissions.launch(wanted.toTypedArray())
+            },
             share = { title, text ->
                 // The system sheet lets the user pick where it goes; AURA sends nothing itself.
                 startActivity(

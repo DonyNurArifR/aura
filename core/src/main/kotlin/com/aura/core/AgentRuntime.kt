@@ -477,8 +477,12 @@ class AgentRuntime(
         return "Argument ${invented.name} does not match anything the user or a tool gave. Copy it exactly from a search result."
     }
 
-    private fun explain(spec: ToolSpec, call: ToolCall): String =
-        spec.description + ": " + call.args.entries.joinToString(", ") { "${it.key} ${it.value}" }
+    /** The arguments in the order the tool declares them (title, start, end), not the order the model happened to write. */
+    private fun explain(spec: ToolSpec, call: ToolCall): String {
+        val order = spec.params.map { it.name }
+        val shown = call.args.entries.sortedBy { order.indexOf(it.key).let { i -> if (i < 0) Int.MAX_VALUE else i } }
+        return spec.description + ": " + shown.joinToString(", ") { "${it.key} ${it.value}" }
+    }
 
     private fun ToolResult.forModel(): String = when (this) {
         is ToolResult.Success -> summary

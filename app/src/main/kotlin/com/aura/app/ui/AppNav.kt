@@ -69,9 +69,6 @@ fun AppNav(repository: ChatRepository, store: AppStore) {
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val showNotes = storeState.settings.useNotes || storeState.notes.isNotEmpty()
-    // The search box is the first thing that can take focus; opening the drawer must not raise the keyboard.
-    val focus = androidx.compose.ui.platform.LocalFocusManager.current
-    androidx.compose.runtime.LaunchedEffect(drawer.currentValue) { focus.clearFocus() }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         androidx.compose.runtime.CompositionLocalProvider(LocalPlatform provides platform) {

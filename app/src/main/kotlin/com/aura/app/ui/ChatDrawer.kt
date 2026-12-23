@@ -17,6 +17,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -202,8 +209,17 @@ private fun DrawerRow(label: String, onClick: () -> Unit, icon: (@Composable () 
 
 @Composable
 private fun SearchField(query: String, onQuery: (String) -> Unit) {
+    // The box can take focus only after the user touches it, so opening the drawer never raises the keyboard.
+    var armed by remember { mutableStateOf(false) }
+    val requester = remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.compose.runtime.LaunchedEffect(armed) { if (armed) runCatching { requester.requestFocus() } }
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
+        Modifier.pointerInput(Unit) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                armed = true
+            }
+        }.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(24.dp))
             .heightIn(min = 44.dp).padding(start = 14.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -216,7 +232,10 @@ private fun SearchField(query: String, onQuery: (String) -> Unit) {
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
+            modifier = Modifier.weight(1f).padding(horizontal = 10.dp)
+                .focusRequester(requester)
+                .focusProperties { canFocus = armed }
+                .onFocusChanged { if (!it.isFocused) armed = false },
             decorationBox = { field ->
                 if (query.isEmpty()) Text("Search chats", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 field()

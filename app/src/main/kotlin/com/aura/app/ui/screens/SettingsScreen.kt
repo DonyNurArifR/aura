@@ -64,6 +64,30 @@ fun SettingsScreen(repository: ChatRepository, store: AppStore, onBack: () -> Un
                     store.updateSettings { it.copy(useNotes = v) }
                 }
             }
+            if (!platform.simulated && platform.requestPermissions != null) {
+                val calendarPermissions = listOf(android.Manifest.permission.READ_CALENDAR, android.Manifest.permission.WRITE_CALENDAR)
+                var refused by remember { mutableStateOf(false) }
+                var granted by remember { mutableStateOf(calendarPermissions.all { context.checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED }) }
+                val note = when {
+                    refused -> "Android did not give AURA calendar access. Allow it in Android Settings, Apps, AURA, Permissions."
+                    s.settings.useCalendar && !granted -> "Calendar access is off in Android Settings, so AURA cannot use it."
+                    else -> "Read events and find free time. It asks before creating, changing or deleting."
+                }
+                SwitchRow("Let AURA use your calendar", s.settings.useCalendar && granted, note) { v ->
+                    refused = false
+                    if (!v) {
+                        store.updateSettings { it.copy(useCalendar = false) }
+                    } else if (granted) {
+                        store.updateSettings { it.copy(useCalendar = true) }
+                    } else {
+                        platform.requestPermissions(calendarPermissions) { ok ->
+                            granted = ok
+                            refused = !ok
+                            if (ok) store.updateSettings { it.copy(useCalendar = true) }
+                        }
+                    }
+                }
+            }
             SwitchRow("Use GPU", s.settings.useGpu, "Faster where this device supports it") { v ->
                 store.updateSettings { it.copy(useGpu = v) }
             }

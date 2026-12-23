@@ -55,6 +55,8 @@ data class Platform(
     val pickModelFile: (() -> Unit)? = null,
     /** Opens the system share sheet with a title and some text, or null when this build cannot. */
     val share: ((title: String, text: String) -> Unit)? = null,
+    /** Asks for Android permissions and reports whether all were granted, or null when this build cannot ask. */
+    val requestPermissions: ((permissions: List<String>, onResult: (Boolean) -> Unit) -> Unit)? = null,
 )
 
 val LocalPlatform = staticCompositionLocalOf { Platform() }

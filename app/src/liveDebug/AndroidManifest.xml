@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Only for the device tests of the tool code. Release builds of this version ask for none of these. -->
-    <uses-permission android:name="android.permission.READ_CALENDAR" />
-    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+    <!-- Only for the device tests of the tool code. Release builds do not ask for this. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
 </manifest>
