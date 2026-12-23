@@ -14,7 +14,7 @@ import kotlinx.coroutines.withContext
 
 private const val MAX_CONTACTS = 10
 private const val MAX_DETAIL_CONTACTS = 5
-private const val DENIED = "Contacts permission is not granted. Allow it in Settings, Tool permissions."
+private const val DENIED = "Contacts access is off. The user can allow it in Android Settings, Apps, AURA, Permissions."
 
 /** Contacts tools: name lookup of phone numbers, and full details of contacts by name. Runs on Dispatchers.IO. */
 fun contactsTools(context: Context): List<Tool> = listOf(ContactsSearchTool(context), ContactsDetailsTool(context))

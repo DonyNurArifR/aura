@@ -22,7 +22,7 @@ import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 private const val MAX_EVENTS = 30
-private const val DENIED = "Calendar permission is not granted. Allow it in Settings, Tool permissions."
+private const val DENIED = "Calendar access is off. The user can allow it in Android Settings, Apps, AURA, Permissions."
 private const val DATE_FORMAT = "YYYY-MM-DD or YYYY-MM-DDTHH:MM"
 
 /** Calendar tools: read events, find free time, create and delete events. All run on Dispatchers.IO. */
