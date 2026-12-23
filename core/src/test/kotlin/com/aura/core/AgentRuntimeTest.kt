@@ -92,6 +92,17 @@ class AgentRuntimeTest {
         assertEquals("You have a stand-up.", r.state.value.lastText())
     }
 
+    @Test fun aLongToolResultIsCutBeforeItGoesBackToTheModel() = runTest {
+        val long = FakeTool("calendar.get_events") { ToolResult.Success("x".repeat(10_000)) }
+        val chat = FakeChat(call("calendar.get_events", *readArgs), text("Done."))
+        val r = runtime(chat, tools = listOf(long))
+        r.send("calendar?"); advanceUntilIdle()
+        val sent = chat.toolResults.single().single().second
+        assertTrue(sent.length < 3_300 && "cut" in sent, sent.length.toString())
+        // The step keeps the full result for the screen.
+        assertEquals(ToolResult.Success("x".repeat(10_000)), r.state.value.only().steps.single().result)
+    }
+
     @Test fun writeWaitsForApprovalAndRunsExactlyTheApprovedArguments() = runTest {
         val r = runtime(FakeChat(call("calendar.create_event", *createArgs), text("Done.")))
         r.send("book it"); advanceUntilIdle()

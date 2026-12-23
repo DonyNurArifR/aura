@@ -17,7 +17,7 @@ Status: **Done** (Android and iOS unless noted), **Next** (fits, not built yet),
 | Markdown, code blocks, lists | Done | Code blocks have a Copy button |
 | Long chats keep working (context management) | Done | Notes written by the model replace turns that no longer fit; kept with the chat |
 | Per-model context size | Skip | Replay window is a fixed 6,000 characters. The engine's real limit comes from the model file and the catalog's `contextTokens` is not tied to it, so a bigger window would be a guess. Overflow already falls back to notes |
-| Trim very long tool results before replay | Next | |
+| Cut very long tool results before they go back to the model | Done | Capped at 3,000 characters with a "cut" note; the screen keeps the full result. Android only (iOS has no tools yet) |
 | Model name in the header, tap to change | Done | |
 | Load and unload a model | Done | Models: Use loads, Unload frees the memory and keeps the file, Remove deletes it |
 | Reply variants (1/2/3 pager) | Skip | Costs a second full generation on a phone |
