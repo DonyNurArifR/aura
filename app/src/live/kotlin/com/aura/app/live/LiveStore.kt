@@ -65,7 +65,7 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
     private val loadingMark = File(context.filesDir, "loading")
     private val loading = Mutex()
     private val downloads = mutableMapOf<String, Job>()
-    // Loaded on first use by knowledge.search and closed when its model is removed. Guarded by embedderLock.
+    // Loaded on first use by knowledge.search and closed when its model is removed or the chat model changes or is unloaded. Guarded by embedderLock.
     private val embedderLock = Mutex()
     private var embedder: LiteRtEmbedder? = null
 
@@ -283,6 +283,8 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
         beforeModelChange()
         loaded = null
         scope.launch {
+            // The search model is loaded on demand and would otherwise stay in memory beside the chat model.
+            embedderLock.withLock { closeEmbedder() }
             loading.withLock {
                 engine.close()
                 gpuEngine.close()
