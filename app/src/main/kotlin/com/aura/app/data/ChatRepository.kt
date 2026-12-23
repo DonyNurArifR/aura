@@ -25,6 +25,9 @@ data class Chat(
     val pinned: Boolean = false,
     /** True once the user typed the title, so new messages no longer replace it. */
     val renamed: Boolean = false,
+    /** Notes about the earlier part of a long chat, written by the model, and the id of the last message they cover. */
+    val summary: String = "",
+    val summaryThrough: String = "",
 )
 
 private const val MESSAGE_LIMIT = 200
@@ -56,7 +59,7 @@ class ChatRepository(
     init {
         _chats.value.firstOrNull()?.let {
             _currentId.value = it.id
-            session.load(it.messages)
+            session.load(it.messages, it.summary, it.summaryThrough)
         }
         // The current state is read again in sync(), so a late emission can never land in another chat.
         scope.launch { session.state.collect { sync() } }
@@ -90,7 +93,7 @@ class ChatRepository(
         leave()
         _temporary.value = false
         _currentId.value = id
-        session.load(chat.messages)
+        session.load(chat.messages, chat.summary, chat.summaryThrough)
     }
 
     fun delete(id: Long) {
@@ -157,7 +160,11 @@ class ChatRepository(
         if (messages.isEmpty()) return
         val id = _currentId.value
         val saved = _chats.value.firstOrNull { it.id == id }
-        if (saved?.messages == messages) return
+        // The notes count only while the message they end at is still saved with the chat.
+        val state = session.state.value
+        val notes = if (messages.any { it.id == state.summaryThrough }) state.summary else ""
+        val through = if (notes.isEmpty()) "" else state.summaryThrough
+        if (saved?.messages == messages && saved.summary == notes && saved.summaryThrough == through) return
         val now = clock()
         val chat = Chat(
             id = saved?.id ?: maxOf(now, (_chats.value.maxOfOrNull { it.id } ?: 0) + 1),
@@ -166,6 +173,8 @@ class ChatRepository(
             messages = messages,
             pinned = saved?.pinned == true,
             renamed = saved?.renamed == true,
+            summary = notes,
+            summaryThrough = through,
         )
         _currentId.value = chat.id
         _chats.value = listOf(chat) + _chats.value.filterNot { it.id == chat.id }
@@ -197,6 +206,8 @@ class ChatRepository(
                         },
                         pinned = c.optBoolean("pinned"),
                         renamed = c.optBoolean("renamed"),
+                        summary = c.optString("summary", ""),
+                        summaryThrough = c.optString("summaryThrough", ""),
                     )
                 }
             } catch (e: Exception) {
@@ -209,7 +220,8 @@ class ChatRepository(
             val json = JSONArray(
                 chats.map { chat ->
                     JSONObject().put("id", chat.id).put("title", chat.title).put("updated", chat.updatedAtMs)
-                        .put("pinned", chat.pinned).put("renamed", chat.renamed).put(
+                        .put("pinned", chat.pinned).put("renamed", chat.renamed)
+                        .put("summary", chat.summary).put("summaryThrough", chat.summaryThrough).put(
                         "messages",
                         JSONArray(
                             chat.messages.map {

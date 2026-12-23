@@ -40,6 +40,8 @@ class AgentRuntime(
     private val clock: () -> Long = System::currentTimeMillis,
     /** Earlier conversation shown as history. Never sent to the model and never run. */
     initialMessages: List<Message> = emptyList(),
+    /** Writes notes about [dropped] turns on top of the [previous] notes, or null when it cannot. Null means no notes are ever made. */
+    private val summarize: (suspend (previous: String, dropped: List<Message>) -> String?)? = null,
 ) : AgentSession {
     private val _state = MutableStateFlow(
         SessionState(messages = initialMessages.map { it.copy(taskId = null, streaming = false) }),
@@ -66,12 +68,24 @@ class AgentRuntime(
      */
     fun history(): List<Message> {
         if (withoutHistory) return emptyList()
+        return windowOf(pairsBeforeRequest()).second.flatten()
+    }
+
+    /** The notes about earlier turns, or an empty string when there are none or the chat was edited back past them. */
+    fun summary(): String {
+        val s = _state.value
+        return if (s.summary.isNotBlank() && s.messages.any { it.id == s.summaryThrough }) s.summary else ""
+    }
+
+    /** Whole user and reply pairs before the current request that the notes do not already cover. */
+    private fun pairsBeforeRequest(): List<List<Message>> {
         val messages = _state.value.messages
         val current = messages.indexOfLast { it.role == Role.USER }
         if (current <= 0) return emptyList()
+        val covered = messages.indexOfFirst { it.id == _state.value.summaryThrough }.takeIf { it >= 0 && summary().isNotEmpty() }?.plus(1) ?: 0
         val pairs = mutableListOf<List<Message>>()
         var user: Message? = null
-        for (message in messages.subList(0, current)) {
+        for (message in messages.subList(minOf(covered, current), current)) {
             if (message.role == Role.USER) {
                 user = message
             } else if (message.text.isNotBlank() && !message.streaming) {
@@ -80,22 +94,48 @@ class AgentRuntime(
                 user = null
             }
         }
+        return pairs
+    }
+
+    /** Splits pairs into those too old to replay and the newest ones that fit. */
+    private fun windowOf(pairs: List<List<Message>>): Pair<List<List<Message>>, List<List<Message>>> {
         var size = 0
-        return pairs.takeLastWhile { pair ->
+        val kept = pairs.takeLastWhile { pair ->
             size += pair.sumOf { it.text.length }
             size <= HISTORY_CHARS
-        }.flatten()
+        }
+        return pairs.take(pairs.size - kept.size) to kept
+    }
+
+    /** Writes notes for [dropped] pairs into the state, replacing the old ones. Returns false when no notes could be made. */
+    private suspend fun writeNotes(dropped: List<List<Message>>): Boolean {
+        val make = summarize ?: return false
+        val flat = dropped.flatten()
+        val through = flat.lastOrNull()?.id ?: return false
+        val notes = try {
+            make(summary(), flat)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }?.takeIf { it.isNotBlank() } ?: return false
+        _state.update { it.copy(summary = notes, summaryThrough = through) }
+        return true
     }
 
     /** Replaces the conversation on screen, stopping any task. The model conversation starts over. */
-    fun load(messages: List<Message>) {
+    fun load(messages: List<Message>, summary: String = "", summaryThrough: String = "") {
         job?.cancel()
         job = null
         gate = null
         running.value = true
         discardChat()
         seq = maxOf(seq, highestId(messages))
-        _state.value = SessionState(messages = messages.map { it.copy(taskId = null, streaming = false) })
+        _state.value = SessionState(
+            messages = messages.map { it.copy(taskId = null, streaming = false) },
+            summary = summary,
+            summaryThrough = summaryThrough,
+        )
     }
 
     /** Answers the last request again, replacing the reply. Does nothing while a task runs. */
@@ -129,6 +169,25 @@ class AgentRuntime(
         append(Message(nextId("m"), Role.USER, request))
 
         val reused = chat != null
+        // A fresh model conversation replays only what fits; the rest is first condensed into notes.
+        val tooOld = if (!reused && summarize != null) windowOf(pairsBeforeRequest()).first else emptyList()
+        if (tooOld.isNotEmpty()) {
+            val taskId = nextId("t")
+            _state.update { it.copy(tasks = it.tasks + AgentTask(taskId, request, TaskStatus.RUNNING, startedAtMs = clock())) }
+            running.value = true
+            seenNumbers += numbersIn(request)
+            job = scope.launch {
+                // Without notes the oldest turns are simply left out, as before.
+                writeNotes(tooOld)
+                val opened = openChat(offeredSpecs())?.also { chat = it }
+                if (opened == null) {
+                    finish(taskId, TaskStatus.FAILED, "No model loaded. Pick one in Models.")
+                } else {
+                    runTask(taskId, opened, request, reused = false)
+                }
+            }
+            return
+        }
         val conversation = chat ?: openChat(offeredSpecs())?.also { chat = it }
         if (conversation == null) {
             append(Message(nextId("m"), Role.AGENT, "No model loaded. Pick one in Models.", notice = true))
@@ -268,7 +327,9 @@ class AgentRuntime(
             discardChat()
             // An old conversation can outgrow the model's context. If no tool was proposed yet, starting over is safe.
             if (proposed == 0 && (reused || history().isNotEmpty())) {
-                withoutHistory = true
+                // The model's context is full. Condense everything before this request into notes and start over with them.
+                val condensed = writeNotes(pairsBeforeRequest())
+                withoutHistory = !condensed
                 val fresh = try {
                     openChat(offeredSpecs())?.also { chat = it }
                 } finally {

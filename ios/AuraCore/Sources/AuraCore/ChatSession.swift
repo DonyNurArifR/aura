@@ -15,6 +15,13 @@ public final class ChatSession {
     /// Starts a model conversation holding `history`, or nil when no model is loaded.
     @ObservationIgnored public var openChat: (_ history: [Message]) -> (any ModelChat)? = { _ in nil }
 
+    /// Writes notes about `dropped` turns on top of the `previous` notes, or nil when it cannot. Nil means no notes are ever made.
+    @ObservationIgnored public var summarize: ((_ previous: String, _ dropped: [Message]) async -> String?)?
+
+    /// Notes about the part of this chat that no longer fits the model, and the last message they cover.
+    public private(set) var summary = ""
+    public private(set) var summaryThrough: UUID?
+
     @ObservationIgnored private var chat: (any ModelChat)?
     @ObservationIgnored private var task: Task<Void, Never>?
 
@@ -23,10 +30,23 @@ public final class ChatSession {
     /// Whole question and reply pairs before the current question, newest kept, within a size
     /// the model can hold. Errors and stops are left out.
     public func history() -> [Message] {
+        window(pairsBeforeRequest()).kept.flatMap { $0 }
+    }
+
+    /// The notes about earlier turns, or an empty string when there are none or the chat was edited back past them.
+    public func notes() -> String {
+        guard !summary.isEmpty, let through = summaryThrough, messages.contains(where: { $0.id == through }) else { return "" }
+        return summary
+    }
+
+    /// Whole question and reply pairs before the current question that the notes do not already cover.
+    private func pairsBeforeRequest() -> [[Message]] {
         guard let current = messages.lastIndex(where: { $0.role == .user }), current > 0 else { return [] }
+        var covered = 0
+        if !notes().isEmpty, let through = summaryThrough, let at = messages.firstIndex(where: { $0.id == through }) { covered = at + 1 }
         var pairs: [[Message]] = []
         var asked: Message?
-        for message in messages[..<current] {
+        for message in messages[min(covered, current)..<current] {
             if message.role == .user {
                 asked = message
             } else if !message.text.isEmpty && !message.streaming {
@@ -34,6 +54,11 @@ public final class ChatSession {
                 asked = nil
             }
         }
+        return pairs
+    }
+
+    /// Splits pairs into those too old to replay and the newest ones that fit.
+    private func window(_ pairs: [[Message]]) -> (old: [[Message]], kept: [[Message]]) {
         var size = 0
         var kept: [[Message]] = []
         for pair in pairs.reversed() {
@@ -41,7 +66,19 @@ public final class ChatSession {
             if size > Self.historyLimit { break }
             kept.insert(pair, at: 0)
         }
-        return kept.flatMap { $0 }
+        return (Array(pairs.prefix(pairs.count - kept.count)), kept)
+    }
+
+    /// Writes notes for `dropped` pairs, replacing the old ones. Returns false when no notes could be made.
+    private func writeNotes(_ dropped: [[Message]]) async -> Bool {
+        guard let summarize else { return false }
+        let flat = dropped.flatMap { $0 }
+        guard let through = flat.last?.id else { return false }
+        guard let written = await summarize(notes(), flat), !written.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !Task.isCancelled else { return false }
+        summary = written
+        summaryThrough = through
+        return true
     }
 
     public func send(_ text: String) {
@@ -86,11 +123,13 @@ public final class ChatSession {
     }
 
     /// Replaces the conversation on screen. Does not save the one being left; cancel first for that.
-    public func load(_ saved: [Message]) {
+    public func load(_ saved: [Message], summary: String = "", summaryThrough: UUID? = nil) {
         task?.cancel()
         task = nil
         working = false
         discardChat()
+        self.summary = summary
+        self.summaryThrough = summaryThrough
         messages = saved.map { var m = $0; m.streaming = false; return m }
     }
 
@@ -107,6 +146,29 @@ public final class ChatSession {
 
     private func answer(_ request: String) {
         let reused = chat != nil
+        // A fresh model conversation replays only what fits; the rest is first condensed into notes.
+        if !reused, summarize != nil {
+            let old = window(pairsBeforeRequest()).old
+            if !old.isEmpty {
+                working = true
+                task = Task { [weak self] in
+                    guard let self else { return }
+                    // Without notes the oldest turns are simply left out, as before.
+                    _ = await self.writeNotes(old)
+                    if Task.isCancelled { return }
+                    guard let conversation = self.openChat(self.history()) else {
+                        self.messages.append(Message(.assistant, "No model loaded. Pick one in Models.", notice: true))
+                        self.working = false
+                        self.task = nil
+                        self.onChange()
+                        return
+                    }
+                    self.chat = conversation
+                    await self.run(conversation, request, canRetry: true)
+                }
+                return
+            }
+        }
         let history = self.history()
         guard let conversation = chat ?? openChat(history) else {
             messages.append(Message(.assistant, "No model loaded. Pick one in Models.", notice: true))
@@ -142,6 +204,9 @@ public final class ChatSession {
             if Task.isCancelled { return }
             discardChat()
             messages.removeAll { $0.id == replyID }
+            // The model's context is full. Condense everything before this request into notes and start over with them.
+            if canRetry { _ = await writeNotes(pairsBeforeRequest()) }
+            if Task.isCancelled { return }
             if canRetry, let fresh = openChat([]) {
                 chat = fresh
                 await run(fresh, request, canRetry: false)

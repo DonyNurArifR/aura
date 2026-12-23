@@ -50,6 +50,10 @@ data class SessionState(
     /** All tasks of this session, oldest first. */
     val tasks: List<AgentTask> = emptyList(),
     val pendingApproval: ApprovalRequest? = null,
+    /** Notes about the part of this chat that no longer fits the model. Empty when there are none. */
+    val summary: String = "",
+    /** Id of the last message the notes cover. The notes count only while that message is still in the chat. */
+    val summaryThrough: String = "",
 ) {
     val activeTask: AgentTask?
         get() = tasks.lastOrNull {
