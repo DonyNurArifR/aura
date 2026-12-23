@@ -20,6 +20,7 @@ Status: **Done** (Android and iOS unless noted), **Next** (fits, not built yet),
 | Cut very long tool results before they go back to the model | Done | Capped at 3,000 characters with a "cut" note; the screen keeps the full result. Android only (iOS has no tools yet) |
 | Model name in the header, tap to change | Done | |
 | Load and unload a model | Done | Models: Use loads, Unload frees the memory and keeps the file, Remove deletes it |
+| Switch model in the middle of a chat | Done | The next message goes to the new model with the earlier exchanges (or notes) as its start. A reply still being written is kept as it was. Tested on the emulator: Gemma, Qwen 3 0.6B, Gemma in one chat |
 | Reply variants (1/2/3 pager) | Skip | Costs a second full generation on a phone |
 | Branching from an earlier message | Skip | Edit-and-resend covers the common case |
 | Suggested follow-up questions | Skip | Extra generation per reply; drains battery for little value |
