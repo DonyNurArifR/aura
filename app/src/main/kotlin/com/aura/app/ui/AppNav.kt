@@ -43,6 +43,7 @@ import com.aura.app.data.ChatRepository
 import com.aura.app.ui.components.LocalPlatform
 import com.aura.app.ui.components.Margin
 import com.aura.app.ui.screens.ChatScreen
+import com.aura.app.ui.screens.MemoryScreen
 import com.aura.app.ui.screens.ModelsScreen
 import com.aura.app.ui.screens.NotesScreen
 import com.aura.app.ui.screens.CustomIconScreen
@@ -102,8 +103,9 @@ fun AppNav(repository: ChatRepository, store: AppStore) {
                             composable("icon") { IconScreen(onBack = back, onCustom = { nav.navigate("customicon") }) }
                             composable("customicon") { CustomIconScreen(store, onBack = back) }
                             composable("personalize") { PersonalizeScreen(store, onBack = back) }
+                            composable("memory") { MemoryScreen(store, onBack = back) }
                             composable("settings") {
-                                SettingsScreen(repository, store, onBack = back, onIcon = { nav.navigate("icon") }, onPersonalize = { nav.navigate("personalize") })
+                                SettingsScreen(repository, store, onBack = back, onIcon = { nav.navigate("icon") }, onPersonalize = { nav.navigate("personalize") }, onMemory = { nav.navigate("memory") })
                             }
                         }
                     }

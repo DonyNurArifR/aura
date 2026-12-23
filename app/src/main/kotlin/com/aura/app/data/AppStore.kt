@@ -71,6 +71,8 @@ interface AppStore {
     fun cancelInstall(id: String)
     fun remove(id: String)
     fun select(id: String)
+    /** Remembers a fact the user typed. Ignored when empty. */
+    fun addMemory(text: String)
     fun deleteMemory(id: String)
     fun clearMemories()
     fun toggleSource(id: String)

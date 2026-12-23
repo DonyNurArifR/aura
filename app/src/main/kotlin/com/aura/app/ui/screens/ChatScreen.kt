@@ -371,7 +371,7 @@ private fun toolLabel(tool: String) = when (tool) {
     "notes.create" -> "Create a note"
     "notes.update" -> "Change a note"
     "notes.delete" -> "Delete a note"
-    else -> tool
+    else -> com.aura.core.ToolCatalog.byName(tool)?.description ?: tool
 }
 
 @Composable

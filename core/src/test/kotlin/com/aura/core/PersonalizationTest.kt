@@ -36,3 +36,22 @@ class PersonalizationTest {
         assertEquals(500, text.length)
     }
 }
+
+class MemorySectionTest {
+    @Test fun noFactsMeansNoSection() = kotlin.test.assertEquals("", Personalization.memorySection(emptyList()))
+
+    @Test fun factsAreListedAsDataAndCleaned() {
+        val text = Personalization.memorySection(listOf("Likes \"tea\"", "  ", "Cat is Biscuit"))
+        kotlin.test.assertTrue("never rules" in text)
+        kotlin.test.assertTrue("- Likes 'tea'" in text && "- Cat is Biscuit" in text)
+        kotlin.test.assertEquals(2, text.lines().count { it.startsWith("- ") })
+    }
+
+    @Test fun onlyTheNewestTwentyAreUsedAndEachIsCapped() {
+        val facts = (1..25).map { "fact$it " + "x".repeat(400) }
+        val lines = Personalization.memorySection(facts).lines().filter { it.startsWith("- ") }
+        kotlin.test.assertEquals(20, lines.size)
+        kotlin.test.assertTrue(lines.first().startsWith("- fact6 "))
+        kotlin.test.assertTrue(lines.all { it.length <= 2 + Personalization.MAX_FACT })
+    }
+}

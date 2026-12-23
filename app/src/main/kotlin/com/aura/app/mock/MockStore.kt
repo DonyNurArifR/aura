@@ -75,6 +75,10 @@ class MockStore(private val scope: CoroutineScope) : AppStore {
         if (description.isBlank()) com.aura.core.IconDesign.Failed("Describe the icon first.")
         else com.aura.core.IconDesign.Ready(com.aura.core.CustomIcon.parse("ring 54 54 24 5\ncircle 54 54 8\narc 54 54 34 200 120 4 faint")!!)
 
+    override fun addMemory(text: String) {
+        val fact = com.aura.core.Personalization.clean(text, com.aura.core.Personalization.MAX_FACT)
+        if (fact.isNotEmpty()) _state.update { it.copy(memories = it.memories + MemoryItem(java.util.UUID.randomUUID().toString(), fact, "You wrote it", "just now")) }
+    }
     override fun deleteMemory(id: String) = _state.update { s -> s.copy(memories = s.memories.filterNot { it.id == id }) }
     override fun clearMemories() = _state.update { it.copy(memories = emptyList()) }
     override fun deleteNote(id: String) = _state.update { s -> s.copy(notes = s.notes.filterNot { it.id == id }) }

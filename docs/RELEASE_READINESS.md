@@ -129,3 +129,12 @@ Not verified: `phone.dial` and WhatsApp on a device in this session (they have d
   On the emulator with Gemma 4 E2B: a 6-turn chat was reopened, the notes held the cat's name and age, and the
   reply after the cutoff used them. Not checked: a real phone, other models, notes written by a model that thinks.
 - Chat header shows the active model name; tap opens Models. Feature list with decisions: `docs/FEATURE_PARITY.md`.
+
+## Memory (2026-12-23, Android only)
+- Settings, Memory: on/off switch, add a fact by hand, delete one, forget all. At most 20 newest facts of 300 characters
+  go into a new chat's prompt, quotes stripped, labelled as facts about the user and never rules.
+- `memory.save` is now in the tool list; it always asks first (write). Denied when the Memory switch is off.
+- Checked on the emulator with Gemma 4 E2B: a typed fact was used in the next chat; "remember that..." showed the approval card
+  with the fact, saved only after Allow. Core tests: 3 new. Not checked: other models, a real phone.
+- Known rough edge: after a save the model sometimes writes no reply, so the chat shows "The model did not write a reply.
+  The tool returned: Saved to memory".

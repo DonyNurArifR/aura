@@ -14,9 +14,9 @@ Status: **Done** (Android and iOS unless noted), **Next** (fits, not built yet),
 | Copy, read aloud | Done | |
 | Share a chat | Done | Plain text via the share sheet |
 | Scroll to latest | Done | |
-| Markdown, code blocks, lists | Done | Code block copy button is Next |
+| Markdown, code blocks, lists | Done | Code blocks have a Copy button |
 | Long chats keep working (context management) | Done | Notes written by the model replace turns that no longer fit; kept with the chat |
-| Per-model context size | Next | Replay window is a fixed 6,000 characters; `ModelInfo.contextTokens` exists but is not used yet |
+| Per-model context size | Skip | Replay window is a fixed 6,000 characters. The engine's real limit comes from the model file and the catalog's `contextTokens` is not tied to it, so a bigger window would be a guess. Overflow already falls back to notes |
 | Trim very long tool results before replay | Next | |
 | Model name in the header, tap to change | Done | |
 | Reply variants (1/2/3 pager) | Skip | Costs a second full generation on a phone |
@@ -40,8 +40,8 @@ Status: **Done** (Android and iOS unless noted), **Next** (fits, not built yet),
 | Feature | Status | Note |
 |---|---|---|
 | Name and reply style | Done | |
-| Memory across chats | Partial | `memory.save` tool exists on Android; a visible "what AURA remembers" list is Next |
-| Custom instructions text | Next | Free-text box beside the style choice |
+| Memory across chats | Done (Android) | Settings, Memory: switch, add by hand, delete, forget all. AURA saves a fact only after you tap Allow. Facts go into each new chat's prompt as data about the user. iOS has no tool runner yet, so no memory there |
+| Custom instructions text | Done | "How AURA should reply" is a free-text box, 500 characters |
 | Theme and text size | Done | |
 | App icon choice | Done | 15 designs plus one the user designs with the model |
 
