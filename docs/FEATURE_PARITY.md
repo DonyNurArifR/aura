@@ -1,0 +1,72 @@
+# Chat feature parity: Claude, ChatGPT, Gemini
+
+Written 2026-12-23 from what the three apps are known to offer (not from screenshots of each app today, so a
+newer feature may be missing). Rule: copy patterns, not branding, and never at the cost of "stays on the device".
+
+Status: **Done** (Android and iOS unless noted), **Next** (fits, not built yet), **Skip** (does not fit a local app, reason given).
+
+## Conversation
+| Feature | Status | Note |
+|---|---|---|
+| Streaming replies, stop button | Done | |
+| Regenerate | Done | Replaces the reply; no side-by-side variants |
+| Edit a sent message and resend | Done | Drops what followed, as the others do |
+| Copy, read aloud | Done | |
+| Share a chat | Done | Plain text via the share sheet |
+| Scroll to latest | Done | |
+| Markdown, code blocks, lists | Done | Code block copy button is Next |
+| Long chats keep working (context management) | Done | Notes written by the model replace turns that no longer fit; kept with the chat |
+| Per-model context size | Next | Replay window is a fixed 6,000 characters; `ModelInfo.contextTokens` exists but is not used yet |
+| Trim very long tool results before replay | Next | |
+| Model name in the header, tap to change | Done | |
+| Reply variants (1/2/3 pager) | Skip | Costs a second full generation on a phone |
+| Branching from an earlier message | Skip | Edit-and-resend covers the common case |
+| Suggested follow-up questions | Skip | Extra generation per reply; drains battery for little value |
+| Thinking / reasoning display | Done | Reasoning is hidden; only the answer shows |
+
+## Chats
+| Feature | Status | Note |
+|---|---|---|
+| Chat list on the left, search, date groups | Done | |
+| Rename, pin, delete | Done | |
+| Temporary chat | Done | Nothing saved |
+| Auto-generated titles | Next | Now the first message; a model title would need a second generation, so only when idle |
+| Archive | Skip | Delete and pin cover it |
+| Folders / Projects with shared instructions | Skip for now | Personalize holds global instructions; per-project is Next after V2 |
+| Export all chats | Done | |
+| Cloud sync across devices | Skip | Breaks "stays on the device" |
+
+## Personalization
+| Feature | Status | Note |
+|---|---|---|
+| Name and reply style | Done | |
+| Memory across chats | Partial | `memory.save` tool exists on Android; a visible "what AURA remembers" list is Next |
+| Custom instructions text | Next | Free-text box beside the style choice |
+| Theme and text size | Done | |
+| App icon choice | Done | 15 designs plus one the user designs with the model |
+
+## Input
+| Feature | Status | Note |
+|---|---|---|
+| Voice dictation | Done | |
+| Voice conversation mode | Skip for now | Needs on-device speech in both directions end to end |
+| Image / file attachments | Skip for now | Vision path is untested, and file text must stay untrusted data |
+| Camera, screen share | Skip | V3 territory |
+
+## Online features
+| Feature | Status | Note |
+|---|---|---|
+| Web search, browsing, deep research | Skip | Sends the user's words off the device |
+| Image generation | Skip | Not feasible on-device at useful quality |
+| Accounts, sign-in, subscriptions | Skip | No server |
+| Artifacts / Canvas | Skip | |
+| Code execution | Skip | "No arbitrary LLM-generated code execution" is a security rule |
+
+## Agent (what Gemini and Siri do on a phone)
+| Feature | Status | Note |
+|---|---|---|
+| Notes | Done | |
+| Calendar, alarms, timers | Done | Android; iOS has no tool runner yet |
+| Contacts, calls, messages | Done | Android; hand-off only, never sends by itself |
+| Third-party apps | Next (V3) | |
+| Per-tool permission screen | Next | Today: one switch per app group in Settings |

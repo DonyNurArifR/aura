@@ -44,6 +44,8 @@ final class AppModel {
     }
 
     var ready: Bool { activeID != nil && status == nil }
+    /// The name of the model that answers, or nil when none is chosen (or in the scripted demo).
+    var activeName: String? { scripted ? nil : find(activeID)?.name }
 
     @ObservationIgnored private let store: ModelStore
     @ObservationIgnored private let imports: ImportedModels
