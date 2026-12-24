@@ -23,7 +23,7 @@ This is V1 of a local alternative to cloud assistants: V2 will automate built-in
 The only network use is downloading models from Hugging Face. V1 asks for no access to your calendar, contacts or files. The code for phone tools is in the repository and is not switched on.
 
 ## Run it
-Needs Android Studio (for its JDK) and Android SDK platform 37.2. Android 12 or newer.
+Needs Android Studio (for its JDK) and Android SDK platform 37.2. Android 13 or newer.
 
 ```sh
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"

@@ -51,7 +51,6 @@ class EmbedderDeviceTest {
 
     @Test
     fun flightQueryRanksFlightAboveRecipeOnCharms() = runBlocking {
-        assumeTrue("Charms needs Android 13", android.os.Build.VERSION.SDK_INT >= 33)
         val dir = File(context.cacheDir, "charms-e2e").apply { deleteRecursively() }
         val store = com.aura.app.live.CharmsVectorStore(dir)
         try {

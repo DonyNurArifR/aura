@@ -1,6 +1,5 @@
 package com.aura.app
 
-import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.aura.app.live.CharmsVectorStore
@@ -10,7 +9,6 @@ import com.aura.core.SemanticIndex
 import com.aura.core.VectorStoreChecks
 import kotlinx.coroutines.runBlocking
 import org.junit.After
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,7 +21,6 @@ class CharmsVectorStoreTest {
     private val opened = mutableListOf<CharmsVectorStore>()
 
     @Before fun setUp() {
-        assumeTrue("Charms needs Android 13", Build.VERSION.SDK_INT >= 33)
         root.deleteRecursively()
     }
 

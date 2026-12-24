@@ -338,27 +338,25 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
     private val vectorLock = Mutex()
 
     /**
-     * Where search keeps its vectors: Charms on Android 13 and newer, the file store on older phones or if Charms cannot
-     * start (its native library fails to load, the folder is locked, the data is unreadable). Chosen once per run.
+     * Where search keeps its vectors: Charms, or the file store if Charms cannot start (its native library fails to load, the
+     * folder is locked, the data is unreadable). Chosen once per run.
      */
     suspend fun vectorStore(): VectorStore = vectorLock.withLock {
         vectors ?: openVectorStore().also { vectors = it }
     }
 
     private suspend fun openVectorStore(): VectorStore {
-        if (android.os.Build.VERSION.SDK_INT >= 33) {
-            val charms = CharmsVectorStore(File(context.filesDir, "charms"))
-            try {
-                charms.hashes() // opens the database now, so a failure falls back here and not in the middle of a search
-                android.util.Log.i("AuraSearch", "Vector store: Charms")
-                return charms
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                // Only the kind of failure is logged, never anything from the user's data.
-                android.util.Log.w("AuraSearch", "Charms did not start (${e::class.java.simpleName}); using the file store")
-                runCatching { charms.close() }
-            }
+        val charms = CharmsVectorStore(File(context.filesDir, "charms"))
+        try {
+            charms.hashes() // opens the database now, so a failure falls back here and not in the middle of a search
+            android.util.Log.i("AuraSearch", "Vector store: Charms")
+            return charms
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            // Only the kind of failure is logged, never anything from the user's data.
+            android.util.Log.w("AuraSearch", "Charms did not start (${e::class.java.simpleName}); using the file store")
+            runCatching { charms.close() }
         }
         android.util.Log.i("AuraSearch", "Vector store: file")
         return FileVectorStore(File(context.filesDir, "index.txt"))

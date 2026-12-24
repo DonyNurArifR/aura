@@ -1,6 +1,6 @@
 # Vector store: Charms behind a `VectorStore` interface
 
-Status: **Charms v1.3.1 is used by the Android live build on Android 13 and newer.** Older phones, and any phone where Charms cannot start, use the file store. iOS has no search yet.
+Status: **Charms v1.3.1 is the vector store of the Android live build (minimum Android 13).** If Charms cannot start, the file store is used. iOS has no search yet.
 
 Charms is the user's own embedded vector database (Apache-2.0): https://github.com/DonyNurArifR/charms (see its `docs/ANDROID.md`).
 
@@ -13,7 +13,7 @@ Charms is the user's own embedded vector database (Apache-2.0): https://github.c
 | `FileVectorStore` | same file | Brute force, saved to `index.txt`. The fallback and the reference |
 | `CharmsVectorStore` | `app/src/live/.../CharmsVectorStore.kt` | The same interface on Charms, in `files/charms` |
 | `VectorStoreChecks` | `core/src/contract/kotlin` | Checks every store must pass. Plain Kotlin, so it runs in a JVM test (`FileVectorStoreTest`) and on a device (`CharmsVectorStoreTest`) |
-| `LiveStore.vectorStore()` | `app/src/live/.../LiveStore.kt` | Picks Charms on API 33+, else (or on any failure to start) the file store; logs which one as `AuraSearch` |
+| `LiveStore.vectorStore()` | `app/src/live/.../LiveStore.kt` | Opens Charms, or the file store if it fails to start; logs which one as `AuraSearch` |
 
 `Embedder.modelId` names the embedding model. Vectors from different models cannot be compared, so when it changes the index empties itself and is rebuilt on the next search.
 
@@ -26,9 +26,9 @@ Charms is the user's own embedded vector database (Apache-2.0): https://github.c
 - `put` replaces an entry by deleting and adding it again (two steps). A crash between them loses that one vector; the next sync embeds it again.
 - `durable = true`: each write is synced before it returns.
 
-## Android 13 and the app's minimum
+## Android 13 is the minimum
 
-AURA supports Android 12 (API 31). Charms is built for API 33 and its manifest says `minSdk 33`. The live manifest overrides that (`tools:overrideLibrary="dev.charms"`), and the app only touches Charms when `Build.VERSION.SDK_INT >= 33`; otherwise it uses `FileVectorStore`. **Not tested on Android 12 or 12L**: the fallback is by code reading, and the emulator used is Android 16.
+Charms is built for API 33, so AURA's `minSdk` is 33 (Android 13 and newer; decided 2026-12-24). The earlier plan to keep Android 12 with a fallback was dropped. The file store is still the fallback if Charms fails to start on a phone (library fails to load, folder locked, data unreadable).
 
 ## Where the library comes from
 
@@ -39,7 +39,7 @@ AURA supports Android 12 (API 31). Charms is built for API 33 and its manifest s
 - `core`: the six `VectorStoreChecks` on `FileVectorStore`, plus index tests (re-embedding, model change, any store).
 - Emulator, Android 16, real Charms: the six checks, a `SemanticIndex` run (flight beats rent, removed passages never return, no passage text in the folder, model change rebuilds), and the real EmbeddingGemma 2 model ranking flight, recipe and rent passages correctly.
 - Emulator, signed **release** build (R8 on, not debuggable): a note was saved through the app, then `knowledge.search` found it from "when do I fly" and the log said `Vector store: Charms`.
-- Not checked: Android 12, a real phone, a large index (thousands of passages), battery, the speed of the first search after install (the model loads and every passage is embedded once).
+- Not checked: a real phone, a large index (thousands of passages), battery, the speed of the first search after install (the model loads and every passage is embedded once).
 
 ## Things found along the way
 
@@ -51,7 +51,7 @@ AURA supports Android 12 (API 31). Charms is built for API 33 and its manifest s
 - Calibrate the quantiser once there are 256 or more vectors.
 - Update the index when a note is saved, not at search time.
 - Prefer `knowledge.search` for questions about the user's own information.
-- Test on Android 12 and on a real phone.
+- Test on a real phone.
 - Add Charms to the licence list and `docs/SECURITY_REVIEW.md` (no network, where it stores data, not encrypted at rest).
 
 ## Rules any store must follow

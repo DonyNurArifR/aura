@@ -40,7 +40,7 @@ AURA cannot read WhatsApp, so journey 4 resumes only when the user says Steven a
 - Targets (to be measured, not yet measured): first token under 3 s, model load under 15 s, on an 8 GB phone.
 
 ## Constraints
-Android 12+ (minSdk 31, provisional until LiteRT-LM's minimum is checked). Models need 6 to 12 GB RAM. No public API for reading WhatsApp. Calls go through `ACTION_DIAL`. Files go through the Storage Access Framework. See `docs/RESEARCH.md`.
+Android 13+ (minSdk 33, the minimum of Charms, the vector database). Models need 6 to 12 GB RAM. No public API for reading WhatsApp. Calls go through `ACTION_DIAL`. Files go through the Storage Access Framework. See `docs/RESEARCH.md`.
 
 ## Risk register
 | Risk | Impact | Response |
