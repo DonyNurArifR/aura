@@ -92,6 +92,67 @@ class AgentRuntimeTest {
         assertEquals("You have a stand-up.", r.state.value.lastText())
     }
 
+    @Test fun aLongToolResultIsCutBeforeItGoesBackToTheModel() = runTest {
+        val long = FakeTool("calendar.get_events") { ToolResult.Success("x".repeat(10_000)) }
+        val chat = FakeChat(call("calendar.get_events", *readArgs), text("Done."))
+        val r = runtime(chat, tools = listOf(long))
+        r.send("calendar?"); advanceUntilIdle()
+        val sent = chat.toolResults.single().single().second
+        assertTrue(sent.length < 3_300 && "cut" in sent, sent.length.toString())
+        // The step keeps the full result for the screen.
+        assertEquals(ToolResult.Success("x".repeat(10_000)), r.state.value.only().steps.single().result)
+    }
+
+    @Test fun swappingTheModelMidChatKeepsTheConversationGoing() = runTest {
+        val first = FakeChat(text("Biscuit is three."))
+        val second = FakeChat(text("Biscuit is the cat you told me about."))
+        val chats = ArrayDeque(listOf(first, second))
+        val seeded = mutableListOf<List<Message>>()
+        lateinit var r: AgentRuntime
+        r = AgentRuntime(
+            scope = CoroutineScope(StandardTestDispatcher(testScheduler)),
+            openChat = { _ -> seeded += r.history(); chats.removeFirst() },
+            tools = listOf(read),
+            policy = { PolicyEngine(emptyMap()) },
+        )
+        r.send("My cat is Biscuit, 3 years old."); advanceUntilIdle()
+        r.reset() // what choosing another model does
+        assertTrue(first.closed)
+        r.send("Who is Biscuit?"); advanceUntilIdle()
+        // The new model got the earlier exchange to start from, and answered the new question.
+        assertEquals(listOf("My cat is Biscuit, 3 years old.", "Biscuit is three."), seeded.last().map { it.text })
+        assertEquals(listOf("Who is Biscuit?"), second.userTexts)
+        assertEquals("Biscuit is the cat you told me about.", r.state.value.lastText())
+        assertTrue(r.state.value.messages.size == 4)
+    }
+
+    @Test fun swappingTheModelWhileItIsAnsweringKeepsWhatWasWritten() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val slow = object : ModelChat {
+            override fun send(userText: String): Flow<ModelOutput> = flow {
+                emit(ModelOutput.Text("Half an ans"))
+                gate.await()
+                emit(ModelOutput.Text("wer."))
+            }
+            override fun sendToolResults(results: List<Pair<String, String>>): Flow<ModelOutput> = flow {}
+            override fun close() {}
+        }
+        val next = FakeChat(text("Fine."))
+        val chats = ArrayDeque(listOf<ModelChat>(slow, next))
+        val r = AgentRuntime(
+            scope = CoroutineScope(StandardTestDispatcher(testScheduler)),
+            openChat = { _ -> chats.removeFirst() },
+            tools = listOf(read),
+            policy = { PolicyEngine(emptyMap()) },
+        )
+        r.send("tell me"); advanceUntilIdle()
+        r.reset(); advanceUntilIdle()
+        assertTrue(r.state.value.messages.none { it.streaming })
+        r.send("go on"); advanceUntilIdle()
+        assertEquals("Fine.", r.state.value.lastText())
+        assertEquals(TaskStatus.COMPLETED, r.state.value.tasks.last().status)
+    }
+
     @Test fun writeWaitsForApprovalAndRunsExactlyTheApprovedArguments() = runTest {
         val r = runtime(FakeChat(call("calendar.create_event", *createArgs), text("Done.")))
         r.send("book it"); advanceUntilIdle()

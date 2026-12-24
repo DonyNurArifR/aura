@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -135,13 +136,25 @@ fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: (() -> Unit)
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(start = if (onMenu != null) 8.dp else Margin, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (onMenu != null) IconButton(onClick = onMenu) { Icon(Icons.Outlined.Menu, contentDescription = "Menu") }
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(horizontal = if (onMenu != null) 4.dp else 0.dp),
-            )
+            Column(Modifier.weight(1f).padding(horizontal = if (onMenu != null) 4.dp else 0.dp)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+                // Which model answers; one tap opens the list to change it, as in the other chat apps.
+                st.models.firstOrNull { it.id == st.activeModelId }?.let { active ->
+                    Text(
+                        active.displayName,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.clickable(onClickLabel = "Change model", onClick = onModels).heightIn(min = 24.dp),
+                    )
+                }
+            }
             // A shortcut for the most common action; hidden while there is nothing to leave.
             if (messages.isNotEmpty() && !working) {
                 IconButton(onClick = { repository.newChat() }) { Icon(Icons.Outlined.Edit, contentDescription = "New chat") }
@@ -358,7 +371,7 @@ private fun toolLabel(tool: String) = when (tool) {
     "notes.create" -> "Create a note"
     "notes.update" -> "Change a note"
     "notes.delete" -> "Delete a note"
-    else -> tool
+    else -> com.aura.core.ToolCatalog.byName(tool)?.description ?: tool
 }
 
 @Composable

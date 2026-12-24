@@ -9,10 +9,14 @@ public struct Chat: Identifiable, Equatable, Codable, Sendable {
     public var pinned: Bool
     /// True once the user typed the title, so new messages no longer replace it.
     public var renamed: Bool
+    /// Notes about the earlier part of a long chat, written by the model, and the last message they cover.
+    public var summary: String
+    public var summaryThrough: UUID?
 
-    public init(id: UUID = UUID(), title: String, updated: Date, messages: [Message], pinned: Bool = false, renamed: Bool = false) {
+    public init(id: UUID = UUID(), title: String, updated: Date, messages: [Message], pinned: Bool = false, renamed: Bool = false,
+                summary: String = "", summaryThrough: UUID? = nil) {
         self.id = id; self.title = title; self.updated = updated; self.messages = messages
-        self.pinned = pinned; self.renamed = renamed
+        self.pinned = pinned; self.renamed = renamed; self.summary = summary; self.summaryThrough = summaryThrough
     }
 
     /// Files saved before pinning and renaming existed have neither key.
@@ -24,6 +28,8 @@ public struct Chat: Identifiable, Equatable, Codable, Sendable {
         messages = try c.decode([Message].self, forKey: .messages)
         pinned = try c.decodeIfPresent(Bool.self, forKey: .pinned) ?? false
         renamed = try c.decodeIfPresent(Bool.self, forKey: .renamed) ?? false
+        summary = try c.decodeIfPresent(String.self, forKey: .summary) ?? ""
+        summaryThrough = try c.decodeIfPresent(UUID.self, forKey: .summaryThrough)
     }
 }
 
@@ -48,7 +54,7 @@ public final class ChatRepository {
         chats = Self.read(file).sorted { $0.updated > $1.updated }
         if let newest = chats.first {
             currentID = newest.id
-            session.load(newest.messages)
+            session.load(newest.messages, summary: newest.summary, summaryThrough: newest.summaryThrough)
         }
         session.onChange = { [weak self] in self?.sync() }
     }
@@ -73,7 +79,7 @@ public final class ChatRepository {
         leave()
         temporary = false
         currentID = id
-        session.load(chat.messages)
+        session.load(chat.messages, summary: chat.summary, summaryThrough: chat.summaryThrough)
     }
 
     public func delete(_ id: UUID) {
@@ -141,12 +147,16 @@ public final class ChatRepository {
         let messages = Array(session.messages.filter { !$0.streaming && !$0.text.isEmpty }.suffix(Self.messageLimit))
         if messages.isEmpty { return }
         let saved = chats.first { $0.id == currentID }
-        if saved?.messages == messages { return }
+        // The notes count only while the message they end at is still saved with the chat.
+        let notes = messages.contains { $0.id == session.summaryThrough } ? session.summary : ""
+        let through = notes.isEmpty ? nil : session.summaryThrough
+        if saved?.messages == messages && saved?.summary == notes && saved?.summaryThrough == through { return }
         let chat = Chat(
             id: saved?.id ?? UUID(),
             title: saved?.renamed == true ? saved!.title : Self.title(messages),
             updated: Date(), messages: messages,
-            pinned: saved?.pinned ?? false, renamed: saved?.renamed ?? false
+            pinned: saved?.pinned ?? false, renamed: saved?.renamed ?? false,
+            summary: notes, summaryThrough: through
         )
         currentID = chat.id
         chats.removeAll { $0.id == chat.id }

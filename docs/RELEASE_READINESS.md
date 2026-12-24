@@ -119,3 +119,22 @@ Checked on the emulator with the real Gemma 4 E2B: contacts permission prompt ap
 Fixed on the way: the old message card showed only the contact name and not the text; the "model gave no answer" fallback now reads "did not write a reply. The tool returned: ...".
 
 Not verified: `phone.dial` and WhatsApp on a device in this session (they have device tests from before), the timer in a real clock app, other models' tool calling, a real phone, iOS (none of these exist on iOS yet), messages to a number the model made up (the number must come from a contacts search, which the runtime checks).
+
+## Chat compaction and model name in the header (2026-12-23)
+- When a chat outgrows what the model can be given, the on-device model writes short notes about the older turns
+  (extending earlier notes, capped at 1,200 characters, quotes and backslashes removed). They are saved with the chat,
+  ignored if the chat is edited back past the point they cover, and sent to the model labelled as data, never rules.
+  Also used when the model reports its context is full. Android and iOS.
+- Checked: core tests (9 new), repository tests (2 new), Swift tests (9 new), connected demo UI tests, iOS build.
+  On the emulator with Gemma 4 E2B: a 6-turn chat was reopened, the notes held the cat's name and age, and the
+  reply after the cutoff used them. Not checked: a real phone, other models, notes written by a model that thinks.
+- Chat header shows the active model name; tap opens Models. Feature list with decisions: `docs/FEATURE_PARITY.md`.
+
+## Memory (2026-12-23, Android only)
+- Settings, Memory: on/off switch, add a fact by hand, delete one, forget all. At most 20 newest facts of 300 characters
+  go into a new chat's prompt, quotes stripped, labelled as facts about the user and never rules.
+- `memory.save` is now in the tool list; it always asks first (write). Denied when the Memory switch is off.
+- Checked on the emulator with Gemma 4 E2B: a typed fact was used in the next chat; "remember that..." showed the approval card
+  with the fact, saved only after Allow. Core tests: 3 new. Not checked: other models, a real phone.
+- Known rough edge: after a save the model sometimes writes no reply, so the chat shows "The model did not write a reply.
+  The tool returned: Saved to memory".

@@ -29,7 +29,7 @@ import com.aura.app.ui.components.SwitchRow
 import com.aura.app.ui.components.ChoiceRow
 
 @Composable
-fun SettingsScreen(repository: ChatRepository, store: AppStore, onBack: () -> Unit, onIcon: () -> Unit = {}, onPersonalize: () -> Unit = {}) {
+fun SettingsScreen(repository: ChatRepository, store: AppStore, onBack: () -> Unit, onIcon: () -> Unit = {}, onPersonalize: () -> Unit = {}, onMemory: () -> Unit = {}) {
     val s by store.state.collectAsStateWithLifecycle()
     val chats by repository.chats.collectAsStateWithLifecycle()
     var confirming by remember { mutableStateOf(false) }
@@ -43,6 +43,11 @@ fun SettingsScreen(repository: ChatRepository, store: AppStore, onBack: () -> Un
                 "Personalize",
                 if (s.settings.callMe.isEmpty() && s.settings.replyStyle.isEmpty()) "Your name and how AURA should reply" else "On",
                 onClick = onPersonalize,
+            )
+            ListRow(
+                "Memory",
+                if (!s.settings.memoryEnabled) "Off" else if (s.memories.isEmpty()) "Facts AURA keeps about you" else "${s.memories.size} remembered",
+                onClick = onMemory,
             )
             SectionLabel("Appearance")
             ChoiceRow("Theme", listOf("System" to "system", "Light" to "light", "Dark" to "dark"), s.settings.theme) { v ->

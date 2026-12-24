@@ -50,6 +50,29 @@ class ChatRepositoryTest {
         assertEquals(listOf("pears", "You said: pears"), restarted.firstLines())
     }
 
+    @Test fun notesAboutAnOldPartOfAChatAreKeptAndComeBack() = runTest {
+        val file = File(folder.root, "chats.json")
+        val repository = repository(file)
+        repository.session.send("apples"); advanceUntilIdle()
+        val first = repository.session.state.value.messages.first { it.role == com.aura.core.Role.AGENT }
+        repository.session.load(repository.session.state.value.messages, "The user talked about apples.", first.id)
+        repository.session.send("pears"); advanceUntilIdle()
+        assertEquals("The user talked about apples.", repository.chats.value.single().summary)
+
+        val restarted = repository(file)
+        assertEquals("The user talked about apples.", restarted.session.summary())
+        assertEquals(first.id, restarted.chats.value.single().summaryThrough)
+    }
+
+    @Test fun aChatFileWithoutNotesStillLoads() = runTest {
+        val file = File(folder.root, "chats.json")
+        file.writeText("""[{"id":1,"title":"old","updated":5,"messages":[{"id":"m1","role":"USER","text":"hi"},{"id":"m2","role":"AGENT","text":"hello"}]}]""")
+        val repository = repository(file)
+        assertEquals("", repository.chats.value.single().summary)
+        assertEquals("", repository.session.summary())
+        assertEquals(2, repository.session.state.value.messages.size)
+    }
+
     @Test fun switchingWhileAReplyIsBeingWrittenNeverMixesChats() = runTest {
         val repository = repository(null)
         repository.session.send("first"); advanceUntilIdle()

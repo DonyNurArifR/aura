@@ -115,6 +115,7 @@ private fun ModelRows(model: ModelInfo, s: StoreState, store: AppStore, recommen
             InstallState.Verifying -> Unit
             InstallState.Installed -> {
                 if (s.activeModelId != model.id) SecondaryButton("Use") { store.select(model.id) }
+                else QuietButton("Unload") { store.unload() }
                 QuietButton("Remove", danger = true, onClick = onRemove)
             }
         }

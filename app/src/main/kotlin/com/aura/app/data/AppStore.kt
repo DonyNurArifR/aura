@@ -71,6 +71,10 @@ interface AppStore {
     fun cancelInstall(id: String)
     fun remove(id: String)
     fun select(id: String)
+    /** Frees the loaded model's memory but keeps its file; "Use" loads it again. */
+    fun unload()
+    /** Remembers a fact the user typed. Ignored when empty. */
+    fun addMemory(text: String)
     fun deleteMemory(id: String)
     fun clearMemories()
     fun toggleSource(id: String)

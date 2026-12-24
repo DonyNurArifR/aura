@@ -72,6 +72,8 @@ struct ModelsView: View {
             case .installed:
                 if model.activeID != entry.id {
                     Button("Use") { model.select(entry.id) }.buttonStyle(Pill()).accessibilityIdentifier("use_\(entry.id)")
+                } else if !model.scripted {
+                    Button("Unload") { model.unload() }.buttonStyle(Pill()).accessibilityIdentifier("unload_\(entry.id)")
                 }
                 Button("Remove", role: .destructive) { removing = entry }
                     .foregroundStyle(Theme.danger).accessibilityIdentifier("remove_\(entry.id)")

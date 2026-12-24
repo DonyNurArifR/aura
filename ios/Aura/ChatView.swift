@@ -31,9 +31,15 @@ struct ChatView: View {
                     Button(action: onMenu) { Image(systemName: "line.3.horizontal").frame(width: 44, height: 44) }
                         .accessibilityLabel("Menu")
                 }
-                Text(title).font(.headline).lineLimit(1)
-                    .padding(.horizontal, onMenu == nil ? 0 : 4)
-                    .accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title).font(.headline).lineLimit(1).accessibilityAddTraits(.isHeader)
+                    // Which model answers; one tap opens the list to change it, as in the other chat apps.
+                    if let active = model.activeName {
+                        Button(action: onModels) { Text(active).font(.footnote).foregroundStyle(Theme.muted).lineLimit(1) }
+                            .accessibilityLabel("Model \(active). Change model")
+                    }
+                }
+                .padding(.horizontal, onMenu == nil ? 0 : 4)
                 Spacer(minLength: 8)
                 // A shortcut for the most common action; hidden while there is nothing to leave.
                 if !session.messages.isEmpty && !session.working {

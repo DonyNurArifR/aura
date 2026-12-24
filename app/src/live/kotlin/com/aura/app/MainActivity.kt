@@ -63,9 +63,10 @@ class AuraApp : Application() {
         lateinit var runtime: AgentRuntime
         runtime = AgentRuntime(
             scope = scope,
-            openChat = { store.openChat(it, runtime.history()) },
+            openChat = { store.openChat(it, runtime.history(), runtime.summary()) },
+            summarize = store::summarize,
             tools = noteTools(store.notes) + calendarTools(this@AuraApp) + clockTools(this@AuraApp, ::isForeground) +
-                contactsTools(this@AuraApp) + commsTools(this@AuraApp, ::isForeground),
+                contactsTools(this@AuraApp) + commsTools(this@AuraApp, ::isForeground) + store.memoryTool,
             policy = store::runtimePolicy,
         )
         store.beforeModelChange = runtime::reset
