@@ -107,6 +107,8 @@ class ModelStore(private val dir: File) {
                         if (n < 0) break
                         out.write(buf, 0, n)
                         received += n
+                        // A server that keeps sending past the promised size must not fill the disk.
+                        if (received > total) break
                         val percent = (received * 100 / total).toInt()
                         if (percent > lastPercent) {
                             lastPercent = percent

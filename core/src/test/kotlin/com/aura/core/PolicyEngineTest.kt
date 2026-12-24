@@ -31,4 +31,10 @@ class PolicyEngineTest {
         assertEquals(Decision.ASK, decide(send, Policy.AUTONOMOUS))
         assertEquals(Decision.ASK, decide(delete, Policy.AUTONOMOUS))
     }
+
+    @Test fun savingAMemoryAlwaysAsksEvenWhenWritesAreAutonomous() {
+        val memory = ToolCatalog.byName("memory.save")!!
+        assertEquals(Decision.ASK, decide(memory, Policy.AUTONOMOUS))
+        assertEquals(Decision.DENY, decide(memory, Policy.DENIED))
+    }
 }

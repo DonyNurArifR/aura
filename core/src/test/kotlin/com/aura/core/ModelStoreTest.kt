@@ -105,6 +105,16 @@ class ModelStoreTest {
         assertTrue(dir.listFiles()!!.isEmpty())
     }
 
+    @Test fun aServerThatSendsMoreThanPromisedIsStoppedAndTheFileDiscarded() {
+        val store = ModelStore(dir)
+        val a = artifact(size = 100_000) // the server sends 300,000
+        val states = install(store, a)
+        assertTrue(states.last() is InstallState.Failed, states.last().toString())
+        assertTrue((states.last() as InstallState.Failed).reason.contains("larger"))
+        assertTrue(!store.isInstalled(a))
+        assertTrue(dir.listFiles().orEmpty().none { it.length() > 100_000 + 64 * 1024 })
+    }
+
     @Test fun catalogIsPinnedByCommitAndHash() {
         for (e in ModelCatalog.entries) {
             assertTrue(Regex("/resolve/[0-9a-f]{40}/").containsMatchIn(e.artifact.url), e.artifact.url)

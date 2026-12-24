@@ -37,6 +37,9 @@ android {
 }
 kotlin { jvmToolchain(21) }
 dependencies {
+    // Guava arrives through other libraries at 33.5.0-android, which has an advisory (GHSA-xxph-c9ww-hj94: memory allocation when
+    // deserialising Java objects from untrusted bytes; AURA never does that). Raise it anyway.
+    constraints { implementation("com.google.guava:guava:33.7.2-android") { because("GHSA-xxph-c9ww-hj94") } }
     implementation(project(":core"))
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.21.0")
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))

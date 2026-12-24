@@ -19,7 +19,7 @@ Charms is the user's own embedded vector database (Apache-2.0): https://github.c
 
 ## What the app does with Charms
 
-- Charms stores an id, a vector and a text per record. AURA stores **no text**: the text is empty. The id is 60 bits of a hash of the passage id, and the passage id hash and the text hash are kept as metadata `k` and `h`. Deleting a note or fact therefore leaves nothing readable behind, and the next search removes its vector.
+- Charms stores an id, a vector and a text per record. AURA stores **no text**: the text is empty. The id is 60 bits of a hash of the passage id, and the passage id hash and the text hash are kept as metadata `k` and `h`. Deleting a note or fact therefore leaves nothing readable behind, and the next search removes its vector. The vectors themselves keep the meaning of the text and some methods can recover part of it, so the index is as sensitive as the notes (see `docs/SECURITY_REVIEW.md`, review 2, #14).
 - Charms has no "list all ids" call. The store lists everything with a search for `topK = count`, which Charms returns in full.
 - `bitWidth = 4` (best recall). The quantiser is not calibrated yet; Charms says calibrating on at least 256 vectors improves recall. Follow-up.
 - Scores are Charms' quantised inner products: close to cosine for unit vectors (the embedder normalises), not exact.
@@ -52,14 +52,14 @@ Charms is built for API 33, so AURA's `minSdk` is 33 (Android 13 and newer; deci
 - Update the index when a note is saved, not at search time.
 - Prefer `knowledge.search` for questions about the user's own information.
 - Test on a real phone.
-- Add Charms to the licence list and `docs/SECURITY_REVIEW.md` (no network, where it stores data, not encrypted at rest).
+- Add Charms to the licence list. Security: see `docs/SECURITY_REVIEW.md`, review 2, #14 and #18.
 
 ## Rules any store must follow
 
 Written on `VectorStore` and checked by `VectorStoreChecks`:
 
 - Runs on the device, no network calls.
-- Stores only keys, hashes, vectors and a version tag. No passage text, labels or file paths.
+- Stores only keys, hashes, vectors and a version tag. No readable passage text, labels or file paths (vectors still carry meaning).
 - `nearest` is best first; scores are inner products, equal to cosine because vectors are unit length.
 - One vector size per store; after `clear` the size may change.
 - Writes are all or nothing as far as the database allows (see `put` above).
