@@ -23,6 +23,9 @@ data class Settings(
     val maxToolSteps: Int = 8,
     val useGpu: Boolean = true,
     val speakReplies: Boolean = false,
+    /** Id of the voice model used to listen and to speak. Empty means the phone's own recogniser or voice. */
+    val listenModel: String = "",
+    val speakModel: String = "",
     /** After the first reply, the model writes a short title for the chat. Uses the model for a few seconds, only while nothing else is running. */
     val autoTitle: Boolean = true,
     /** V2: lets the model search, create, change and delete notes. Off until the user turns it on. */
@@ -58,6 +61,8 @@ data class StoreState(
     val modelStatus: String? = null,
     /** What the last model file import is doing or why it failed. */
     val importStatus: String? = null,
+    /** Install state of each voice model. Empty when this build has no voice. */
+    val voiceInstalls: Map<String, InstallState> = emptyMap(),
 )
 
 /** Everything the screens read and change, apart from the conversation itself. */
@@ -83,6 +88,15 @@ interface AppStore {
     fun deleteNote(id: String)
     /** Re-reads the notes from storage. */
     fun refreshNotes() = Unit
+    fun installVoice(id: String) = Unit
+    fun cancelVoice(id: String) = Unit
+    fun removeVoice(id: String) = Unit
+    /** Makes an installed voice model the one used for its kind (listening or speaking). */
+    fun useVoice(id: String) = Unit
+    /** Text for recorded speech, or null when no listening model is ready or nothing was understood. */
+    suspend fun hear(samples: FloatArray, sampleRate: Int): String? = null
+    /** Audio for [text], or null when no speaking model is ready. */
+    suspend fun say(text: String): com.aura.core.SpokenAudio? = null
     /** Why this model cannot be installed on this device (too little memory or storage), or null. */
     fun unavailableReason(id: String): String? = null
     /** Has the chosen model draw an icon from the user's words. Nothing leaves the device. */

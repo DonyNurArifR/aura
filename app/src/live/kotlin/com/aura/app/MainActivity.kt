@@ -9,6 +9,11 @@ import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.AudioTrack
+import android.media.MediaRecorder
 import android.speech.tts.TextToSpeech
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -19,6 +24,18 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import com.aura.core.Endpointer
+import com.aura.core.InstallState
+import com.aura.core.SpokenAudio
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.aura.app.data.ChatRepository
 import com.aura.app.data.NotesDb
 import com.aura.app.live.LiveStore
@@ -136,7 +153,14 @@ class MainActivity : ComponentActivity() {
         speechEngine = TextToSpeech(this) { status -> if (status == TextToSpeech.SUCCESS) setUpSpeech() }
         setContent {
             AuraThemed(this, app.store) {
-                CompositionLocalProvider(LocalPlatform provides platform.copy(speak = speak)) { AppNav(app.repository, app.store) }
+                val st by app.store.state.collectAsStateWithLifecycle()
+                fun ready(id: String) = id.isNotEmpty() && st.voiceInstalls[id] == InstallState.Installed
+                val shown = platform.copy(
+                    // The phone's own recogniser or voice stays as the fallback until a voice model is installed.
+                    listen = if (ready(st.settings.listenModel) || platform.listen != null) ::listen else null,
+                    speak = if (ready(st.settings.speakModel)) ::speakLocal else speak,
+                )
+                CompositionLocalProvider(LocalPlatform provides shown) { AppNav(app.repository, app.store) }
             }
         }
     }
@@ -166,6 +190,13 @@ class MainActivity : ComponentActivity() {
             microphone.launch(Manifest.permission.RECORD_AUDIO)
             return
         }
+        val st = app.store.state.value
+        val id = st.settings.listenModel
+        if (id.isNotEmpty() && st.voiceInstalls[id] == InstallState.Installed) {
+            listenLocal(onText)
+            return
+        }
+        if (!SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) return
         recognizer?.destroy()
         recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(this).apply {
             setRecognitionListener(object : RecognitionListener {
@@ -192,7 +223,101 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private var listenJob: Job? = null
+    private var stopListening = false
+
+    /**
+     * Records from the microphone only between a tap and the end of the sentence (or a second tap, or leaving the app), keeps the
+     * audio in memory, and hands it to the on-device model. Nothing is written to disk or sent anywhere.
+     */
+    private fun listenLocal(onText: (String) -> Unit) {
+        if (listenJob?.isActive == true) {
+            stopListening = true // a second tap ends the recording
+            return
+        }
+        stopListening = false
+        listenJob = lifecycleScope.launch {
+            val rate = 16_000
+            val frame = rate * 30 / 1000
+            val minBuffer = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+            if (minBuffer <= 0) return@launch
+            val mic = try {
+                AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuffer, frame * 4))
+            } catch (e: SecurityException) {
+                return@launch
+            }
+            if (mic.state != AudioRecord.STATE_INITIALIZED) { mic.release(); return@launch }
+            val endpoint = Endpointer(rate)
+            Toast.makeText(this@MainActivity, "Listening", Toast.LENGTH_SHORT).show()
+            withContext(Dispatchers.IO) {
+                try {
+                    mic.startRecording()
+                    val pcm = ShortArray(frame)
+                    while (isActive && !endpoint.finished && !stopListening) {
+                        var read = 0
+                        while (read < frame) {
+                            val n = mic.read(pcm, read, frame - read)
+                            if (n <= 0) return@withContext
+                            read += n
+                        }
+                        endpoint.accept(FloatArray(frame) { pcm[it] / 32768f })
+                    }
+                } finally {
+                    mic.stop(); mic.release()
+                }
+            }
+            val audio = endpoint.audio()
+            if (endpoint.state == Endpointer.State.DONE_SILENT || audio.size < rate / 4) {
+                Toast.makeText(this@MainActivity, "Could not hear that", Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            Toast.makeText(this@MainActivity, "Understanding\u2026", Toast.LENGTH_SHORT).show()
+            val text = app.store.hear(audio, rate)
+            if (text.isNullOrBlank()) Toast.makeText(this@MainActivity, "Could not hear that", Toast.LENGTH_SHORT).show() else onText(text)
+        }
+    }
+
+    private val speechQueue = Channel<String>(Channel.UNLIMITED)
+    private var speechPlayer: Job? = null
+
+    /** Reads [text] aloud with the downloaded voice, one reply after another. */
+    private fun speakLocal(text: String) {
+        speechQueue.trySend(text)
+        if (speechPlayer?.isActive == true) return
+        speechPlayer = lifecycleScope.launch {
+            while (true) {
+                val next = speechQueue.tryReceive().getOrNull() ?: break
+                val audio = app.store.say(next) ?: continue
+                play(audio)
+            }
+        }
+    }
+
+    private suspend fun play(audio: SpokenAudio) {
+        val track = AudioTrack.Builder()
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+            .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setSampleRate(audio.sampleRate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+            .setBufferSizeInBytes(audio.samples.size * 4)
+            .setTransferMode(AudioTrack.MODE_STATIC)
+            .build()
+        try {
+            track.write(audio.samples, 0, audio.samples.size, AudioTrack.WRITE_BLOCKING)
+            track.play()
+            while (track.playState == AudioTrack.PLAYSTATE_PLAYING && track.playbackHeadPosition < audio.samples.size) delay(100)
+        } finally {
+            track.release()
+        }
+    }
+
+    override fun onStop() {
+        // The microphone never stays on in the background.
+        stopListening = true
+        super.onStop()
+    }
+
     override fun onDestroy() {
+        listenJob?.cancel()
+        speechPlayer?.cancel()
         recognizer?.destroy()
         speechEngine?.shutdown()
         speechEngine = null
