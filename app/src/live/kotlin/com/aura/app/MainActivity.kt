@@ -72,7 +72,10 @@ class AuraApp : Application() {
             policy = store::runtimePolicy,
         )
         store.beforeModelChange = runtime::reset
-        ChatRepository(runtime, File(filesDir, "chats.json"), scope)
+        ChatRepository(
+            runtime, File(filesDir, "chats.json"), scope,
+            titler = store::title, autoTitle = { store.state.value.settings.autoTitle },
+        )
     }
 }
 

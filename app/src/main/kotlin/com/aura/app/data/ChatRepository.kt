@@ -5,6 +5,8 @@ import com.aura.core.Message
 import com.aura.core.Role
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,10 +30,13 @@ data class Chat(
     /** Notes about the earlier part of a long chat, written by the model, and the id of the last message they cover. */
     val summary: String = "",
     val summaryThrough: String = "",
+    /** True once the model has named this chat (or tried and failed), so it is not asked again. */
+    val autoTitled: Boolean = false,
 )
 
 private const val MESSAGE_LIMIT = 200
 private const val TITLE_LIMIT = 48
+private const val IDLE_MS = 1_500L
 
 /**
  * Every saved chat, newest first, and which one the runtime holds. One private JSON file replaced
@@ -44,7 +49,13 @@ class ChatRepository(
     loaded: List<Chat> = read(file),
     private val clock: () -> Long = System::currentTimeMillis,
     io: CoroutineDispatcher = Dispatchers.IO,
+    /** Writes a title from the first question and reply, or returns null. Null means chats keep the first words of the question. */
+    private val titler: (suspend (String, String) -> String?)? = null,
+    private val autoTitle: () -> Boolean = { false },
 ) {
+    private val scope = scope
+    private var titleJob: Job? = null
+
     private val _chats = MutableStateFlow(loaded.sortedByDescending { it.updatedAtMs })
     val chats: StateFlow<List<Chat>> = _chats
 
@@ -152,6 +163,9 @@ class ChatRepository(
 
     /** Copies the finished messages on screen into their chat, creating it on the first one. */
     private fun sync() {
+        // Whatever the user is waiting for comes before a title: the model is never asked for two things at once.
+        val state = session.state.value
+        if (state.activeTask != null || state.messages.lastOrNull()?.role == Role.USER) titleJob?.cancel()
         if (_temporary.value) return
         val messages = session.state.value.messages
             .filter { !it.streaming && it.text.isNotBlank() }
@@ -161,23 +175,44 @@ class ChatRepository(
         val id = _currentId.value
         val saved = _chats.value.firstOrNull { it.id == id }
         // The notes count only while the message they end at is still saved with the chat.
-        val state = session.state.value
         val notes = if (messages.any { it.id == state.summaryThrough }) state.summary else ""
         val through = if (notes.isEmpty()) "" else state.summaryThrough
         if (saved?.messages == messages && saved.summary == notes && saved.summaryThrough == through) return
         val now = clock()
         val chat = Chat(
             id = saved?.id ?: maxOf(now, (_chats.value.maxOfOrNull { it.id } ?: 0) + 1),
-            title = if (saved?.renamed == true) saved.title else title(messages),
+            title = if (saved?.renamed == true || saved?.autoTitled == true) saved.title else title(messages),
             updatedAtMs = now,
             messages = messages,
             pinned = saved?.pinned == true,
             renamed = saved?.renamed == true,
+            autoTitled = saved?.autoTitled == true,
             summary = notes,
             summaryThrough = through,
         )
         _currentId.value = chat.id
         _chats.value = listOf(chat) + _chats.value.filterNot { it.id == chat.id }
+        titleWhenIdle(chat)
+    }
+
+    /**
+     * Once the first reply is in and nothing is running, asks the model for a title. A new message cancels it: the model
+     * is never asked for two things at once, and what the user is waiting for comes first.
+     */
+    private fun titleWhenIdle(chat: Chat) {
+        val ask = titler ?: return
+        if (session.state.value.activeTask != null || chat.messages.lastOrNull()?.role == Role.USER) return
+        if (chat.renamed || chat.autoTitled || !autoTitle() || titleJob?.isActive == true) return
+        val user = chat.messages.firstOrNull { it.role == Role.USER }?.text ?: return
+        val reply = chat.messages.firstOrNull { it.role == Role.AGENT && !it.notice }?.text ?: return
+        titleJob = scope.launch {
+            delay(IDLE_MS)
+            if (session.state.value.activeTask != null || _currentId.value != chat.id) return@launch
+            val named = ask(user, reply)
+            change(chat.id) { c ->
+                if (c.renamed) c else c.copy(title = named ?: c.title, autoTitled = true)
+            }
+        }
     }
 
     private fun title(messages: List<Message>): String {
@@ -206,6 +241,7 @@ class ChatRepository(
                         },
                         pinned = c.optBoolean("pinned"),
                         renamed = c.optBoolean("renamed"),
+                        autoTitled = c.optBoolean("autoTitled"),
                         summary = c.optString("summary", ""),
                         summaryThrough = c.optString("summaryThrough", ""),
                     )
@@ -220,7 +256,7 @@ class ChatRepository(
             val json = JSONArray(
                 chats.map { chat ->
                     JSONObject().put("id", chat.id).put("title", chat.title).put("updated", chat.updatedAtMs)
-                        .put("pinned", chat.pinned).put("renamed", chat.renamed)
+                        .put("pinned", chat.pinned).put("renamed", chat.renamed).put("autoTitled", chat.autoTitled)
                         .put("summary", chat.summary).put("summaryThrough", chat.summaryThrough).put(
                         "messages",
                         JSONArray(

@@ -390,6 +390,17 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
         return if (model != null && Capability.THINKING in model.capabilities) HiddenThinking(chat) else chat
     }
 
+    /** A tool-free chat that only names a conversation. */
+    private fun openTitleChat(): ModelChat? {
+        val current = loaded ?: return null
+        val chat = current.startChat(com.aura.core.ChatTitle.PROMPT, emptyList(), 0.3f, emptyList())
+        val model = _state.value.models.firstOrNull { it.id == _state.value.activeModelId }
+        return if (model != null && Capability.THINKING in model.capabilities) HiddenThinking(chat) else chat
+    }
+
+    /** A short title for a chat that begins with [user] and [reply], or null when the model cannot write one. */
+    suspend fun title(user: String, reply: String): String? = com.aura.core.ChatTitle.generate(user, reply, ::openTitleChat)
+
     /** Notes about [dropped] turns on top of the [previous] notes, or null when the model cannot write them. */
     suspend fun summarize(previous: String, dropped: List<Message>): String? =
         com.aura.core.Compaction.summarize(previous, dropped, ::openSummaryChat)

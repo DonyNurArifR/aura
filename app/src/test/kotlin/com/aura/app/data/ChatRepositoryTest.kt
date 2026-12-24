@@ -22,13 +22,17 @@ import kotlin.test.assertTrue
 class ChatRepositoryTest {
     @get:Rule val folder = TemporaryFolder()
 
-    private fun TestScope.repository(file: File?): ChatRepository {
+    private fun TestScope.repository(
+        file: File?,
+        titler: (suspend (String, String) -> String?)? = null,
+        auto: Boolean = true,
+    ): ChatRepository {
         val scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler))
         val runtime = AgentRuntime(
             scope = CoroutineScope(StandardTestDispatcher(testScheduler)),
             openChat = { ScriptedChat() }, tools = emptyList(), policy = { PolicyEngine(emptyMap()) },
         )
-        return ChatRepository(runtime, file, scope, io = UnconfinedTestDispatcher(testScheduler))
+        return ChatRepository(runtime, file, scope, io = UnconfinedTestDispatcher(testScheduler), titler = titler, autoTitle = { auto })
     }
 
     private fun ChatRepository.firstLines() = session.state.value.messages.map { it.text.lineSequence().first() }
@@ -62,6 +66,58 @@ class ChatRepositoryTest {
         val restarted = repository(file)
         assertEquals("The user talked about apples.", restarted.session.summary())
         assertEquals(first.id, restarted.chats.value.single().summaryThrough)
+    }
+
+    @Test fun theModelNamesAChatAfterItsFirstReplyOnceAndTheNameSurvivesARestart() = runTest {
+        val file = File(folder.root, "chats.json")
+        var asked = mutableListOf<Pair<String, String>>()
+        val titler: suspend (String, String) -> String? = { u, r -> asked += u to r; "Apple talk" }
+        val repository = repository(file, titler)
+        repository.session.send("apples please"); advanceUntilIdle()
+        assertEquals("Apple talk", repository.chats.value.single().title)
+        assertEquals("apples please", asked.single().first)
+        assertTrue(asked.single().second.startsWith("You said: apples please"))
+        // Later messages neither rename the chat nor ask again.
+        repository.session.send("and pears"); advanceUntilIdle()
+        assertEquals("Apple talk", repository.chats.value.single().title)
+        assertEquals(1, asked.size)
+        val restarted = repository(file, titler)
+        assertEquals("Apple talk", restarted.chats.value.single().title)
+        restarted.session.send("more"); advanceUntilIdle()
+        assertEquals(1, asked.size)
+    }
+
+    @Test fun aTitleTheUserTypedIsNeverReplaced() = runTest {
+        val repository = repository(File(folder.root, "chats.json"), { _, _ -> "Model title" })
+        repository.session.send("apples"); advanceUntilIdle()
+        repository.rename(repository.chats.value.single().id, "My own")
+        repository.session.send("pears"); advanceUntilIdle()
+        assertEquals("My own", repository.chats.value.single().title)
+    }
+
+    @Test fun noTitleIsAskedForWhenTheSwitchIsOffOrTheModelHasNothing() = runTest {
+        var asked = 0
+        val off = repository(File(folder.root, "a.json"), { _, _ -> asked++; "x" }, auto = false)
+        off.session.send("apples"); advanceUntilIdle()
+        assertEquals(0, asked)
+        assertEquals("apples", off.chats.value.single().title)
+        val none = repository(File(folder.root, "b.json"), { _, _ -> null })
+        none.session.send("pears"); advanceUntilIdle()
+        assertEquals("pears", none.chats.value.single().title) // keeps the first words
+    }
+
+    @Test fun aNewMessageCancelsATitleStillBeingWritten() = runTest {
+        var started = 0
+        var cancelled = false
+        val repository = repository(File(folder.root, "chats.json"), { _, _ ->
+            started++
+            try { kotlinx.coroutines.awaitCancellation() } finally { cancelled = true }
+        })
+        repository.session.send("apples"); advanceUntilIdle()
+        assertEquals(1, started) // the model is busy naming the chat
+        repository.session.send("pears"); advanceUntilIdle() // the user did not wait: their message comes first
+        assertTrue(cancelled)
+        assertEquals("apples", repository.chats.value.single().title)
     }
 
     @Test fun aChatFileWithoutNotesStillLoads() = runTest {

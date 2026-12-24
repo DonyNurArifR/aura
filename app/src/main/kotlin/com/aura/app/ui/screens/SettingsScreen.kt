@@ -65,6 +65,9 @@ fun SettingsScreen(repository: ChatRepository, store: AppStore, onBack: () -> Un
                 }
             }
             if (!platform.simulated) {
+                SwitchRow("Name chats for me", s.settings.autoTitle, "After the first reply the model writes a short title. It takes a few seconds and only runs when nothing else is.") { v ->
+                    store.updateSettings { it.copy(autoTitle = v) }
+                }
                 SwitchRow("Let AURA use your notes", s.settings.useNotes, "Search, create, change and delete notes. It asks before changing or deleting.") { v ->
                     store.updateSettings { it.copy(useNotes = v) }
                 }

@@ -32,7 +32,7 @@ Status: **Done** (Android and iOS unless noted), **Next** (fits, not built yet),
 | Chat list on the left, search, date groups | Done | |
 | Rename, pin, delete | Done | |
 | Temporary chat | Done | Nothing saved |
-| Auto-generated titles | Next | Now the first message; a model title would need a second generation, so only when idle |
+| Auto-generated titles | Done | After the first reply the model writes a 2 to 5 word title, only when nothing else is running; a new message cancels it; a title the user typed is never replaced. Settings > "Name chats for me" turns it off. Android only. Checked on the emulator: "Give me three tips for learning to play the guitar" became "Guitar learning tips" |
 | Archive | Skip | Delete and pin cover it |
 | Folders / Projects with shared instructions | Skip for now | Personalize holds global instructions; per-project is Next after V2 |
 | Export all chats | Done | |

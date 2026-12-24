@@ -23,6 +23,8 @@ data class Settings(
     val maxToolSteps: Int = 8,
     val useGpu: Boolean = true,
     val speakReplies: Boolean = false,
+    /** After the first reply, the model writes a short title for the chat. Uses the model for a few seconds, only while nothing else is running. */
+    val autoTitle: Boolean = true,
     /** V2: lets the model search, create, change and delete notes. Off until the user turns it on. */
     val useNotes: Boolean = false,
     /** V2: lets the model read, create, change and delete calendar events. Off until the user turns it on, and needs the Android calendar permission. */
