@@ -42,6 +42,7 @@ dependencies {
     constraints { implementation("com.google.guava:guava:33.7.2-android") { because("GHSA-xxph-c9ww-hj94") } }
     implementation(project(":core"))
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.21.0")
+    api(project(":shared"))
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")

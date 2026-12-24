@@ -6,4 +6,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "aura"
-include(":core", ":app")
+include(":core", ":shared", ":app", ":desktop")
