@@ -50,8 +50,9 @@ Status: **Done** (Android and iOS unless noted), **Next** (fits, not built yet),
 ## Input
 | Feature | Status | Note |
 |---|---|---|
-| Voice dictation | Done | |
-| Voice conversation mode | Skip for now | Needs on-device speech in both directions end to end |
+| Voice dictation | Done (Android) | Tap the mic: records until you stop talking (or tap again), then Moonshine or Whisper on the device writes the text into the box for you to check. Without a voice model it uses the phone's own offline recogniser. Microphone only after the tap and never in the background; audio stays in memory |
+| Spoken replies | Done (Android) | Kokoro voice on the device, or the phone's own offline voice. Settings > Speak replies, and the Read aloud button under each reply |
+| Voice conversation mode | Next | Both directions now exist on Android; what is left is the hands-free loop (listen, answer, speak, listen again) and how it is started and stopped safely |
 | Image / file attachments | Skip for now | Vision path is untested, and file text must stay untrusted data |
 | Camera, screen share | Skip | V3 territory |
 

@@ -29,6 +29,9 @@ import com.aura.app.ui.components.SectionLabel
 import com.aura.core.Capability
 import com.aura.core.InstallState
 import com.aura.core.ModelInfo
+import com.aura.core.VoiceCatalog
+import com.aura.core.VoiceKind
+import com.aura.core.VoiceModel
 import java.util.Locale
 
 @Composable
@@ -36,6 +39,7 @@ fun ModelsScreen(store: AppStore, onBack: () -> Unit) {
     val s by store.state.collectAsStateWithLifecycle()
     val platform = LocalPlatform.current
     var removing by remember { mutableStateOf<ModelInfo?>(null) }
+    var removingVoice by remember { mutableStateOf<VoiceModel?>(null) }
     // An embedding model cannot chat: it only lets search match meaning, so it has its own section and no Use button.
     val chatModels = s.models.filter { Capability.EMBEDDING !in it.capabilities }
     val searchModels = s.models.filter { Capability.EMBEDDING in it.capabilities }
@@ -51,6 +55,10 @@ fun ModelsScreen(store: AppStore, onBack: () -> Unit) {
             items(available, key = { it.id }) { ModelRows(it, s, store, recommended = it.id == recommended) { removing = it } }
             if (searchModels.isNotEmpty()) item { SectionLabel("Search") }
             items(searchModels, key = { it.id }) { ModelRows(it, s, store, searchModel = true) { removing = it } }
+            if (s.voiceInstalls.isNotEmpty()) {
+                item { SectionLabel("Voice") }
+                items(VoiceCatalog.entries, key = { "voice-${it.id}" }) { VoiceRows(it, s, store) { removingVoice = it } }
+            }
             platform.pickModelFile?.let { pick ->
                 item {
                     SectionLabel("Your own model")
@@ -74,6 +82,16 @@ fun ModelsScreen(store: AppStore, onBack: () -> Unit) {
                 )
             }
         }
+    }
+
+    removingVoice?.let { voice ->
+        ConfirmSheet(
+            title = "Remove ${voice.displayName}?",
+            body = "The voice model is deleted from this device. You can download it again.",
+            verb = "Remove",
+            onConfirm = { store.removeVoice(voice.id) },
+            onDismiss = { removingVoice = null },
+        )
     }
 
     removing?.let { model ->
@@ -141,5 +159,49 @@ private fun ModelRows(
         LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(horizontal = Margin, vertical = 2.dp))
     }
 }
+
+/** One voice model: what it does, its size and licence, and Get, Use or Remove. Everything it needs is checked after download. */
+@Composable
+private fun VoiceRows(model: VoiceModel, s: StoreState, store: AppStore, onRemove: () -> Unit) {
+    val install = s.voiceInstalls[model.id] ?: InstallState.NotInstalled
+    val platform = LocalPlatform.current
+    val download = {
+        platform.beforeDownload()
+        store.installVoice(model.id)
+    }
+    val role = if (model.kind == VoiceKind.LISTEN) "Listens" else "Speaks"
+    val inUse = (if (model.kind == VoiceKind.LISTEN) s.settings.listenModel else s.settings.speakModel) == model.id
+    val facts = "$role \u00B7 ${model.languages} \u00B7 ${mb(model.sizeBytes)} MB \u00B7 ${model.license}"
+    val note = when (install) {
+        is InstallState.Downloading -> "Downloading ${(install.progress * 100).toInt()}%"
+        InstallState.Verifying -> "Checking the file"
+        is InstallState.Failed -> install.reason
+        InstallState.Installed -> if (inUse) "In use \u00B7 $facts" else facts
+        InstallState.NotInstalled -> "${model.description}\n$facts"
+    }
+    ListRow(model.displayName, note) {
+        when (install) {
+            InstallState.NotInstalled -> SecondaryButton("Get", onClick = download)
+            is InstallState.Failed -> SecondaryButton("Retry", onClick = download)
+            is InstallState.Downloading -> QuietButton("Cancel") { store.cancelVoice(model.id) }
+            InstallState.Verifying -> Unit
+            InstallState.Installed -> {
+                if (!inUse) SecondaryButton("Use") { store.useVoice(model.id) }
+                QuietButton("Remove", danger = true, onClick = onRemove)
+            }
+        }
+    }
+    if (install is InstallState.Downloading) {
+        LinearProgressIndicator(
+            progress = { install.progress },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Margin, vertical = 2.dp),
+            drawStopIndicator = {},
+        )
+    } else if (install == InstallState.Verifying) {
+        LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(horizontal = Margin, vertical = 2.dp))
+    }
+}
+
+private fun mb(bytes: Long): String = (bytes / 1_000_000).toString()
 
 private fun gb(bytes: Long): String = String.format(Locale.US, "%.1f", bytes / 1_000_000_000.0)

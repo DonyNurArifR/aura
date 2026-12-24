@@ -86,7 +86,6 @@ class SherpaSpeaker(private val model: VoiceModel, private val voice: VoiceStore
                 config.model.kokoro.voices = voice.path(model, "voices")
                 config.model.kokoro.tokens = voice.path(model, "tokens")
                 config.model.kokoro.lexicon = voice.path(model, "lexicon")
-                config.model.kokoro.lang = "en-us"
             }
             else -> error("Not a speaking model AURA knows: ${model.id}")
         }

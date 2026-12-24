@@ -34,7 +34,7 @@ Use GitHub's private vulnerability reporting on this repository (Security tab, "
 Findings and open items: `docs/SECURITY_REVIEW.md`.
 
 ## Permissions
-`demo`: none. `live`: internet (model download only), calendar read and write, contacts read, microphone (on-device recogniser only). Folder access is granted per folder.
+`demo`: none. `live`: internet (model download only), calendar read and write, contacts read, microphone (opened only after you tap the mic, never in the background; audio is kept in memory and handled by on-device models only). Folder access is granted per folder.
 
 ## Stored data
 App-private, backup off, not encrypted beyond Android's file encryption: notes (SQLite), policies, settings, saved facts and history (JSON), models. History keeps the request text and tool names, not arguments or results.

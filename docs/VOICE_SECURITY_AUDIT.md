@@ -5,6 +5,8 @@ Date: 2026-12-24. Nothing from this page is in the app yet. This is the check ma
 Scope: sherpa-onnx (runtime), ONNX Runtime, Whisper, Moonshine, Kokoro. Method: read the source of sherpa-onnx at commit
 `9992167630b02e43effa8f925330d575740372f9`, download three real model bundles, and inspect every file in them.
 
+**Update 2026-12-25: integrated; see "Integration results" at the end.**
+
 **Result: no backdoor, telemetry or network code found in what ships to a phone. That is not proof that none exists.**
 Native machine code (the compiled libraries) was not disassembled or run under a network monitor. See "Not verified".
 
@@ -75,3 +77,36 @@ Inspection of all three:
   authors). They could be rebuilt from OpenAI's and Hexgrad's published weights to compare.
 - The prebuilt ONNX Runtime from the personal account, until we build our own.
 - Whisper larger sizes, Moonshine base, and other Kokoro bundles: only the three above were opened.
+
+## Integration results (2026-12-25)
+
+**The prebuilt ONNX Runtime binaries contain telemetry.** Both Microsoft's official `onnxruntime-android` 1.32.0 package and the
+build sherpa-onnx downloads (from a personal GitHub account) contain Microsoft's 1DS telemetry client: HTTP client, offline
+storage, flush code and an `ORT_DISABLE_TELEMETRY` switch. The official package's manifest also declares the INTERNET permission
+and a `TelemetryInitializer` component, which would have been merged into AURA. Neither file is used.
+
+What AURA uses instead (`scripts/build-voice-libs.sh`, pinned commits):
+- ONNX Runtime v1.32.0 (commit `fab30a46491a40f5e4c968b80e8a59acbbb91b53`) built from Microsoft's source with
+  `onnxruntime_USE_TELEMETRY=OFF`. The build script turns it on by default, so the flag is passed explicitly and the result is
+  checked: no `TelemetrySystem`, `Microsoft12Applications` or `ORT_DISABLE_TELEMETRY` strings in the binary.
+- SVE and KleidiAI kernels are turned off. The default build crashed with an illegal instruction on a CPU that advertises SME2
+  (the Android emulator on Apple silicon), and phones with similar features could hit the same.
+- sherpa-onnx at commit `9992167630b02e43effa8f925330d575740372f9`, linked against that ONNX Runtime.
+- The script fails if either library imports `socket`, `connect`, `getaddrinfo`, `gethostbyname`, `sendto`, `recvfrom`, `dlopen`,
+  `execve`, `system`, `popen`, `fork` or `posix_spawn`, contains telemetry code, or is not 16 KB aligned.
+
+Libraries as shipped in `app/src/live/jniLibs/arm64-v8a/` (SHA-256, arm64-v8a, NDK 28.2.13676358, API 33):
+- `libonnxruntime.so` e4c604cab199e61034d9a0f56def4e300eb190ba368b29534701ac7018335c6c
+- `libsherpa-onnx-jni.so` b482a2815b4745d8593d41dd01f81b61419a4cefaa52d26086c1e1248254ace3
+
+The sherpa-onnx library came out byte-identical across two builds (same commit, same ONNX Runtime headers). ONNX Runtime was not
+rebuilt a second time to compare. The libraries need only `libandroid`, `liblog`, `libm`, `libdl`, `libc` and each other.
+
+Device test on an Android 16 emulator (`VoiceDeviceTest`): all files downloaded through the verified path; Kokoro spoke "Hello.
+Please set an alarm for seven in the morning."; Moonshine and Whisper both transcribed it as "Hello, please set an alarm for 7 in
+the morning." The app's own network counters (`TrafficStats`) read 0 bytes sent and 0 received across speaking and listening.
+Microphone log: recording began at the tap, used the voice-recognition source, and stopped by itself on silence.
+
+Still not done: running the libraries under a packet capture (the app does hold the INTERNET permission for model downloads, so
+the zero-byte reading and the symbol check are the evidence, not an operating-system block); a second ONNX Runtime build to confirm
+it is byte-for-byte reproducible; a real phone.

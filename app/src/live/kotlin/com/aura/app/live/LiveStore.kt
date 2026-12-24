@@ -53,6 +53,11 @@ import java.text.SimpleDateFormat
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Date
+import com.aura.core.VoiceCatalog
+import com.aura.core.VoiceKind
+import com.aura.core.VoiceStore
+import com.aura.core.SpeechText
+import com.aura.core.SpokenAudio
 import java.util.Locale
 import java.util.UUID
 
@@ -61,6 +66,7 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
     private val disk = Persisted(File(context.filesDir, "state.json"))
     private val models = ModelStore(File(context.filesDir, "models"))
     private val imports = ImportedModels(File(context.filesDir, "models"))
+    private val voiceFiles = VoiceStore(models)
     private val engine = LiteRtEngine(context.cacheDir.path)
     private val gpuEngine = LiteRtEngine(context.cacheDir.path, Backend.GPU())
     private var loaded: LiteRtEngine? = null
@@ -98,7 +104,98 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
             memories = saved.memories,
             sources = sources(saved.policies),
             history = saved.history,
+            voiceInstalls = VoiceCatalog.entries.associate {
+                it.id to if (voiceFiles.isInstalled(it)) InstallState.Installed else InstallState.NotInstalled
+            },
         )
+    }
+
+    // Voice
+
+    private val voiceLock = Mutex()
+    private var ears: SherpaTranscriber? = null
+    private var mouth: SherpaSpeaker? = null
+
+    private fun setVoiceInstall(id: String, state: InstallState) =
+        _state.update { it.copy(voiceInstalls = it.voiceInstalls + (id to state)) }
+
+    override fun installVoice(id: String) {
+        val model = VoiceCatalog.byId(id) ?: return
+        val key = "voice:$id"
+        if (downloads[key]?.isActive == true) return
+        if (context.filesDir.usableSpace < model.sizeBytes * 11 / 10) {
+            setVoiceInstall(id, InstallState.Failed("Not enough free storage. About ${model.sizeBytes / 1_000_000 + 1} MB is needed."))
+            return
+        }
+        DownloadService.start(context)
+        val job = scope.launch {
+            voiceFiles.install(model).collect { setVoiceInstall(id, it) }
+            if (voiceFiles.isInstalled(model)) {
+                // The first model of a kind is used straight away; a second one waits for "Use".
+                change { s ->
+                    when (model.kind) {
+                        VoiceKind.LISTEN -> if (s.settings.listenModel.isEmpty()) s.copy(settings = s.settings.copy(listenModel = id)) else s
+                        VoiceKind.SPEAK -> if (s.settings.speakModel.isEmpty()) s.copy(settings = s.settings.copy(speakModel = id)) else s
+                    }
+                }
+            }
+        }
+        downloads[key] = job
+        job.invokeOnCompletion { scope.launch { syncDownloadService() } }
+    }
+
+    override fun cancelVoice(id: String) {
+        downloads.remove("voice:$id")?.cancel()
+        setVoiceInstall(id, InstallState.NotInstalled)
+    }
+
+    override fun removeVoice(id: String) {
+        val model = VoiceCatalog.byId(id) ?: return
+        downloads.remove("voice:$id")?.cancel()
+        scope.launch {
+            voiceLock.withLock {
+                if (ears?.modelId == id) { ears?.close(); ears = null }
+                if (mouth?.modelId == id) { mouth?.close(); mouth = null }
+                withContext(Dispatchers.IO) { voiceFiles.remove(model) }
+            }
+            setVoiceInstall(id, InstallState.NotInstalled)
+            change { s ->
+                val st = s.settings
+                s.copy(settings = st.copy(
+                    listenModel = if (st.listenModel == id) "" else st.listenModel,
+                    speakModel = if (st.speakModel == id) "" else st.speakModel,
+                ))
+            }
+        }
+    }
+
+    override fun useVoice(id: String) {
+        val model = VoiceCatalog.byId(id) ?: return
+        if (_state.value.voiceInstalls[id] != InstallState.Installed) return
+        change { s ->
+            s.copy(settings = when (model.kind) {
+                VoiceKind.LISTEN -> s.settings.copy(listenModel = id)
+                VoiceKind.SPEAK -> s.settings.copy(speakModel = id)
+            })
+        }
+    }
+
+    override suspend fun hear(samples: FloatArray, sampleRate: Int): String? {
+        val model = VoiceCatalog.byId(_state.value.settings.listenModel) ?: return null
+        if (!voiceFiles.isInstalled(model)) return null
+        val engine = voiceLock.withLock {
+            ears?.takeIf { it.modelId == model.id } ?: SherpaTranscriber(model, voiceFiles).also { ears?.close(); ears = it }
+        }
+        return runCatching { engine.transcribe(samples, sampleRate) }.getOrNull()
+    }
+
+    override suspend fun say(text: String): SpokenAudio? {
+        val model = VoiceCatalog.byId(_state.value.settings.speakModel) ?: return null
+        if (!voiceFiles.isInstalled(model)) return null
+        val engine = voiceLock.withLock {
+            mouth?.takeIf { it.modelId == model.id } ?: SherpaSpeaker(model, voiceFiles).also { mouth?.close(); mouth = it }
+        }
+        return runCatching { engine.synthesize(SpeechText.forSpeech(text)) }.getOrNull()
     }
 
     /** A native crash cannot be caught, so without this the same model would crash every start. */
