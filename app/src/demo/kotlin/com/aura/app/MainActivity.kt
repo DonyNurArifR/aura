@@ -9,6 +9,7 @@ import com.aura.app.data.ChatRepository
 import com.aura.app.mock.MockStore
 import com.aura.app.mock.ScriptedChat
 import com.aura.app.ui.AppNav
+import com.aura.app.ui.rememberAndroidHost
 import com.aura.app.ui.theme.AuraThemed
 import com.aura.core.AgentRuntime
 import kotlinx.coroutines.MainScope
@@ -28,6 +29,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as AuraApp
-        setContent { AuraThemed(this, app.store) { AppNav(app.repository, app.store) } }
+        setContent { AuraThemed(this, app.store) { AppNav(app.repository, app.store, rememberAndroidHost(app.store)) } }
     }
 }

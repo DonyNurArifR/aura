@@ -6,4 +6,5 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "aura"
-include(":core", ":app")
+// `-PdesktopOnly` skips the Android app, so the desktop installers build on machines without the Android SDK.
+if (providers.gradleProperty("desktopOnly").isPresent) include(":core", ":shared", ":desktop") else include(":core", ":shared", ":app", ":desktop")

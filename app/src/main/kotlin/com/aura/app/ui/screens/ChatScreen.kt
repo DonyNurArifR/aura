@@ -1,6 +1,5 @@
 package com.aura.app.ui.screens
 
-import android.content.ClipData
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -99,7 +98,7 @@ fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: (() -> Unit)
 
     val working = s.activeTask != null
     val ready = st.activeModelId != null && st.modelStatus == null
-    val copy: (String) -> Unit = { text -> scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("AURA", text))) } }
+    val copy: (String) -> Unit = { text -> scope.launch { clipboard.setClipEntry(clipEntryOf(text)) } }
 
     // Newest first: the list is laid out from the bottom, so a growing reply stays in view.
     val messages = s.messages.filter { it.text.isNotEmpty() || it.taskId != null }.asReversed()

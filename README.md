@@ -2,7 +2,7 @@
 
 **Your intelligence. Your device. Your rules.**
 
-A personal AI agent that runs fully on your mobile device. The model, your chats, your notes and the search over them all stay on the phone: no account, no backend, no analytics. Built for Android and iOS.
+A personal AI agent that runs fully on your mobile device. The model, your chats, your notes and the search over them all stay on the phone: no account, no backend, no analytics. Built for Android and iOS, with a desktop app for Windows, macOS and Linux.
 
 This is a local alternative to cloud assistants. V1 is a local chatbot, V2 automates the built-in apps (notes, calendar, clock, contacts, calls, messages) and V3 will reach third-party apps (see [PROJECT.md](PROJECT.md)). The end goal is an assistant that needs no cloud at all.
 
@@ -21,6 +21,7 @@ This is a local alternative to cloud assistants. V1 is a local chatbot, V2 autom
 - **Memory:** facts you ask AURA to keep, saved only after you approve them, with a screen to review and delete (Android).
 - **Search by meaning (Android):** an optional on-device embedding model and [Charms](https://github.com/DonyNurArifR/charms), an embedded vector database, search your notes and saved facts without leaving the phone. See [docs/VECTOR_STORE.md](docs/VECTOR_STORE.md).
 - **Tools with approval (Android):** notes, calendar, alarms and timers, contacts, calls and messages. Each group is off until you turn it on in Settings, and Settings > Permissions sets what each tool may do. Reading is allowed; changing or deleting asks first ("AURA wants to ...", Allow / Don't allow); calls and messages are handed to the phone app and never sent silently. Notes are kept on the device and listed under Menu > Notes (shown once notes are on or exist), where you can delete them yourself.
+- **Desktop (Windows, macOS, Linux):** the same chat, models, memory and notes in a window, all on the computer. Chat, models, memory and notes first; phone apps and voice are not in it yet. See [docs/DESKTOP.md](docs/DESKTOP.md).
 - **Light and dark** themes that follow the device.
 
 The only network use is downloading models from Hugging Face. Nothing about your chats, notes or searches leaves the device.

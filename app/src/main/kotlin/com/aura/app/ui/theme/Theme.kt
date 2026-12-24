@@ -1,8 +1,5 @@
 package com.aura.app.ui.theme
 
-import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -73,9 +70,9 @@ fun AuraTheme(dark: Boolean = isSystemInDarkTheme(), textScale: Float = 1f, cont
     }
 }
 
-/** The theme the user picked in Settings, with the status and navigation bars drawn to match it. */
+/** The theme the user picked in Settings. [onDark] is told which one is in use, for chrome the platform draws itself. */
 @Composable
-fun AuraThemed(activity: ComponentActivity, store: AppStore, content: @Composable () -> Unit) {
+fun AuraThemed(store: AppStore, onDark: (Boolean) -> Unit = {}, content: @Composable () -> Unit) {
     val state by store.state.collectAsStateWithLifecycle()
     val system = isSystemInDarkTheme()
     val dark = when (state.settings.theme) {
@@ -90,8 +87,7 @@ fun AuraThemed(activity: ComponentActivity, store: AppStore, content: @Composabl
         else -> 1f
     }
     DisposableEffect(dark) {
-        val bar = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT) else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
-        activity.enableEdgeToEdge(statusBarStyle = bar, navigationBarStyle = bar)
+        onDark(dark)
         onDispose {}
     }
     AuraTheme(dark, scale, content)
