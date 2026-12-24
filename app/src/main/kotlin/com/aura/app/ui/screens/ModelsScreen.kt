@@ -36,8 +36,9 @@ fun ModelsScreen(store: AppStore, onBack: () -> Unit) {
     val s by store.state.collectAsStateWithLifecycle()
     val platform = LocalPlatform.current
     var removing by remember { mutableStateOf<ModelInfo?>(null) }
-    // Embedding models only serve tools, which this version does not have.
+    // An embedding model cannot chat: it only lets search match meaning, so it has its own section and no Use button.
     val chatModels = s.models.filter { Capability.EMBEDDING !in it.capabilities }
+    val searchModels = s.models.filter { Capability.EMBEDDING in it.capabilities }
     val (installed, available) = chatModels.partition { s.installs[it.id] == InstallState.Installed }
     // Only while nothing is installed: the first model in the list that this device can take.
     val recommended = if (installed.isEmpty()) available.firstOrNull { store.unavailableReason(it.id) == null }?.id else null
@@ -48,6 +49,8 @@ fun ModelsScreen(store: AppStore, onBack: () -> Unit) {
             items(installed, key = { it.id }) { ModelRows(it, s, store) { removing = it } }
             if (available.isNotEmpty()) item { SectionLabel("Available") }
             items(available, key = { it.id }) { ModelRows(it, s, store, recommended = it.id == recommended) { removing = it } }
+            if (searchModels.isNotEmpty()) item { SectionLabel("Search") }
+            items(searchModels, key = { it.id }) { ModelRows(it, s, store, searchModel = true) { removing = it } }
             platform.pickModelFile?.let { pick ->
                 item {
                     SectionLabel("Your own model")
@@ -89,7 +92,14 @@ fun ModelsScreen(store: AppStore, onBack: () -> Unit) {
 }
 
 @Composable
-private fun ModelRows(model: ModelInfo, s: StoreState, store: AppStore, recommended: Boolean = false, onRemove: () -> Unit) {
+private fun ModelRows(
+    model: ModelInfo,
+    s: StoreState,
+    store: AppStore,
+    recommended: Boolean = false,
+    searchModel: Boolean = false,
+    onRemove: () -> Unit,
+) {
     val install = s.installs[model.id] ?: InstallState.NotInstalled
     val platform = LocalPlatform.current
     val download = {
@@ -104,7 +114,7 @@ private fun ModelRows(model: ModelInfo, s: StoreState, store: AppStore, recommen
         is InstallState.Downloading -> "Downloading ${(install.progress * 100).toInt()}%"
         InstallState.Verifying -> "Checking the file"
         is InstallState.Failed -> install.reason
-        InstallState.Installed -> if (s.activeModelId == model.id) "In use \u00B7 $facts" else facts
+        InstallState.Installed -> if (!searchModel && s.activeModelId == model.id) "In use \u00B7 $facts" else if (searchModel) "Installed \u00B7 $facts" else facts
         InstallState.NotInstalled -> (if (recommended) "Recommended for this device\n" else "") + "${model.description}\n$facts" + (blocked?.let { "\n$it" } ?: "")
     }
     ListRow(model.displayName, note) {
@@ -114,7 +124,8 @@ private fun ModelRows(model: ModelInfo, s: StoreState, store: AppStore, recommen
             is InstallState.Downloading -> QuietButton("Cancel") { store.cancelInstall(model.id) }
             InstallState.Verifying -> Unit
             InstallState.Installed -> {
-                if (s.activeModelId != model.id) SecondaryButton("Use") { store.select(model.id) }
+                if (searchModel) Unit
+                else if (s.activeModelId != model.id) SecondaryButton("Use") { store.select(model.id) }
                 else QuietButton("Unload") { store.unload() }
                 QuietButton("Remove", danger = true, onClick = onRemove)
             }

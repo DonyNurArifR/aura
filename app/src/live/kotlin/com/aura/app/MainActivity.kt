@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import com.aura.app.data.ChatRepository
 import com.aura.app.data.NotesDb
 import com.aura.app.live.LiveStore
+import com.aura.app.live.knowledgeTool
 import com.aura.app.tools.calendarTools
 import com.aura.app.tools.clockTools
 import com.aura.app.tools.commsTools
@@ -66,7 +67,7 @@ class AuraApp : Application() {
             openChat = { store.openChat(it, runtime.history(), runtime.summary()) },
             summarize = store::summarize,
             tools = noteTools(store.notes) + calendarTools(this@AuraApp) + clockTools(this@AuraApp, ::isForeground) +
-                contactsTools(this@AuraApp) + commsTools(this@AuraApp, ::isForeground) + store.memoryTool,
+                contactsTools(this@AuraApp) + commsTools(this@AuraApp, ::isForeground) + store.memoryTool + knowledgeTool(this@AuraApp, store),
             policy = store::runtimePolicy,
         )
         store.beforeModelChange = runtime::reset

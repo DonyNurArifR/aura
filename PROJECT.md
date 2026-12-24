@@ -3,12 +3,12 @@
 **Your intelligence. Your device. Your rules.**
 
 ## Intent
-A personal agent that runs its model on the phone, reads the user's own data with permission, and performs real actions with the user in control. Not a chatbot.
+A personal agent that runs fully on the user's mobile device (Android and iOS), model included, reads the user's own data with permission, and performs real actions with the user in control. Not a chatbot.
 
 ## Users
 One owner per device who wants help with calendar, notes, contacts, files and communication without sending that data to a service.
 
-## MVP (V1, Android only)
+## MVP (V1, Android first; iOS follows)
 In:
 - Chat, plus voice input through the Android speech recogniser.
 - Local model: catalogue, download, verify, load, switch, remove.
@@ -17,7 +17,7 @@ In:
 - Per-tool permission policy, approval UI, execution history.
 - Local memory and search over notes and shared text documents.
 
-Out (V1): iOS, cloud models, reading other apps' data, sending messages without the user, purchases, always-on wake word, vision and audio input.
+Out (V1): cloud models, reading other apps' data, sending messages without the user, purchases, always-on wake word, vision and audio input.
 
 ## Key journeys
 | # | Request | Flow | Ends with |
@@ -40,7 +40,7 @@ AURA cannot read WhatsApp, so journey 4 resumes only when the user says Steven a
 - Targets (to be measured, not yet measured): first token under 3 s, model load under 15 s, on an 8 GB phone.
 
 ## Constraints
-Android 12+ (minSdk 31, provisional until LiteRT-LM's minimum is checked). Models need 6 to 12 GB RAM. No public API for reading WhatsApp. Calls go through `ACTION_DIAL`. Files go through the Storage Access Framework. See `docs/RESEARCH.md`.
+Android 13+ (minSdk 33, the minimum of Charms, the vector database). Models need 6 to 12 GB RAM. No public API for reading WhatsApp. Calls go through `ACTION_DIAL`. Files go through the Storage Access Framework. See `docs/RESEARCH.md`.
 
 ## Risk register
 | Risk | Impact | Response |

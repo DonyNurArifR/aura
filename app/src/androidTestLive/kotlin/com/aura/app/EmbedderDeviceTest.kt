@@ -48,4 +48,26 @@ class EmbedderDeviceTest {
 
         assertEquals("flight", hits.first().passage.id)
     }
+
+    @Test
+    fun flightQueryRanksFlightAboveRecipeOnCharms() = runBlocking {
+        val dir = File(context.cacheDir, "charms-e2e").apply { deleteRecursively() }
+        val store = com.aura.app.live.CharmsVectorStore(dir)
+        try {
+            val loaded = LiteRtEmbedder(modelFile.path, context.cacheDir.path, "embeddinggemma-2-740m")
+            embedder = loaded
+            val passages = listOf(
+                Passage("recipe", "Recipe", "Simmer the tomatoes with garlic and basil for twenty minutes, then add the pasta."),
+                Passage("flight", "Flight", "Your flight BA 117 to Lisbon departs Heathrow at 08:40 from terminal 5."),
+                Passage("rent", "Home", "The rent of 1,200 euros is due on the first of every month."),
+            )
+            val index = SemanticIndex(store, loaded)
+            assertEquals("flight", index.search("when does my plane leave for the airport", passages, limit = 3).first().passage.id)
+            assertEquals("recipe", index.search("how long do I cook the sauce", passages, limit = 3).first().passage.id)
+            assertEquals("rent", index.search("how much do I pay for my apartment", passages, limit = 3).first().passage.id)
+        } finally {
+            store.close()
+            dir.deleteRecursively()
+        }
+    }
 }

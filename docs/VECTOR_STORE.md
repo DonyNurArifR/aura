@@ -1,0 +1,65 @@
+# Vector store: Charms behind a `VectorStore` interface
+
+Status: **Charms v1.3.1 is the vector store of the Android live build (minimum Android 13).** If Charms cannot start, the file store is used. iOS has no search yet.
+
+Charms is the user's own embedded vector database (Apache-2.0): https://github.com/DonyNurArifR/charms (see its `docs/ANDROID.md`).
+
+## Parts
+
+| Part | File | Job |
+|---|---|---|
+| `SemanticIndex` | `core/.../SemanticIndex.kt` | Chooses which passages need a vector (new or edited), asks the `Embedder` for them, queries the store, maps hits back to passages |
+| `VectorStore` | `core/.../VectorStore.kt` | Keeps vectors and finds the nearest ones. The one place a database plugs in |
+| `FileVectorStore` | same file | Brute force, saved to `index.txt`. The fallback and the reference |
+| `CharmsVectorStore` | `app/src/live/.../CharmsVectorStore.kt` | The same interface on Charms, in `files/charms` |
+| `VectorStoreChecks` | `core/src/contract/kotlin` | Checks every store must pass. Plain Kotlin, so it runs in a JVM test (`FileVectorStoreTest`) and on a device (`CharmsVectorStoreTest`) |
+| `LiveStore.vectorStore()` | `app/src/live/.../LiveStore.kt` | Opens Charms, or the file store if it fails to start; logs which one as `AuraSearch` |
+
+`Embedder.modelId` names the embedding model. Vectors from different models cannot be compared, so when it changes the index empties itself and is rebuilt on the next search.
+
+## What the app does with Charms
+
+- Charms stores an id, a vector and a text per record. AURA stores **no text**: the text is empty. The id is 60 bits of a hash of the passage id, and the passage id hash and the text hash are kept as metadata `k` and `h`. Deleting a note or fact therefore leaves nothing readable behind, and the next search removes its vector.
+- Charms has no "list all ids" call. The store lists everything with a search for `topK = count`, which Charms returns in full.
+- `bitWidth = 4` (best recall). The quantiser is not calibrated yet; Charms says calibrating on at least 256 vectors improves recall. Follow-up.
+- Scores are Charms' quantised inner products: close to cosine for unit vectors (the embedder normalises), not exact.
+- `put` replaces an entry by deleting and adding it again (two steps). A crash between them loses that one vector; the next sync embeds it again.
+- `durable = true`: each write is synced before it returns.
+
+## Android 13 is the minimum
+
+Charms is built for API 33, so AURA's `minSdk` is 33 (Android 13 and newer; decided 2026-12-24). The earlier plan to keep Android 12 with a fallback was dropped. The file store is still the fallback if Charms fails to start on a phone (library fails to load, folder locked, data unreadable).
+
+## Where the library comes from
+
+`app/libs/charms-android-1.3.1.aar` is the file from the Charms v1.3.1 release. Its SHA-256 is `086864f82baf09ef3559e79e5089bf21d2ac1a6221d90085d1dae572afab73d5`, equal to the release's `SHA256SUMS.txt`. Charms reaches its native code through JNA (`net.java.dev.jna:jna:5.16.0`, Apache-2.0 or LGPL-2.1). Both are in the live flavor only; the demo build has no search. The release build keeps `uniffi.charms_mobile.**` and `com.sun.jna.**` from R8 (`proguard-rules.pro`). arm64 only, as the rest of the app (the .so adds about 2.2 MB).
+
+## How it was checked
+
+- `core`: the six `VectorStoreChecks` on `FileVectorStore`, plus index tests (re-embedding, model change, any store).
+- Emulator, Android 16, real Charms: the six checks, a `SemanticIndex` run (flight beats rent, removed passages never return, no passage text in the folder, model change rebuilds), and the real EmbeddingGemma 2 model ranking flight, recipe and rent passages correctly.
+- Emulator, signed **release** build (R8 on, not debuggable): a note was saved through the app, then `knowledge.search` found it from "when do I fly" and the log said `Vector store: Charms`.
+- Not checked: a real phone, a large index (thousands of passages), battery, the speed of the first search after install (the model loads and every passage is embedded once).
+
+## Things found along the way
+
+- `knowledge.search` had been left unregistered since V1 shipped as a chat only, and its tool group had no switch. It is registered now and allowed when notes or memory are on; the tool still skips any source whose own tool is off. Small chat models often pick `notes.search` (word match) over `knowledge.search`. Making the better one win is a prompt or tool-design question, not done.
+- The Models screen hid the embedding model, so nobody could install it. It now has a **Search** section with Get and Remove (no Use, since it cannot chat).
+
+## Follow-ups
+
+- Calibrate the quantiser once there are 256 or more vectors.
+- Update the index when a note is saved, not at search time.
+- Prefer `knowledge.search` for questions about the user's own information.
+- Test on a real phone.
+- Add Charms to the licence list and `docs/SECURITY_REVIEW.md` (no network, where it stores data, not encrypted at rest).
+
+## Rules any store must follow
+
+Written on `VectorStore` and checked by `VectorStoreChecks`:
+
+- Runs on the device, no network calls.
+- Stores only keys, hashes, vectors and a version tag. No passage text, labels or file paths.
+- `nearest` is best first; scores are inner products, equal to cosine because vectors are unit length.
+- One vector size per store; after `clear` the size may change.
+- Writes are all or nothing as far as the database allows (see `put` above).

@@ -15,7 +15,6 @@ import com.aura.core.chunk
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 
 private const val RESULTS = 4
 private const val RESULT_CHARS = 500
@@ -69,7 +68,7 @@ fun knowledgeTool(context: Context, store: LiveStore): Tool = object : Tool {
         val semantic: List<Hit>? = try {
             store.embedder()?.let { embedder ->
                 withContext(Dispatchers.IO) {
-                    SemanticIndex(File(context.filesDir, "index.txt"), embedder).search(query, passages, RESULTS)
+                    SemanticIndex(store.vectorStore(), embedder).search(query, passages, RESULTS)
                 }
             }
         } catch (e: CancellationException) {

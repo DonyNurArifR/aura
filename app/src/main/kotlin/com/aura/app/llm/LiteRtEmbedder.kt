@@ -13,7 +13,11 @@ import kotlinx.coroutines.withContext
  * Turns text into vectors with an on-device embedding model. The engine is created on first use, not in the
  * constructor, because loading a model is slow. Calls run on the IO dispatcher, never the main thread.
  */
-class LiteRtEmbedder(private val modelPath: String, private val cacheDir: String) : Embedder, AutoCloseable {
+class LiteRtEmbedder(
+    private val modelPath: String,
+    private val cacheDir: String,
+    override val modelId: String = "",
+) : Embedder, AutoCloseable {
     private val lock = Any()
     private var engine: EmbeddingEngine? = null
     private var closed = false

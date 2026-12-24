@@ -10,7 +10,7 @@
 | 6 | Default model Gemma 4 E2B, pinned by commit; verify on device | ungated, 2.6 GB, tool calling still unverified |
 | 7 | Calls via `ACTION_DIAL`, messages via share or `wa.me` | no dangerous permission; user presses send |
 | 8 | Files via Storage Access Framework | no broad storage permission |
-| 9 | compileSdk 37.2, targetSdk 37, minSdk 31 | current AndroidX needs compileSdk 37 |
+| 9 | compileSdk 37.2, targetSdk 37, minSdk 33 | current AndroidX needs compileSdk 37. minSdk 33 (Android 13) is the minimum of Charms, the vector database; decided 2026-12-24 |
 | 10 | No backend, no analytics | privacy; nothing requires one |
 | 11 | Workers: Claude Haiku only | Antigravity account is not eligible on this machine, so its tiers cannot be verified or used |
 | 12 | Workers ran as subagents, not Herdr panes | new panes stop at a folder-trust prompt that only the owner should answer |

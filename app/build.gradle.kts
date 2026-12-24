@@ -7,10 +7,10 @@ android {
     compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig {
         applicationId = "com.aura.app"
-        minSdk = 31
+        minSdk = 33
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }
@@ -30,6 +30,10 @@ android {
         // Real model and real device tools.
         create("live") { dimension = "backend" }
     }
+    sourceSets {
+        // The checks every vector store must pass (the same file core runs), for the Charms store on a device.
+        getByName("androidTestLive") { kotlin.directories.add("../core/src/contract/kotlin") }
+    }
 }
 kotlin { jvmToolchain(21) }
 dependencies {
@@ -43,6 +47,12 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.13.1")
     implementation("androidx.navigation:navigation-compose:2.10.2")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
+
+    // Charms: the embedded vector database (Apache-2.0), live flavor only. Checked against SHA256SUMS.txt of its v1.3.1 release.
+    // It needs Android 13 (API 33), which is the app's minimum. See docs/VECTOR_STORE.md.
+    "liveImplementation"(files("libs/charms-android-1.3.1.aar"))
+    // Charms reaches its native library through JNA, and an .aar does not bring its dependencies along.
+    "liveImplementation"("net.java.dev.jna:jna:5.16.0@aar")
 
     testImplementation(kotlin("test"))
     testImplementation("junit:junit:4.13.2")
