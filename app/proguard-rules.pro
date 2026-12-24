@@ -6,3 +6,6 @@
 -keep class com.sun.jna.** { *; }
 -keepclassmembers class * extends com.sun.jna.** { public *; }
 -dontwarn java.awt.**
+
+# sherpa-onnx: the native library finds these classes, fields and methods by name.
+-keep class com.k2fsa.sherpa.onnx.** { *; }
