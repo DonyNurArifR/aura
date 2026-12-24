@@ -20,7 +20,7 @@ This is a local alternative to cloud assistants. V1 is a local chatbot, V2 autom
 - **Voice:** on-device speech input and offline spoken replies, where the device has them.
 - **Memory:** facts you ask AURA to keep, saved only after you approve them, with a screen to review and delete (Android).
 - **Search by meaning (Android):** an optional on-device embedding model and [Charms](https://github.com/DonyNurArifR/charms), an embedded vector database, search your notes and saved facts without leaving the phone. See [docs/VECTOR_STORE.md](docs/VECTOR_STORE.md).
-- **Tools with approval (Android):** notes, calendar, alarms and timers, contacts, calls and messages. Each group is off until you turn it on in Settings. Reading is allowed; changing or deleting asks first ("AURA wants to ...", Allow / Don't allow); calls and messages are handed to the phone app and never sent silently. Notes are kept on the device and listed under Menu > Notes (shown once notes are on or exist), where you can delete them yourself.
+- **Tools with approval (Android):** notes, calendar, alarms and timers, contacts, calls and messages. Each group is off until you turn it on in Settings, and Settings > Permissions sets what each tool may do. Reading is allowed; changing or deleting asks first ("AURA wants to ...", Allow / Don't allow); calls and messages are handed to the phone app and never sent silently. Notes are kept on the device and listed under Menu > Notes (shown once notes are on or exist), where you can delete them yourself.
 - **Light and dark** themes that follow the device.
 
 The only network use is downloading models from Hugging Face. Nothing about your chats, notes or searches leaves the device.

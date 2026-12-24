@@ -71,4 +71,4 @@ Status: **Done** (Android and iOS unless noted), **Next** (fits, not built yet),
 | Calendar, alarms, timers | Done | Android; iOS has no tool runner yet |
 | Contacts, calls, messages | Done | Android; hand-off only, never sends by itself |
 | Third-party apps | Next (V3) | |
-| Per-tool permission screen | Next | Today: one switch per app group in Settings |
+| Per-tool permission screen | Done (Android) | Settings > Permissions: for every tool, Allow / Ask first / Off (reads) or Ask first / Off (changes, deletes, sends). The app switches in Settings still turn a whole app on or off. "Turn every tool off" at the bottom. Changing a permission stops what is running |

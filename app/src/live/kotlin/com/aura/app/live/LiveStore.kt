@@ -155,7 +155,11 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
         return PolicyEngine(s.policies + tightened + off)
     }
 
-    override fun setPolicy(spec: ToolSpec, policy: Policy) = change { it.copy(policies = it.policies + (spec.name to policy)) }
+    override fun setPolicy(spec: ToolSpec, policy: Policy) {
+        // A change of permission stops what is running and starts the next conversation with the tools now on offer.
+        beforeModelChange()
+        change { it.copy(policies = it.policies + (spec.name to policy)) }
+    }
 
     override fun revokeAll(specs: List<ToolSpec>) {
         beforeModelChange()
