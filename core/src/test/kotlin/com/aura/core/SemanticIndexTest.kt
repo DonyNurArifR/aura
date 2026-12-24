@@ -38,7 +38,42 @@ class SemanticIndexTest {
         index.search("plane", docs)
         index.search("plane", docs.take(1))
         assertTrue("rice" !in file.readText() && "flight" !in file.readText())
-        assertEquals(1, file.readLines().size)
+        assertEquals(1, file.readLines().count { !it.startsWith("#") })
+    }
+
+    @Test fun changingTheEmbeddingModelEmptiesTheIndex() = runTest {
+        val file = cache()
+        val a = object : Embedder {
+            override val modelId = "model-a"
+            override suspend fun embed(text: String, query: Boolean) = floatArrayOf(1f, 0f)
+        }
+        SemanticIndex(file, a).search("x", docs)
+        var embedded = 0
+        val b = object : Embedder {
+            override val modelId = "model-b"
+            override suspend fun embed(text: String, query: Boolean): FloatArray { embedded++; return floatArrayOf(0f, 1f) }
+        }
+        SemanticIndex(file, b).search("x", docs)
+        assertEquals(docs.size + 1, embedded) // every passage again, plus the query
+    }
+
+    @Test fun anyStoreCanBeUsed() = runTest {
+        val kept = HashMap<String, VectorEntry>()
+        var tag = ""
+        val memory = object : VectorStore {
+            override suspend fun hashes() = kept.mapValues { it.value.hash }
+            override suspend fun put(entries: List<VectorEntry>) { entries.forEach { kept[it.key] = it } }
+            override suspend fun remove(keys: Collection<String>) { keys.forEach { kept.remove(it) } }
+            override suspend fun nearest(vector: FloatArray, limit: Int) =
+                kept.values.map { VectorMatch(it.key, it.vector[0] * vector[0] + it.vector[1] * vector[1]) }.sortedByDescending { it.score }.take(limit)
+            override suspend fun clear() = kept.clear()
+            override suspend fun version() = tag
+            override suspend fun setVersion(version: String) { tag = version }
+        }
+        val hits = SemanticIndex(memory, FakeEmbedder()).search("plane", docs, limit = 1)
+        assertEquals("note:2", hits.single().passage.id)
+        // The store never sees passage ids or text.
+        assertTrue(kept.keys.none { "note" in it } && kept.values.none { "flight" in it.hash })
     }
 
     @Test fun longTextIsSplitWithOverlap() {

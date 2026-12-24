@@ -326,7 +326,7 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
     suspend fun embedder(): Embedder? = embedderLock.withLock {
         embedder ?: ModelCatalog.entries.firstOrNull { it.isEmbedding() }
             ?.takeIf { models.isInstalled(it.artifact) }
-            ?.let { entry -> LiteRtEmbedder(models.file(entry.artifact).path, context.cacheDir.path).also { embedder = it } }
+            ?.let { entry -> LiteRtEmbedder(models.file(entry.artifact).path, context.cacheDir.path, entry.info.id).also { embedder = it } }
     }
 
     private fun closeEmbedder() {

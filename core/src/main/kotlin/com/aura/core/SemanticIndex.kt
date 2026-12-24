@@ -1,12 +1,15 @@
 package com.aura.core
 
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.security.MessageDigest
-import java.util.Base64
-import kotlin.math.sqrt
 
 /** Turns text into a vector. Implementations must run on the device. */
 interface Embedder {
+    /** Names the model that makes the vectors. Vectors from different models cannot be compared, so a change empties the index. */
+    val modelId: String get() = ""
+
     suspend fun embed(text: String, query: Boolean): FloatArray
 }
 
@@ -27,54 +30,58 @@ fun chunk(text: String, size: Int = 1000, overlap: Int = 100): List<String> {
 }
 
 /**
- * Nearest-neighbour search by brute force, which is enough for a few thousand passages. The cache file maps a hash of each
- * passage to its vector, so it holds no user text and only new or edited passages are embedded again.
+ * Search by meaning over a list of passages. It embeds only passages that are new or changed, keeps their vectors in a
+ * [VectorStore], and asks the store for the nearest ones. Nothing here knows how the store keeps or finds vectors, so the
+ * store can be swapped (see [VectorStore]).
+ *
+ * The store holds no user text: its keys are hashes of passage ids and each entry carries a hash of the passage text.
  */
-class SemanticIndex(private val cacheFile: File, private val embedder: Embedder) {
-    suspend fun search(query: String, passages: List<Passage>, limit: Int = 5): List<Hit> {
-        val known = load()
-        val current = LinkedHashMap<String, FloatArray>()
-        val vectors = passages.map { passage ->
-            val text = "${passage.label}\n${passage.text}"
-            val key = sha256(text)
-            current.getOrPut(key) { known[key] ?: embedder.embed(text, query = false) }
-        }
-        if (current.keys != known.keys) save(current)
+class SemanticIndex(private val store: VectorStore, private val embedder: Embedder) {
+    /** The brute-force store that keeps its vectors in [cacheFile]. */
+    constructor(cacheFile: File, embedder: Embedder) : this(FileVectorStore(cacheFile), embedder)
+
+    private val lock = Mutex()
+
+    /** Brings the store in line with [passages]: embeds new or edited ones, drops the ones that are gone. */
+    suspend fun sync(passages: List<Passage>) = lock.withLock { syncLocked(passages) }
+
+    suspend fun search(query: String, passages: List<Passage>, limit: Int = 5): List<Hit> = lock.withLock {
+        val keys = syncLocked(passages)
+        val byKey = passages.indices.associateBy { keys[it] }
         val target = embedder.embed(query, query = true)
-        return passages.indices.map { Hit(passages[it], cosine(target, vectors[it])) }.sortedByDescending { it.score }.take(limit)
+        // A passage that is no longer in the list can never be returned, even if the store still has it.
+        store.nearest(target, limit).mapNotNull { match -> byKey[match.key]?.let { Hit(passages[it], match.score) } }
     }
 
-    private fun load(): Map<String, FloatArray> = if (!cacheFile.isFile) emptyMap() else runCatching {
-        cacheFile.readLines().associate { line ->
-            val (key, data) = line.split(' ', limit = 2)
-            val buffer = java.nio.ByteBuffer.wrap(Base64.getDecoder().decode(data))
-            key to FloatArray(buffer.remaining() / 4) { buffer.float }
-        }
-    }.getOrDefault(emptyMap())
+    /** Empties the index, for example when the user clears their data. */
+    suspend fun clear() = lock.withLock { store.clear() }
 
-    private fun save(vectors: Map<String, FloatArray>) {
-        val temp = File(cacheFile.path + ".tmp")
-        temp.writeText(vectors.entries.joinToString("") { (key, vector) ->
-            val buffer = java.nio.ByteBuffer.allocate(vector.size * 4)
-            vector.forEach { buffer.putFloat(it) }
-            "$key ${Base64.getEncoder().encodeToString(buffer.array())}\n"
-        })
-        temp.renameTo(cacheFile)
+    private suspend fun syncLocked(passages: List<Passage>): List<String> {
+        if (store.version() != embedder.modelId) {
+            store.clear()
+            store.setVersion(embedder.modelId)
+        }
+        val known = store.hashes()
+        val keys = passages.map { sha256(it.id) }
+        val wanted = LinkedHashMap<String, String>()
+        val fresh = ArrayList<VectorEntry>()
+        val made = HashMap<String, FloatArray>()
+        passages.forEachIndexed { i, passage ->
+            val text = "${passage.label}\n${passage.text}"
+            val hash = sha256(text)
+            wanted[keys[i]] = hash
+            if (known[keys[i]] != hash) {
+                // Two passages with the same text share one embedding.
+                val vector = made.getOrPut(hash) { embedder.embed(text, query = false) }
+                fresh += VectorEntry(keys[i], hash, vector)
+            }
+        }
+        val gone = known.keys - wanted.keys
+        if (gone.isNotEmpty()) store.remove(gone)
+        if (fresh.isNotEmpty()) store.put(fresh)
+        return keys
     }
 
     private fun sha256(text: String) =
         MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
-
-    private fun cosine(a: FloatArray, b: FloatArray): Float {
-        if (a.size != b.size) return 0f
-        var dot = 0f
-        var na = 0f
-        var nb = 0f
-        for (i in a.indices) {
-            dot += a[i] * b[i]
-            na += a[i] * a[i]
-            nb += b[i] * b[i]
-        }
-        return if (na == 0f || nb == 0f) 0f else dot / sqrt(na * nb)
-    }
 }
