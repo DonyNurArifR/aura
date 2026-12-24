@@ -25,6 +25,12 @@ private val DATE = Regex("\\d{4}-\\d{2}-\\d{2}(?:[T ]\\d{2}:\\d{2}(?::\\d{2})?)?
 private fun numbersIn(text: String): List<String> =
     NUMBER_RUN.findAll(text.replace(DATE, " ")).map { run -> run.value.filter(Char::isDigit) }.toList()
 
+/** Which app's results may ground each argument. Anything else, such as a note or a document, is untrusted text. */
+private val SOURCES = mapOf(
+    "number" to setOf("contacts"), "recipient" to setOf("contacts"),
+    "event_id" to setOf("calendar"), "note_id" to setOf("notes"),
+)
+
 private fun highestId(messages: List<Message>): Int =
     messages.maxOfOrNull { m -> m.id.filter(Char::isDigit).toIntOrNull() ?: 0 } ?: 0
 
@@ -55,8 +61,14 @@ class AgentRuntime(
     /** The one conversation kept across tasks. Discarded whenever a task ends early. */
     private var chat: ModelChat? = null
     private var job: Job? = null
-    /** Numbers and ids the current conversation has actually seen. */
+    /** Numbers and ids the user typed in this conversation. They ground any argument. */
     private val seenNumbers = mutableSetOf<String>()
+    /**
+     * Numbers and ids a tool returned, by the tool's app (the part of its name before the dot). A note or a file can hold
+     * any number an attacker wrote, so a phone number only counts when the contacts tool returned it, an event id only
+     * when the calendar did, and a note id only when the notes did.
+     */
+    private val toolNumbers = mutableMapOf<String, MutableSet<String>>()
     /** Pending approval decision: true = approved, false = denied. */
     private var gate: CompletableDeferred<Boolean>? = null
     /** Starts after the highest number in any restored id, so new ids never collide with restored ones. */
@@ -410,7 +422,9 @@ class AgentRuntime(
             )
         }
         journal(_state.value)
-        if (result is ToolResult.Success) seenNumbers += numbersIn(result.summary)
+        if (result is ToolResult.Success) {
+            toolNumbers.getOrPut(call.tool.substringBefore('.')) { mutableSetOf() } += numbersIn(result.summary)
+        }
         return result
     }
 
@@ -483,6 +497,7 @@ class AgentRuntime(
         chat?.close()
         chat = null
         seenNumbers.clear()
+        toolNumbers.clear()
     }
 
     private suspend fun awaitRunning() {
@@ -535,9 +550,12 @@ class AgentRuntime(
 
     private fun groundingProblem(spec: ToolSpec, args: Map<String, String>): String? {
         val invented = spec.params.firstOrNull { param ->
-            param.grounded && args[param.name]?.let { value -> value.filter(Char::isDigit) !in seenNumbers } == true
+            param.grounded && args[param.name]?.let { value ->
+                val digits = value.filter(Char::isDigit)
+                digits !in seenNumbers && SOURCES[param.name].orEmpty().none { digits in toolNumbers[it].orEmpty() }
+            } == true
         } ?: return null
-        return "Argument ${invented.name} does not match anything the user or a tool gave. Copy it exactly from a search result."
+        return "Argument ${invented.name} does not match anything the user or the right tool gave. Copy it exactly from a search result."
     }
 
     /** The arguments in the order the tool declares them (title, start, end), not the order the model happened to write. */

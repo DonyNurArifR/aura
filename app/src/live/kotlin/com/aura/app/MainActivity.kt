@@ -23,6 +23,7 @@ import com.aura.app.data.ChatRepository
 import com.aura.app.data.NotesDb
 import com.aura.app.live.LiveStore
 import com.aura.app.live.knowledgeTool
+import com.aura.app.live.meaningNotesSearch
 import com.aura.app.tools.calendarTools
 import com.aura.app.tools.clockTools
 import com.aura.app.tools.commsTools
@@ -66,12 +67,15 @@ class AuraApp : Application() {
             scope = scope,
             openChat = { store.openChat(it, runtime.history(), runtime.summary()) },
             summarize = store::summarize,
-            tools = noteTools(store.notes) + calendarTools(this@AuraApp) + clockTools(this@AuraApp, ::isForeground) +
+            tools = noteTools(store.notes).map { if (it.spec.name == "notes.search") meaningNotesSearch(it, store) else it } + calendarTools(this@AuraApp) + clockTools(this@AuraApp, ::isForeground) +
                 contactsTools(this@AuraApp) + commsTools(this@AuraApp, ::isForeground) + store.memoryTool + knowledgeTool(this@AuraApp, store),
             policy = store::runtimePolicy,
         )
         store.beforeModelChange = runtime::reset
-        ChatRepository(runtime, File(filesDir, "chats.json"), scope)
+        ChatRepository(
+            runtime, File(filesDir, "chats.json"), scope,
+            titler = store::title, autoTitle = { store.state.value.settings.autoTitle },
+        )
     }
 }
 

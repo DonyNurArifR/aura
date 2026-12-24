@@ -155,7 +155,11 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
         return PolicyEngine(s.policies + tightened + off)
     }
 
-    override fun setPolicy(spec: ToolSpec, policy: Policy) = change { it.copy(policies = it.policies + (spec.name to policy)) }
+    override fun setPolicy(spec: ToolSpec, policy: Policy) {
+        // A change of permission stops what is running and starts the next conversation with the tools now on offer.
+        beforeModelChange()
+        change { it.copy(policies = it.policies + (spec.name to policy)) }
+    }
 
     override fun revokeAll(specs: List<ToolSpec>) {
         beforeModelChange()
@@ -331,10 +335,12 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
     suspend fun embedder(): Embedder? = embedderLock.withLock {
         embedder ?: ModelCatalog.entries.firstOrNull { it.isEmbedding() }
             ?.takeIf { models.isInstalled(it.artifact) }
-            ?.let { entry -> LiteRtEmbedder(models.file(entry.artifact).path, context.cacheDir.path, entry.info.id).also { embedder = it } }
+            ?.let { entry -> LiteRtEmbedder(models.file(entry.artifact).path, context.cacheDir.path, entry.info.id, MIN_MEANING_SCORE).also { embedder = it } }
     }
 
     private var vectors: VectorStore? = null
+    // EmbeddingGemma scores related text at about 0.70 to 0.78 and unrelated text at 0.50 to 0.68. 0.65 prefers an extra note over a missed one (see docs/VECTOR_STORE.md).
+    private val MIN_MEANING_SCORE = 0.65f
     private val vectorLock = Mutex()
 
     /**
@@ -387,6 +393,17 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
         val model = _state.value.models.firstOrNull { it.id == _state.value.activeModelId }
         return if (model != null && Capability.THINKING in model.capabilities) HiddenThinking(chat) else chat
     }
+
+    /** A tool-free chat that only names a conversation. */
+    private fun openTitleChat(): ModelChat? {
+        val current = loaded ?: return null
+        val chat = current.startChat(com.aura.core.ChatTitle.PROMPT, emptyList(), 0.3f, emptyList())
+        val model = _state.value.models.firstOrNull { it.id == _state.value.activeModelId }
+        return if (model != null && Capability.THINKING in model.capabilities) HiddenThinking(chat) else chat
+    }
+
+    /** A short title for a chat that begins with [user] and [reply], or null when the model cannot write one. */
+    suspend fun title(user: String, reply: String): String? = com.aura.core.ChatTitle.generate(user, reply, ::openTitleChat)
 
     /** Notes about [dropped] turns on top of the [previous] notes, or null when the model cannot write them. */
     suspend fun summarize(previous: String, dropped: List<Message>): String? =

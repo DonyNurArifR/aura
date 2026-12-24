@@ -47,11 +47,7 @@ private suspend fun searchNotes(db: NotesDb, args: Map<String, String>): ToolRes
             if (notes.isEmpty()) {
                 ToolResult.Success("No matching notes.")
             } else {
-                ToolResult.Success(
-                    notes.joinToString("\n") { note ->
-                        "id=${note.id} | ${oneLine(note.title)} | ${oneLine(note.body.take(SNIPPET_CHARS))}"
-                    }
-                )
+                ToolResult.Success(notes.joinToString("\n") { noteLine(it) })
             }
         } catch (e: SQLiteException) {
             ToolResult.Failure("Notes database error", retryable = true)
@@ -114,6 +110,10 @@ private suspend fun deleteNote(db: NotesDb, args: Map<String, String>): ToolResu
 }
 
 private const val SNIPPET_CHARS = 400
+
+/** One result row: the id the model needs to update or delete the note, its title and the start of its text. */
+internal fun noteLine(note: com.aura.app.data.Note): String =
+    "id=${note.id} | ${oneLine(note.title)} | ${oneLine(note.body.take(SNIPPET_CHARS))}"
 
 /** Keeps each search result on one line so the "id=... | ..." format holds. */
 internal fun oneLine(text: String): String = text.replace(LINE_BREAKS, " ").trim()

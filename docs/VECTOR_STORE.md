@@ -46,11 +46,23 @@ Charms is built for API 33, so AURA's `minSdk` is 33 (Android 13 and newer; deci
 - `knowledge.search` had been left unregistered since V1 shipped as a chat only, and its tool group had no switch. It is registered now and allowed when notes or memory are on; the tool still skips any source whose own tool is off. Small chat models often pick `notes.search` (word match) over `knowledge.search`. Making the better one win is a prompt or tool-design question, not done.
 - The Models screen hid the embedding model, so nobody could install it. It now has a **Search** section with Get and Remove (no Use, since it cannot chat).
 
+## Score cut-off
+
+A nearest-neighbour search always returns something, so each `Embedder` has a `minScore` and weaker matches are dropped. For EmbeddingGemma 2 (exact scores and Charms' quantised scores agree within about 0.02), measured on a small set of notes and questions on 2026-12-24:
+
+| | Scores |
+|---|---|
+| Question about the note's topic, best hit | 0.70 to 0.78 |
+| Unrelated question, best hit | 0.50 to 0.68 |
+
+AURA uses **0.65**: it prefers one extra note over a missed one. This is tuned on about a dozen questions in English, not a benchmark. Other embedding models need their own number.
+
+`notes.search` also uses it: word matches first, then notes found by meaning (`meaningNotesSearch`), because the chat models often pick "Search your notes" over `knowledge.search`. Checked on the emulator: "when do I fly" finds a note that says "flight ... leaves" through `notes.search`. A model-written query that is very short may still score under the cut-off.
+
 ## Follow-ups
 
 - Calibrate the quantiser once there are 256 or more vectors.
 - Update the index when a note is saved, not at search time.
-- Prefer `knowledge.search` for questions about the user's own information.
 - Test on a real phone.
 - Add Charms to the licence list. Security: see `docs/SECURITY_REVIEW.md`, review 2, #14 and #18.
 

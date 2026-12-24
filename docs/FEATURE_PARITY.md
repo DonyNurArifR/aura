@@ -32,7 +32,7 @@ Status: **Done** (Android and iOS unless noted), **Next** (fits, not built yet),
 | Chat list on the left, search, date groups | Done | |
 | Rename, pin, delete | Done | |
 | Temporary chat | Done | Nothing saved |
-| Auto-generated titles | Next | Now the first message; a model title would need a second generation, so only when idle |
+| Auto-generated titles | Done | After the first reply the model writes a 2 to 5 word title, only when nothing else is running; a new message cancels it; a title the user typed is never replaced. Settings > "Name chats for me" turns it off. Android only. Checked on the emulator: "Give me three tips for learning to play the guitar" became "Guitar learning tips" |
 | Archive | Skip | Delete and pin cover it |
 | Folders / Projects with shared instructions | Skip for now | Personalize holds global instructions; per-project is Next after V2 |
 | Export all chats | Done | |
@@ -71,4 +71,4 @@ Status: **Done** (Android and iOS unless noted), **Next** (fits, not built yet),
 | Calendar, alarms, timers | Done | Android; iOS has no tool runner yet |
 | Contacts, calls, messages | Done | Android; hand-off only, never sends by itself |
 | Third-party apps | Next (V3) | |
-| Per-tool permission screen | Next | Today: one switch per app group in Settings |
+| Per-tool permission screen | Done (Android) | Settings > Permissions: for every tool, Allow / Ask first / Off (reads) or Ask first / Off (changes, deletes, sends). The app switches in Settings still turn a whole app on or off. "Turn every tool off" at the bottom. Changing a permission stops what is running |
