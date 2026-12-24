@@ -10,7 +10,7 @@ Method: static reading only. No build, run, test, git or graphify, per task. Lin
 |---|---|---|
 | 1 | High | Delete/update approval shows a bare id, not the target |
 | 2 | Medium | Unescaped newlines in tool output let attacker text forge result rows |
-| 3 | Medium | Grounding is digit-set membership over all tool output, incl. attacker text |
+| 3 | Medium | (fixed, see below) Grounding is digit-set membership over all tool output, incl. attacker text |
 | 4 | Medium | knowledge.search ignores `files.search` and `memory.save` policies |
 | 5 | Medium | With "confirm every write" off, injected text drives writes with no approval (memory persists into prompt) |
 | 6 | Low | Pending approval is not re-checked after a policy change |
@@ -162,7 +162,7 @@ Checked and found clean: see "Checked, no issue found".
 |---|---|
 | 1 | Fixed: approval cards name the event, note or contact |
 | 2 | Fixed: line breaks removed from titles and names in tool results |
-| 3 | Open: a number planted in retrieved text counts as grounded. The approval card shows whose it is |
+| 3 | Fixed (review 3): a phone number only counts as grounded when the contacts tool returned it (or the user typed it), an event id only from the calendar, a note id only from the notes tool. A number inside a note, file or calendar event no longer grounds a call or message. Test: `aPhoneNumberPlantedInANoteIsNotGroundedButOneFromContactsIs` |
 | 4 | Fixed for documents (`files.search` denial respected). Saved facts follow the memory switch |
 | 5 | Accepted: only when the user sets a write to autonomous and turns off "confirm every write" |
 | 6 | Fixed: policy re-checked after approval |
@@ -194,7 +194,7 @@ Method: reading the code, a scan of every resolved Android dependency (127 packa
 | 18 | Info | Charms: the AAR matches the SHA-256 in the release. Its 153 registry crates have no vulnerabilities; three are marked unmaintained (`basic-toml`, `chrono`, `paste`: RUSTSEC-2026-0374, -0543, RUSTSEC-2024-0436). JNA 5.16.0 has no advisory. The native libraries inside the LiteRT-LM AAR are not covered by OSV | **Noted** |
 | 19 | Info | GitHub: secret scanning and push protection were on. Dependabot alerts, Dependabot security updates and private vulnerability reporting were off | **Fixed**: all three turned on. Code scanning (CodeQL) is not on |
 
-Still open from review 1: #3 (a number planted in retrieved text counts as grounded; the approval card shows whose it is) and #9 (an installed model is checked by size; the hash is checked at download). Both unchanged.
+Still open from review 1: #9 (an installed model is checked by size; the hash is checked at download). Both unchanged.
 
 ## Checked, no issue found
 
