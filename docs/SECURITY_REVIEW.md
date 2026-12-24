@@ -194,7 +194,7 @@ Method: reading the code, a scan of every resolved Android dependency (127 packa
 | 18 | Info | Charms: the AAR matches the SHA-256 in the release. Its 153 registry crates have no vulnerabilities; three are marked unmaintained (`basic-toml`, `chrono`, `paste`: RUSTSEC-2026-0374, -0543, RUSTSEC-2024-0436). JNA 5.16.0 has no advisory. The native libraries inside the LiteRT-LM AAR are not covered by OSV | **Noted** |
 | 19 | Info | GitHub: secret scanning and push protection were on. Dependabot alerts, Dependabot security updates and private vulnerability reporting were off | **Fixed**: all three turned on. Code scanning (CodeQL) is not on |
 
-Still open from review 1: #9 (an installed model is checked by size; the hash is checked at download). Both unchanged.
+Still open from review 1: #9 (an installed model is checked by size; the hash is checked at download). Unchanged.
 
 ## Checked, no issue found
 
