@@ -2,25 +2,28 @@
 
 **Your intelligence. Your device. Your rules.**
 
-A private chatbot for Android. An open model runs on the phone. No account, no backend, no analytics.
+A personal AI agent that runs fully on your mobile device. The model, your chats, your notes and the search over them all stay on the phone: no account, no backend, no analytics. Built for Android and iOS.
 
-This is V1 of a local alternative to cloud assistants: V2 will automate built-in apps and V3 third-party apps (see [PROJECT.md](PROJECT.md)).
+This is a local alternative to cloud assistants. V1 is a local chatbot, V2 automates the built-in apps (notes, calendar, clock, contacts, calls, messages) and V3 will reach third-party apps (see [PROJECT.md](PROJECT.md)). The end goal is an assistant that needs no cloud at all.
 
-> **Status: V1, developer preview.** Tested on an Android emulator only, never on a physical phone, and not signed for release. See [release readiness](docs/RELEASE_READINESS.md).
+> **Status: developer preview.** Android (13 or newer) is tested mainly on an emulator; recent builds were not re-checked on a physical phone. iOS (17 or newer) is a SwiftUI port, tested on a simulator, with chat and models only (no tools yet). Not signed for release. See [release readiness](docs/RELEASE_READINESS.md).
 
 | Chat | Dark theme | Saved chats |
 |---|---|---|
 | <img src="docs/screenshots/chat-light.png" width="240" alt="A reply formatted as a list"> | <img src="docs/screenshots/chat-dark.png" width="240" alt="The same chat in the dark theme"> | <img src="docs/screenshots/chats-dark.png" width="240" alt="List of saved chats"> |
 
 ## What it does
-- **On-device models** via LiteRT-LM: Gemma 4 E2B and E4B, Qwen (2.5 1.5B, 3 0.6B, 3.5 2B), DeepSeek R1 1.5B, Phi-4 mini, SmolLM (2 360M, 3 3B), Granite 4.0 1B. Downloaded in the app and hash-checked; chat works offline afterwards.
-- **Your own model:** import any `.litertlm` file from the phone. It is not verified or tested.
-- **Chats:** several, saved on the phone. A reopened chat keeps its recent context.
-- **Replies:** streamed, with headings, lists and code blocks. Stop, copy and regenerate.
-- **Voice:** on-device speech input and offline spoken replies, where the phone has them.
-- **Light and dark** themes that follow the phone.
+- **Fully local.** Models run on the device through LiteRT-LM: Gemma 4 E2B and E4B, Qwen (2.5 1.5B, 3 0.6B, 3.5 2B), DeepSeek R1 1.5B, Phi-4 mini, SmolLM (2 360M, 3 3B), Granite 4.0 1B. Downloaded in the app and hash-checked; after that chat works offline.
+- **Your models, your memory budget.** Download as many as you like, load one at a time, unload to free memory, switch in the middle of a chat. Or import your own `.litertlm` file (not verified or tested).
+- **Chats:** several, saved on the device, searchable. Long chats keep working: the model writes short notes about the part that no longer fits.
+- **Replies:** streamed, with headings, lists and code blocks. Stop, copy, regenerate, edit and resend, read aloud, share.
+- **Voice:** on-device speech input and offline spoken replies, where the device has them.
+- **Memory:** facts you ask AURA to keep, saved only after you approve them, with a screen to review and delete (Android).
+- **Search by meaning (Android):** an optional on-device embedding model and [Charms](https://github.com/DonyNurArifR/charms), an embedded vector database, search your notes and saved facts without leaving the phone. See [docs/VECTOR_STORE.md](docs/VECTOR_STORE.md).
+- **Tools with approval (Android):** notes, calendar, alarms and timers, contacts, calls and messages. Each group is off until you turn it on in Settings. Reading is allowed; changing or deleting asks first ("AURA wants to ...", Allow / Don't allow); calls and messages are handed to the phone app and never sent silently.
+- **Light and dark** themes that follow the device.
 
-The only network use is downloading models from Hugging Face. V1 asks for no access to your calendar, contacts or files. The code for phone tools is in the repository and is not switched on.
+The only network use is downloading models from Hugging Face. Nothing about your chats, notes or searches leaves the device.
 
 ## Run it
 Needs Android Studio (for its JDK) and Android SDK platform 37.2. Android 13 or newer.
@@ -46,17 +49,14 @@ Or open the folder in Android Studio, pick the build variant and press Run.
 ```
 More in [TESTING.md](TESTING.md). Do not run `connectedLiveDebugAndroidTest` on a device whose chats or models you want: it uninstalls the app.
 
-## V2 so far (Android)
-Turn on Settings > "Let AURA use your notes" and AURA can search, create, change and delete your notes with a tool call. Searching is automatic; creating, changing and deleting each show an approval card ("AURA wants to ...", Allow / Don't allow). Notes are kept on the phone and listed under Menu > Notes, where you can delete them yourself. Everything else stays chat-only.
-
 ## Screen sizes
 Phones, foldables (folded and unfolded), tablets, iPad, landscape and resized windows: content stays in a centred column up to 720 dp wide. Android handles rotation, folding and window resizing without restarting the activity.
 
 ## iOS
-A SwiftUI port of V1 lives in `ios/` (simulator-tested only; see [ios/README.md](ios/README.md)).
+A SwiftUI app lives in `ios/`: chat, models, saved chats, compaction and unload, as on Android. It has no tool runner yet, so no notes, calendar or memory tools. See [ios/README.md](ios/README.md) for what was and was not verified.
 
 ## Layout
-`core/` chat and agent runtime, Markdown, model store, tool catalogue. `app/src/main` UI, chat storage, model adapter, tool code. `app/src/demo` and `app/src/live` wiring per variant.
+`core/` chat and agent runtime, Markdown, model store, tool catalogue, search index (pure Kotlin). `app/` the Android app: `src/main` UI, chat storage, model adapter, tool code; `src/demo` and `src/live` wiring per variant. `ios/` the iOS app and its Swift package.
 
 ## Documentation
 [Product](PROJECT.md) · [Architecture](ARCHITECTURE.md) · [Design](DESIGN.md) · [Security](SECURITY.md) · [Testing](TESTING.md) · [Decisions](TECHNICAL_DECISIONS.md) · [Tasks](TASKS.md) · [Research](docs/RESEARCH.md) · [Release readiness](docs/RELEASE_READINESS.md) · [Security review](docs/SECURITY_REVIEW.md)

@@ -3,12 +3,12 @@
 **Your intelligence. Your device. Your rules.**
 
 ## Intent
-A personal agent that runs its model on the phone, reads the user's own data with permission, and performs real actions with the user in control. Not a chatbot.
+A personal agent that runs fully on the user's mobile device (Android and iOS), model included, reads the user's own data with permission, and performs real actions with the user in control. Not a chatbot.
 
 ## Users
 One owner per device who wants help with calendar, notes, contacts, files and communication without sending that data to a service.
 
-## MVP (V1, Android only)
+## MVP (V1, Android first; iOS follows)
 In:
 - Chat, plus voice input through the Android speech recogniser.
 - Local model: catalogue, download, verify, load, switch, remove.
@@ -17,7 +17,7 @@ In:
 - Per-tool permission policy, approval UI, execution history.
 - Local memory and search over notes and shared text documents.
 
-Out (V1): iOS, cloud models, reading other apps' data, sending messages without the user, purchases, always-on wake word, vision and audio input.
+Out (V1): cloud models, reading other apps' data, sending messages without the user, purchases, always-on wake word, vision and audio input.
 
 ## Key journeys
 | # | Request | Flow | Ends with |
