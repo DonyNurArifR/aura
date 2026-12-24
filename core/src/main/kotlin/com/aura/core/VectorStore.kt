@@ -12,14 +12,15 @@ class VectorMatch(val key: String, val score: Float)
 
 /**
  * Where [SemanticIndex] keeps vectors and how it finds the nearest ones. This is the one place a different vector
- * database plugs in: implement it, run the same checks as [FileVectorStore] (`VectorStoreContract` in the tests), and pass it to
+ * database plugs in: implement it, pass `VectorStoreChecks` (`core/src/contract`), as [FileVectorStore] does, and pass it to
  * [SemanticIndex].
  *
  * Rules for every implementation:
  * - It runs on the device and makes no network calls.
  * - It stores only keys, hashes, vectors and the version tag it is given. Never passage text, labels or file paths:
  *   the caller keeps the text, so removing a note cannot leave its words behind in the index.
- * - [nearest] returns best first, scores are cosine similarity (1 is identical), and a vector of another size scores 0.
+ * - [nearest] returns best first. Scores are inner products, which equal cosine similarity because every vector is unit length
+ *   (the embedder normalises). A store holds one vector size; after [clear] the size may change.
  * - Writes are all or nothing: after a crash the store holds the old data or the new data, never half.
  * - It is safe to call from one coroutine at a time; [SemanticIndex] takes care of that.
  */

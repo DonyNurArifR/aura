@@ -41,6 +41,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.aura.core.FileVectorStore
+import com.aura.core.VectorStore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -139,6 +142,8 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
             "alarm", "timer" -> s.settings.useClock
             "contacts", "phone", "messaging" -> s.settings.useContacts
             "memory" -> s.settings.memoryEnabled
+            // Searches only the sources the user switched on; the tool itself skips the ones whose tools are off.
+            "knowledge" -> s.settings.useNotes || s.settings.memoryEnabled
             else -> false
         }
         val off = ToolCatalog.all.filter { !on(it.name) }.associate { it.name to Policy.DENIED }
@@ -327,6 +332,36 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
         embedder ?: ModelCatalog.entries.firstOrNull { it.isEmbedding() }
             ?.takeIf { models.isInstalled(it.artifact) }
             ?.let { entry -> LiteRtEmbedder(models.file(entry.artifact).path, context.cacheDir.path, entry.info.id).also { embedder = it } }
+    }
+
+    private var vectors: VectorStore? = null
+    private val vectorLock = Mutex()
+
+    /**
+     * Where search keeps its vectors: Charms on Android 13 and newer, the file store on older phones or if Charms cannot
+     * start (its native library fails to load, the folder is locked, the data is unreadable). Chosen once per run.
+     */
+    suspend fun vectorStore(): VectorStore = vectorLock.withLock {
+        vectors ?: openVectorStore().also { vectors = it }
+    }
+
+    private suspend fun openVectorStore(): VectorStore {
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            val charms = CharmsVectorStore(File(context.filesDir, "charms"))
+            try {
+                charms.hashes() // opens the database now, so a failure falls back here and not in the middle of a search
+                android.util.Log.i("AuraSearch", "Vector store: Charms")
+                return charms
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                // Only the kind of failure is logged, never anything from the user's data.
+                android.util.Log.w("AuraSearch", "Charms did not start (${e::class.java.simpleName}); using the file store")
+                runCatching { charms.close() }
+            }
+        }
+        android.util.Log.i("AuraSearch", "Vector store: file")
+        return FileVectorStore(File(context.filesDir, "index.txt"))
     }
 
     private fun closeEmbedder() {

@@ -6,9 +6,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-class FileVectorStoreTest : VectorStoreContract() {
+class FileVectorStoreTest {
     private val dir = java.nio.file.Files.createTempDirectory("vs").toFile().apply { deleteOnExit() }
-    override fun create(reopenKey: String): VectorStore = FileVectorStore(File(dir, "$reopenKey.txt"))
+    private fun open(name: String): VectorStore = FileVectorStore(File(dir, "$name.txt"))
+
+    @Test fun passesTheStoreChecks() = runTest {
+        for (c in VectorStoreChecks.all) runCatching { c.run(::open) }.onFailure { throw AssertionError("${c.name}: ${it.message}", it) }
+    }
 
     @Test fun anUnreadableFileCountsAsEmpty() = runTest {
         val f = File(dir, "bad.txt").apply { writeText("%%%% not a vector file\nkey hash !!!notbase64\n") }

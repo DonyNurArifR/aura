@@ -16,7 +16,7 @@ Two modules only. Split `:app` further when a boundary starts to hurt. `:core` h
 - `PolicyEngine` (`core/PolicyEngine.kt`): `decide(spec)` returns ALLOW, ASK or DENY.
 - `ModelEngine` / `ModelChat` (`core/Engine.kt`): load, stream, emit tool calls without executing them. Implemented by `LiteRtEngine`.
 - `ModelStore` (`core/ModelStore.kt`): verified, resumable download of pinned `ModelCatalog` files.
-- `Embedder` / `SemanticIndex` (`core/SemanticIndex.kt`): on-device search by meaning. Vectors live behind the `VectorStore` interface (`core/VectorStore.kt`); today `FileVectorStore`, brute force. The store holds hashes and vectors, no text. See `docs/VECTOR_STORE.md`.
+- `Embedder` / `SemanticIndex` (`core/SemanticIndex.kt`): on-device search by meaning. Vectors live behind the `VectorStore` interface (`core/VectorStore.kt`); `CharmsVectorStore` on Android 13+ in the live build, `FileVectorStore` (brute force) elsewhere. The store holds hashes and vectors, no text. See `docs/VECTOR_STORE.md`.
 - `AppStore` (`app/data`): what screens read and change. `MockStore` or `LiveStore`.
 
 ## One turn
