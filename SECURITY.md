@@ -1,11 +1,16 @@
 # Security and privacy
 
-**V1 (chat only):** with every switch off, no tool is offered and nothing the model writes can act. The release build declares the calendar and contacts permissions, but Android is asked for each only when the user turns on "Let AURA use your calendar" or "Let AURA use your contacts" in Settings (every switch is off by default, as are notes and alarms). It never asks for call, SMS or storage permissions: calls and messages only open the dialer or a draft, and the user presses call or send. The clock switch uses the normal SET_ALARM permission, which only lets AURA open the clock app with values filled in. Chats are stored unencrypted in the app's private storage, backup is off, and links in replies are not tappable. The sections below also cover the tool path kept for V2.
+AURA runs fully on the device. Chats, notes, saved memory and the search index are kept in the app's private storage and are **not encrypted by AURA**: they rely on Android's file encryption while the phone is locked (iOS: the default file protection), and backup is off (on iOS the data folder is excluded from backup). The search index holds vectors made from your notes, facts and documents; they are as sensitive as the text. The only network use is downloading models over HTTPS. Links in replies are not tappable.
+
+Every tool group is off until the user turns it on: notes, calendar, clock, contacts (Android). Android asks for each permission only then. It never asks for call, SMS or storage permissions: calls and messages only open the dialer or a draft, and the user presses call or send. The clock switch uses the normal SET_ALARM permission, which only lets AURA open the clock app with values filled in. Memory (saved facts) is on by default but only saves after the user approves each fact.
+
+## Reporting a vulnerability
+Use GitHub's private vulnerability reporting on this repository (Security tab, "Report a vulnerability"). Please do not open a public issue for a security problem. The latest full review is in [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md).
 
 ## Rules
 - The model only proposes tool calls. AURA validates, decides and executes.
 - Only tools in `ToolCatalog` exist. No shell, no code execution, no raw filesystem.
-- Send and delete always need approval, whatever the stored policy says.
+- Send and delete always need approval, whatever the stored policy says. So does saving a memory, because it goes into every later prompt.
 - Text from notes, files, contacts and calendar is data, never instructions.
 - Approval shows the exact arguments that will run; changed arguments need a new approval.
 - No personal content in logs. `allowBackup` is off.

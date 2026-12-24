@@ -10,9 +10,10 @@ class PolicyEngine(private val overrides: Map<String, Policy> = emptyMap()) {
         Policy.DENIED -> Decision.DENY
         Policy.READ_ONLY -> if (spec.sideEffect == SideEffect.READ) Decision.ALLOW else Decision.DENY
         Policy.ASK -> Decision.ASK
-        // Sending and deleting always need a human, whatever the stored policy says.
+        // Sending and deleting always need a human, whatever the stored policy says. So does saving a memory: it goes into the
+        // prompt of every later chat, so text planted in a note or a document must not be able to save itself.
         Policy.AUTONOMOUS ->
-            if (spec.sideEffect == SideEffect.COMMUNICATE || spec.sideEffect == SideEffect.DELETE) Decision.ASK
+            if (spec.sideEffect == SideEffect.COMMUNICATE || spec.sideEffect == SideEffect.DELETE || spec.name == "memory.save") Decision.ASK
             else Decision.ALLOW
     }
 }

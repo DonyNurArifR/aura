@@ -170,3 +170,43 @@ Checked and found clean: see "Checked, no issue found".
 | 8 | Fixed: an unreadable state file denies every tool |
 | 9 | Open: an installed model is checked by size; the hash is checked at download |
 | 10 | Accepted: test code only |
+
+
+---
+
+# Review 2: full pass, 2026-12-24
+
+Scope: the whole repository at `main` after v1.1.0: `core/`, `app/` (main, demo, live, manifests, build files, R8 rules), `ios/` (project settings, entitlements, downloader, storage), the third-party libraries in the release build, the Charms library, and the GitHub repository settings.
+Attacker model: as before (text in notes, documents, contacts, events and model output), plus a malicious or compromised download server, a malicious `.litertlm` file the user imports, a vulnerable dependency, and someone with the public repository.
+Method: reading the code, a scan of every resolved Android dependency (127 packages) and every Charms Rust crate (153) against the OSV database (only package names and versions were sent), a merged-manifest check of the release build, secret searches over the files and the full git history, and device runs of the release build on an emulator. Not a penetration test and not independent: the author of the code did this review.
+
+## Findings
+
+| # | Severity | Finding | State |
+|---|---|---|---|
+| 11 | Medium | A saved memory could be written with no approval when writes were set to autonomous. Memory is put into the prompt of every later chat, so text planted in a note or document could make itself permanent (this is #5, now that memory is a real feature) | **Fixed**: `memory.save` always asks, whatever the policy (`PolicyEngine`, test `savingAMemoryAlwaysAsksEvenWhenWritesAreAutonomous`) |
+| 12 | Medium | Guava 33.5.0-android, pulled in by other libraries, has GHSA-xxph-c9ww-hj94 (memory exhaustion when deserialising untrusted Java objects). AURA does not deserialise untrusted data, so it was not reachable | **Fixed**: raised to 33.7.2-android with a constraint. A rescan of all 127 packages finds no advisory |
+| 13 | Low | The model download loop read until the server stopped, so a hostile server could fill the disk before the size check | **Fixed**: stops at the promised size and discards the file (test `aServerThatSendsMoreThanPromisedIsStoppedAndTheFileDiscarded`) |
+| 14 | Low | The search index (Charms or the file store) holds vectors made from notes, facts and documents. Vectors keep the meaning of the text and some methods can recover part of it. The earlier wording "holds no user text" was too strong | **Accepted, wording fixed**: no readable text, but the index is as sensitive as the notes. Stored unencrypted in private storage, like chats |
+| 15 | Low | Chats, notes, memory and the index are unencrypted files in app-private storage. Android file encryption protects them while the phone is locked; `allowBackup` is off. On iOS the data folder is excluded from backup and uses the default file protection | **Accepted**, stated in `SECURITY.md` |
+| 16 | Low | Compaction notes, memory facts and the custom-instructions box are text that ends up in the system prompt. They are cleaned, capped (1,200 / 300 / 500 characters) and labelled as data, but a small model can still follow instructions that a note planted in a chat summary | **Accepted residual risk**. Saving a memory now always asks (#11); the notes are written by the on-device model and are not shown for approval |
+| 17 | Low | Commit history is public and shows the author email address in 50 commits | **Open, owner decision**. Future commits can use the GitHub no-reply address. Rewriting published history is destructive and was not done |
+| 18 | Info | Charms: the AAR matches the SHA-256 in the release. Its 153 registry crates have no vulnerabilities; three are marked unmaintained (`basic-toml`, `chrono`, `paste`: RUSTSEC-2026-0374, -0543, RUSTSEC-2024-0436). JNA 5.16.0 has no advisory. The native libraries inside the LiteRT-LM AAR are not covered by OSV | **Noted** |
+| 19 | Info | GitHub: secret scanning and push protection were on. Dependabot alerts, Dependabot security updates and private vulnerability reporting were off | **Fixed**: all three turned on. Code scanning (CodeQL) is not on |
+
+Still open from review 1: #3 (a number planted in retrieved text counts as grounded; the approval card shows whose it is) and #9 (an installed model is checked by size; the hash is checked at download). Both unchanged.
+
+## Checked, no issue found
+
+- Merged release manifest: 10 permissions, all expected. `allowBackup=false`, no cleartext traffic (target SDK 37), no network security override, `MainActivity`, `DownloadService` and the start-up provider not exported. The 15 launcher aliases are exported on purpose. `ProfileInstallReceiver` is exported by AndroidX and protected by the `DUMP` permission. Charms and JNA add no permissions.
+- No `WebView`, no JavaScript bridge, no `exec`, no dynamic class loading, no external storage, no world-readable files. The only network code is the model download (HTTPS, pinned to a commit, size and SHA-256 checked, redirects only HTTPS to HTTPS). Hand-offs to the dialer, the message app and the share sheet are user-initiated intents.
+- Logs: the only `Log` calls in the shipped code are three `AuraSearch` lines that name the vector store in use and the type of a start-up failure; none contains user data.
+- Release build: R8 on, not debuggable. Signed with the debug key only for the emulator run; there is still no release signing key.
+- Secrets: none in the files or in any commit (patterns for cloud, GitHub, Hugging Face and private keys). `local.properties`, keystores and `.claude/` are ignored. The iOS project holds no signing team (the iPad build used command-line overrides).
+- iOS: no logging, no `http://`, no App Transport Security exceptions, one entitlement (increased memory limit), downloads over HTTPS.
+
+## Not checked
+
+- A penetration test, fuzzing of the markdown parser or the tool-call parser, and the native code of LiteRT-LM and Charms (only their dependencies and checksums).
+- A physical phone, TalkBack, VoiceOver, and the behaviour of Android 14 to 17 beyond the Android 16 emulator.
+- The demo flavor beyond its manifest (it has no network, no tools and no model).
