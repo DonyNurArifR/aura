@@ -8,7 +8,9 @@ AURA ships or downloads the following. Licence texts are in each project; the vo
 | sherpa-onnx (speech engine, Kotlin wrappers vendored in `app/src/live/kotlin/com/k2fsa/sherpa/onnx`) | Apache-2.0 | built from source at a pinned commit |
 | ONNX Runtime | MIT | built from source, telemetry off |
 | Charms (vector database) | Apache-2.0 | vendored AAR with a recorded SHA-256 |
-| LiteRT-LM (chat models runtime) | Apache-2.0 | Maven |
+| LiteRT-LM (chat models runtime; the desktop build ships native libraries for Windows, macOS and Linux) | Apache-2.0 | Maven |
+| Compose Multiplatform (desktop window and screens) | Apache-2.0 | Maven |
+| org.json | JSON licence | Maven |
 | Moonshine tiny (listening, English) | MIT | downloaded in the app, hash checked |
 | Whisper tiny (listening, many languages) | MIT | downloaded in the app, hash checked |
 | Kokoro (speaking, English) | Apache-2.0 | downloaded in the app, hash checked |

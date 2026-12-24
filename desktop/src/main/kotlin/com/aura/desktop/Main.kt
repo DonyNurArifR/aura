@@ -1,0 +1,93 @@
+package com.aura.desktop
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.application
+import androidx.compose.ui.window.rememberWindowState
+import com.aura.app.data.ChatRepository
+import com.aura.app.data.NotesDb
+import com.aura.app.tools.noteTools
+import com.aura.app.ui.AppNav
+import com.aura.app.ui.HostExtras
+import com.aura.app.ui.components.LocalPlatform
+import com.aura.app.ui.components.Platform
+import com.aura.app.ui.theme.AuraThemed
+import com.aura.core.AgentRuntime
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import java.awt.FileDialog
+import java.awt.Frame
+import java.io.File
+import java.io.RandomAccessFile
+import kotlin.system.exitProcess
+
+fun main() {
+    val dir = DataDir.find().also { it.mkdirs() }
+    // Two copies would write the same files. The lock goes when this process ends, even if it is killed.
+    val lock = runCatching { RandomAccessFile(File(dir, "lock"), "rw").channel.tryLock() }.getOrNull()
+    if (lock == null) {
+        System.err.println("AURA is already running.")
+        exitProcess(1)
+    }
+
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val aura = assemble(dir, scope)
+    val store = aura.store
+    val repository = aura.repository
+
+    application {
+        val windowState = rememberWindowState(size = DpSize(1100.dp, 760.dp))
+        Window(
+            onCloseRequest = {
+                store.close()
+                exitApplication()
+            },
+            state = windowState,
+            title = "AURA",
+        ) {
+            window.minimumSize = java.awt.Dimension(480, 480)
+            val platform = Platform(
+                simulated = false,
+                pickModelFile = { pickModelFile(window)?.let(store::importModel) },
+                hasTool = ::hasDesktopTool,
+            )
+            AuraThemed(store) {
+                CompositionLocalProvider(LocalPlatform provides platform) {
+                    AppNav(repository, store, HostExtras(version = AURA_VERSION))
+                }
+            }
+        }
+    }
+}
+
+/** The system's own file chooser. Returns the path of a .litertlm file, or null if the user cancelled. */
+private fun pickModelFile(parent: Frame): String? {
+    val dialog = FileDialog(parent, "Import a model file", FileDialog.LOAD)
+    dialog.isVisible = true
+    val file = dialog.file ?: return null
+    return File(dialog.directory, file).path
+}
+
+/** The store, the agent runtime and the saved chats, wired together the way the window uses them. */
+class Aura(val store: DesktopStore, val repository: ChatRepository)
+
+fun assemble(dir: File, scope: CoroutineScope): Aura {
+    val store = DesktopStore(dir, scope, NotesDb(File(dir, "notes.json")))
+    lateinit var runtime: AgentRuntime
+    runtime = AgentRuntime(
+        scope = scope,
+        openChat = { store.openChat(it, runtime.history(), runtime.summary()) },
+        summarize = store::summarize,
+        tools = noteTools(store.notes) + store.memoryTool,
+        policy = store::runtimePolicy,
+    )
+    store.beforeModelChange = runtime::reset
+    val repository = ChatRepository(
+        runtime, File(dir, "chats.json"), scope,
+        titler = store::title, autoTitle = { store.state.value.settings.autoTitle },
+    )
+    return Aura(store, repository)
+}

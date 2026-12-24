@@ -1,11 +1,11 @@
 package com.aura.app.tools
 
-import android.database.sqlite.SQLiteException
 import com.aura.app.data.NotesDb
 import com.aura.core.Tool
 import com.aura.core.ToolCatalog
 import com.aura.core.ToolResult
 import com.aura.core.ToolSpec
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -49,7 +49,9 @@ private suspend fun searchNotes(db: NotesDb, args: Map<String, String>): ToolRes
             } else {
                 ToolResult.Success(notes.joinToString("\n") { noteLine(it) })
             }
-        } catch (e: SQLiteException) {
+        } catch (e: Exception) {
+            // A store failure is reported to the model; being cancelled is not a failure.
+            if (e is CancellationException) throw e
             ToolResult.Failure("Notes database error", retryable = true)
         }
     }
@@ -67,7 +69,9 @@ private suspend fun createNote(db: NotesDb, args: Map<String, String>): ToolResu
             } else {
                 ToolResult.Success("Note saved as id=$id")
             }
-        } catch (e: SQLiteException) {
+        } catch (e: Exception) {
+            // A store failure is reported to the model; being cancelled is not a failure.
+            if (e is CancellationException) throw e
             ToolResult.Failure("Notes database error", retryable = true)
         }
     }
@@ -87,7 +91,9 @@ private suspend fun updateNote(db: NotesDb, args: Map<String, String>): ToolResu
             } else {
                 ToolResult.Failure("No note with id=$id")
             }
-        } catch (e: SQLiteException) {
+        } catch (e: Exception) {
+            // A store failure is reported to the model; being cancelled is not a failure.
+            if (e is CancellationException) throw e
             ToolResult.Failure("Notes database error", retryable = true)
         }
     }
@@ -103,7 +109,9 @@ private suspend fun deleteNote(db: NotesDb, args: Map<String, String>): ToolResu
             } else {
                 ToolResult.Failure("No note with id=$id")
             }
-        } catch (e: SQLiteException) {
+        } catch (e: Exception) {
+            // A store failure is reported to the model; being cancelled is not a failure.
+            if (e is CancellationException) throw e
             ToolResult.Failure("Notes database error", retryable = true)
         }
     }

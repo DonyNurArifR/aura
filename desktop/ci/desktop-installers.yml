@@ -1,0 +1,40 @@
+# Builds the desktop installers, each on its own operating system, and attaches them to a release.
+# To turn it on, copy this file to .github/workflows/desktop-installers.yml (pushing a workflow needs the `workflow` permission).
+name: Desktop installers
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to attach the installers to
+        required: true
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, task: packageDmg, folder: dmg }
+          - { os: windows-latest, task: packageMsi, folder: msi }
+          - { os: ubuntu-latest, task: packageDeb, folder: deb }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # The model engine's desktop library needs Java 25 or newer.
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      # Only the shared code and the desktop app: the Android build is not needed.
+      - name: Build the installer
+        run: ./gradlew -PdesktopOnly :desktop:test :desktop:${{ matrix.task }}
+        shell: bash
+      - name: Attach it to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: gh release upload "$TAG" desktop/build/compose/binaries/main/${{ matrix.folder }}/* --clobber

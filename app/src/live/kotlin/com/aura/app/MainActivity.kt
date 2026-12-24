@@ -47,6 +47,7 @@ import com.aura.app.tools.commsTools
 import com.aura.app.tools.contactsTools
 import com.aura.app.tools.noteTools
 import com.aura.app.ui.AppNav
+import com.aura.app.ui.rememberAndroidHost
 import com.aura.app.ui.components.LocalPlatform
 import com.aura.app.ui.components.Platform
 import com.aura.app.ui.theme.AuraThemed
@@ -160,7 +161,7 @@ class MainActivity : ComponentActivity() {
                     listen = if (ready(st.settings.listenModel) || platform.listen != null) ::listen else null,
                     speak = if (ready(st.settings.speakModel)) ::speakLocal else speak,
                 )
-                CompositionLocalProvider(LocalPlatform provides shown) { AppNav(app.repository, app.store) }
+                CompositionLocalProvider(LocalPlatform provides shown) { AppNav(app.repository, app.store, rememberAndroidHost(app.store)) }
             }
         }
     }

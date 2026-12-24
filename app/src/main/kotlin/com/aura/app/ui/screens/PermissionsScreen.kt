@@ -51,7 +51,8 @@ private const val OFF = "off"
 fun PermissionsScreen(store: AppStore, onBack: () -> Unit) {
     val s by store.state.collectAsStateWithLifecycle()
     var turningOff by remember { mutableStateOf(false) }
-    val tools = ToolCatalog.all.filter { it.name.substringBefore('.') != "files" }
+    val has = com.aura.app.ui.components.LocalPlatform.current.hasTool
+    val tools = ToolCatalog.all.filter { it.name.substringBefore('.') != "files" && has(it) }
 
     Page("Permissions", onBack) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {

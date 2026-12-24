@@ -57,6 +57,8 @@ data class Platform(
     val share: ((title: String, text: String) -> Unit)? = null,
     /** Asks for Android permissions and reports whether all were granted, or null when this build cannot ask. */
     val requestPermissions: ((permissions: List<String>, onResult: (Boolean) -> Unit) -> Unit)? = null,
+    /** Whether this build has the tool. The permissions screen lists only the ones it has. */
+    val hasTool: (com.aura.core.ToolSpec) -> Boolean = { true },
 )
 
 val LocalPlatform = staticCompositionLocalOf { Platform() }

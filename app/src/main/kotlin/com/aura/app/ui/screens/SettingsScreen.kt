@@ -13,13 +13,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aura.app.data.AppStore
 import com.aura.app.data.ChatRepository
 import com.aura.app.ui.components.ConfirmSheet
 import com.aura.app.ui.components.ListRow
-import com.aura.app.ui.currentAppIcon
 import com.aura.app.ui.components.LocalPlatform
 import com.aura.app.ui.components.Margin
 import com.aura.app.ui.components.Page
@@ -29,13 +27,11 @@ import com.aura.app.ui.components.SwitchRow
 import com.aura.app.ui.components.ChoiceRow
 
 @Composable
-fun SettingsScreen(repository: ChatRepository, store: AppStore, onBack: () -> Unit, onIcon: () -> Unit = {}, onPersonalize: () -> Unit = {}, onMemory: () -> Unit = {}, onPermissions: () -> Unit = {}) {
+fun SettingsScreen(repository: ChatRepository, store: AppStore, onBack: () -> Unit, version: String = "", appAccess: @Composable () -> Unit = {}, appIcon: @Composable () -> Unit = {}, onPersonalize: () -> Unit = {}, onMemory: () -> Unit = {}, onPermissions: () -> Unit = {}) {
     val s by store.state.collectAsStateWithLifecycle()
     val chats by repository.chats.collectAsStateWithLifecycle()
     var confirming by remember { mutableStateOf(false) }
     val platform = LocalPlatform.current
-    val context = LocalContext.current
-    val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
 
     Page("Settings", onBack) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -73,24 +69,11 @@ fun SettingsScreen(repository: ChatRepository, store: AppStore, onBack: () -> Un
                     store.updateSettings { it.copy(useNotes = v) }
                 }
             }
-            if (!platform.simulated && platform.requestPermissions != null) {
-                AppAccessRow(
-                    "Let AURA use your calendar", "Read events and find free time. It asks before creating, changing or deleting.",
-                    "calendar", listOf(android.Manifest.permission.READ_CALENDAR, android.Manifest.permission.WRITE_CALENDAR), s.settings.useCalendar,
-                ) { v -> store.updateSettings { it.copy(useCalendar = v) } }
-                AppAccessRow(
-                    "Let AURA set alarms and timers", "Opens your clock app with the alarm or timer filled in. It asks first.",
-                    "", emptyList(), s.settings.useClock,
-                ) { v -> store.updateSettings { it.copy(useClock = v) } }
-                AppAccessRow(
-                    "Let AURA use your contacts", "Find a contact, then open the dialer or a message draft. You press call or send. It asks first.",
-                    "contacts", listOf(android.Manifest.permission.READ_CONTACTS), s.settings.useContacts,
-                ) { v -> store.updateSettings { it.copy(useContacts = v) } }
-            }
+            if (!platform.simulated) appAccess()
             SwitchRow("Use GPU", s.settings.useGpu, "Faster where this device supports it") { v ->
                 store.updateSettings { it.copy(useGpu = v) }
             }
-            ListRow("App icon", currentAppIcon(context).name, onClick = onIcon)
+            appIcon()
             if (chats.isNotEmpty() && platform.share != null) {
                 QuietButton("Export all chats", Modifier.padding(horizontal = Margin / 2)) {
                     repository.exportAll()?.let { platform.share("AURA chats", it) }
@@ -118,31 +101,5 @@ fun SettingsScreen(repository: ChatRepository, store: AppStore, onBack: () -> Un
             onConfirm = repository::deleteAll,
             onDismiss = { confirming = false },
         )
-    }
-}
-
-/** A switch that lets AURA use one app. Turning it on first asks Android for [permissions], if any; a refusal leaves it off and says why. */
-@Composable
-private fun AppAccessRow(title: String, idleNote: String, what: String, permissions: List<String>, on: Boolean, set: (Boolean) -> Unit) {
-    val context = LocalContext.current
-    val platform = com.aura.app.ui.components.LocalPlatform.current
-    var refused by remember { mutableStateOf(false) }
-    var granted by remember { mutableStateOf(permissions.all { context.checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED }) }
-    val note = when {
-        refused -> "Android did not give AURA $what access. Allow it in Android Settings, Apps, AURA, Permissions."
-        on && !granted -> "$what access is off in Android Settings, so AURA cannot use it.".replaceFirstChar { it.uppercase() }
-        else -> idleNote
-    }
-    SwitchRow(title, on && granted, note) { v ->
-        refused = false
-        when {
-            !v -> set(false)
-            granted -> set(true)
-            else -> platform.requestPermissions?.invoke(permissions) { ok ->
-                granted = ok
-                refused = !ok
-                if (ok) set(true)
-            }
-        }
     }
 }
