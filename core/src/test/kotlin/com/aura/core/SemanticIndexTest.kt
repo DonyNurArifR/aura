@@ -76,6 +76,22 @@ class SemanticIndexTest {
         assertTrue(kept.keys.none { "note" in it } && kept.values.none { "flight" in it.hash })
     }
 
+    @Test fun matchesBelowTheEmbeddersCutOffAreDropped() = runTest {
+        val strict = object : Embedder {
+            override val minScore = 0.9f
+            override suspend fun embed(text: String, query: Boolean) = FakeEmbedder().embed(text, query)
+        }
+        // "plane" is about flying only: the trip passage scores 1.0, the dinner passage far less.
+        val hits = SemanticIndex(cache(), strict).search("when does the plane leave", docs, limit = 5)
+        assertEquals(listOf("note:2"), hits.map { it.passage.id })
+        // A question that is between the two topics finds nothing instead of the nearest wrong one.
+        val vague = object : Embedder {
+            override val minScore = 0.9f
+            override suspend fun embed(text: String, query: Boolean) = if (query) floatArrayOf(0.7f, 0.7f) else FakeEmbedder().embed(text, query)
+        }
+        assertTrue(SemanticIndex(cache(), vague).search("capital of France", docs, limit = 5).isEmpty())
+    }
+
     @Test fun longTextIsSplitWithOverlap() {
         val parts = chunk("a".repeat(2500), size = 1000, overlap = 100)
         assertEquals(listOf(1000, 1000, 700), parts.map { it.length })

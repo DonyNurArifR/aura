@@ -17,6 +17,7 @@ class LiteRtEmbedder(
     private val modelPath: String,
     private val cacheDir: String,
     override val modelId: String = "",
+    override val minScore: Float = 0f,
 ) : Embedder, AutoCloseable {
     private val lock = Any()
     private var engine: EmbeddingEngine? = null

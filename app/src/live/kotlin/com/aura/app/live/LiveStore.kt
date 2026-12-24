@@ -331,10 +331,12 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
     suspend fun embedder(): Embedder? = embedderLock.withLock {
         embedder ?: ModelCatalog.entries.firstOrNull { it.isEmbedding() }
             ?.takeIf { models.isInstalled(it.artifact) }
-            ?.let { entry -> LiteRtEmbedder(models.file(entry.artifact).path, context.cacheDir.path, entry.info.id).also { embedder = it } }
+            ?.let { entry -> LiteRtEmbedder(models.file(entry.artifact).path, context.cacheDir.path, entry.info.id, MIN_MEANING_SCORE).also { embedder = it } }
     }
 
     private var vectors: VectorStore? = null
+    // EmbeddingGemma scores related text at about 0.70 to 0.78 and unrelated text at 0.50 to 0.68. 0.65 prefers an extra note over a missed one (see docs/VECTOR_STORE.md).
+    private val MIN_MEANING_SCORE = 0.65f
     private val vectorLock = Mutex()
 
     /**

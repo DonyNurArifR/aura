@@ -10,6 +10,12 @@ interface Embedder {
     /** Names the model that makes the vectors. Vectors from different models cannot be compared, so a change empties the index. */
     val modelId: String get() = ""
 
+    /**
+     * Matches scoring below this are dropped: a nearest-neighbour search always returns something, even for a question the
+     * passages say nothing about. Scores differ between models, so each embedder sets its own. 0 keeps everything.
+     */
+    val minScore: Float get() = 0f
+
     suspend fun embed(text: String, query: Boolean): FloatArray
 }
 
@@ -50,7 +56,8 @@ class SemanticIndex(private val store: VectorStore, private val embedder: Embedd
         val byKey = passages.indices.associateBy { keys[it] }
         val target = embedder.embed(query, query = true)
         // A passage that is no longer in the list can never be returned, even if the store still has it.
-        store.nearest(target, limit).mapNotNull { match -> byKey[match.key]?.let { Hit(passages[it], match.score) } }
+        store.nearest(target, limit).filter { it.score >= embedder.minScore }
+            .mapNotNull { match -> byKey[match.key]?.let { Hit(passages[it], match.score) } }
     }
 
     /** Empties the index, for example when the user clears their data. */
