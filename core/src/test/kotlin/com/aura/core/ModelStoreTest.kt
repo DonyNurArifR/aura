@@ -122,4 +122,49 @@ class ModelStoreTest {
             assertEquals(64, e.artifact.sha256.length, e.info.id)
         }
     }
+
+    @Test fun checkTrustsAFileThatIsUnchangedSinceItWasVerified() = runBlocking {
+        val store = ModelStore(dir)
+        install(store, artifact())
+        assertTrue(store.check(artifact()))
+    }
+
+    @Test fun checkRejectsAndDeletesAFileChangedToTheSameSize() = runBlocking {
+        val store = ModelStore(dir)
+        val a = artifact()
+        install(store, a)
+        val f = store.file(a)
+        val tampered = body.copyOf().also { it[1000] = (it[1000] + 1).toByte() }
+        f.writeBytes(tampered)
+        f.setLastModified(f.lastModified() + 5_000)
+        assertTrue(store.isInstalled(a), "the size alone cannot tell")
+        assertFalse(store.check(a))
+        assertFalse(f.exists())
+        assertFalse(store.isInstalled(a))
+    }
+
+    @Test fun checkHashesAFileInstalledBeforeMarkersExistAndThenTrustsIt() = runBlocking {
+        val store = ModelStore(dir)
+        val a = artifact()
+        store.file(a).also { dir.mkdirs() }.writeBytes(body)
+        assertTrue(store.check(a))
+        assertTrue(File(dir, a.fileName + ".ok").isFile)
+        assertTrue(store.check(a))
+    }
+
+    @Test fun checkRejectsAnOldFileWithWrongContent() = runBlocking {
+        val store = ModelStore(dir)
+        val a = artifact()
+        store.file(a).writeBytes(ByteArray(body.size) { 7 })
+        assertFalse(store.check(a))
+        assertFalse(store.file(a).exists())
+    }
+
+    @Test fun removeAlsoDeletesTheMarker() {
+        val store = ModelStore(dir)
+        val a = artifact()
+        install(store, a)
+        store.remove(a)
+        assertFalse(File(dir, a.fileName + ".ok").exists())
+    }
 }

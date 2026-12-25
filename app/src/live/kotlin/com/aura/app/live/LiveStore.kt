@@ -404,6 +404,13 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
                     setStatus("Free about ${gigabytes(entry.artifact.sizeBytes * 11 / 10)} GB to load ${entry.info.displayName}.")
                     return@withLock
                 }
+                // The size alone cannot tell a corrupted or swapped file from the verified one.
+                setStatus("Checking ${entry.info.displayName}")
+                if (!models.check(entry.artifact)) {
+                    setStatus("${entry.info.displayName} did not match its checksum and was removed. Download it again.")
+                    setInstall(entry.info.id, InstallState.NotInstalled)
+                    return@withLock
+                }
                 setStatus("Loading ${entry.info.displayName}")
                 loadingMark.writeText(entry.info.id)
                 val path = models.file(entry.artifact).path
@@ -431,7 +438,7 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
     /** The installed embedding model, loaded on first call. Null when none is installed. */
     suspend fun embedder(): Embedder? = embedderLock.withLock {
         embedder ?: ModelCatalog.entries.firstOrNull { it.isEmbedding() }
-            ?.takeIf { models.isInstalled(it.artifact) }
+            ?.takeIf { models.check(it.artifact) }
             ?.let { entry -> LiteRtEmbedder(models.file(entry.artifact).path, context.cacheDir.path, entry.info.id, MIN_MEANING_SCORE).also { embedder = it } }
     }
 

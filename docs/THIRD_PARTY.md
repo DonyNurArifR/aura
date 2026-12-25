@@ -16,4 +16,4 @@ AURA ships or downloads the following. Licence texts are in each project; the vo
 | Kokoro (speaking, English) | Apache-2.0 | downloaded in the app, hash checked |
 | Gemma, Qwen, Phi, SmolLM, Granite, DeepSeek | see the licence shown on each model in the Models screen | downloaded in the app, hash checked |
 
-The voice audit is in `docs/VOICE_SECURITY_AUDIT.md`. A licence screen inside the app is still to do.
+The voice audit is in `docs/VOICE_SECURITY_AUDIT.md`. The same list is inside the app under Settings, Open-source notices (`LicencesScreen.kt`); a test checks that the speech models' licences there match the catalog.

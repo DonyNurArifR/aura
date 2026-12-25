@@ -27,7 +27,7 @@ import com.aura.app.ui.components.SwitchRow
 import com.aura.app.ui.components.ChoiceRow
 
 @Composable
-fun SettingsScreen(repository: ChatRepository, store: AppStore, onBack: () -> Unit, version: String = "", appAccess: @Composable () -> Unit = {}, appIcon: @Composable () -> Unit = {}, onPersonalize: () -> Unit = {}, onMemory: () -> Unit = {}, onPermissions: () -> Unit = {}) {
+fun SettingsScreen(repository: ChatRepository, store: AppStore, onBack: () -> Unit, version: String = "", appAccess: @Composable () -> Unit = {}, appIcon: @Composable () -> Unit = {}, onPersonalize: () -> Unit = {}, onMemory: () -> Unit = {}, onPermissions: () -> Unit = {}, onLicences: () -> Unit = {}) {
     val s by store.state.collectAsStateWithLifecycle()
     val chats by repository.chats.collectAsStateWithLifecycle()
     var confirming by remember { mutableStateOf(false) }
@@ -84,6 +84,7 @@ fun SettingsScreen(repository: ChatRepository, store: AppStore, onBack: () -> Un
                     confirming = true
                 }
             }
+            ListRow("Open-source notices", "The work AURA is built on, and its licences", onClick = onLicences)
             Text(
                 "Version $version. Chats stay on this device. Only model downloads use the network.",
                 style = MaterialTheme.typography.bodySmall,

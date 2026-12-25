@@ -168,7 +168,7 @@ Checked and found clean: see "Checked, no issue found".
 | 6 | Fixed: policy re-checked after approval |
 | 7 | Covered by a test: cancel right after approve runs nothing |
 | 8 | Fixed: an unreadable state file denies every tool |
-| 9 | Open: an installed model is checked by size; the hash is checked at download |
+| 9 | Fixed (2026-12-25): `ModelStore.check` runs before a model is loaded. A marker written when the hash matched records the length and modification time; a file that still matches is trusted, any other file is hashed in full and deleted if it does not match. Tests `checkRejectsAndDeletesAFileChangedToTheSameSize` and others in `ModelStoreTest`. Limit: someone who can write to the folder and restore the modification time, or edit the marker, is not stopped |
 | 10 | Accepted: test code only |
 
 
@@ -194,7 +194,7 @@ Method: reading the code, a scan of every resolved Android dependency (127 packa
 | 18 | Info | Charms: the AAR matches the SHA-256 in the release. Its 153 registry crates have no vulnerabilities; three are marked unmaintained (`basic-toml`, `chrono`, `paste`: RUSTSEC-2026-0374, -0543, RUSTSEC-2024-0436). JNA 5.16.0 has no advisory. The native libraries inside the LiteRT-LM AAR are not covered by OSV | **Noted** |
 | 19 | Info | GitHub: secret scanning and push protection were on. Dependabot alerts, Dependabot security updates and private vulnerability reporting were off | **Fixed**: all three turned on. Code scanning (CodeQL) is not on |
 
-Still open from review 1: #9 (an installed model is checked by size; the hash is checked at download). Unchanged.
+Still open from review 1: nothing. #9 was fixed on 2026-12-25 (see the table above).
 
 ## Checked, no issue found
 
@@ -210,3 +210,12 @@ Still open from review 1: #9 (an installed model is checked by size; the hash is
 - A penetration test, fuzzing of the markdown parser or the tool-call parser, and the native code of LiteRT-LM and Charms (only their dependencies and checksums).
 - A physical phone, TalkBack, VoiceOver, and the behaviour of Android 14 to 17 beyond the Android 16 emulator.
 - The demo flavor beyond its manifest (it has no network, no tools and no model).
+
+---
+
+# Review 4: desktop app and follow-ups, 2026-12-25
+
+- **Desktop dependencies:** all 131 resolved runtime packages of the desktop app were checked against the OSV database (only package names and versions were sent). No advisory found.
+- **Desktop engine library:** see `docs/DESKTOP.md`. The macOS library has no analytics or telemetry endpoint, and the engine loaded a model and answered with all outbound network blocked and no blocked attempt logged. The Windows and Linux libraries were not run.
+- **#9 fixed:** an installed model is verified again before it is loaded (see the table in review 1).
+- Not independent: the author of the code did this review.
