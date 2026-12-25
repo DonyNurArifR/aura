@@ -52,9 +52,9 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.10.2")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
 
-    // Charms: the embedded vector database (Apache-2.0), live flavor only. Checked against SHA256SUMS.txt of its v1.3.1 release.
+    // Charms: the embedded vector database (Apache-2.0), live flavor only. Checked against SHA256SUMS.txt of its v1.6.1 release.
     // It needs Android 13 (API 33), which is the app's minimum. See docs/VECTOR_STORE.md.
-    "liveImplementation"(files("libs/charms-android-1.3.1.aar"))
+    "liveImplementation"(files("libs/charms-android-1.6.1.aar"))
     // Charms reaches its native library through JNA, and an .aar does not bring its dependencies along.
     "liveImplementation"("net.java.dev.jna:jna:5.16.0@aar")
 

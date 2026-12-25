@@ -218,4 +218,5 @@ Still open from review 1: nothing. #9 was fixed on 2026-12-25 (see the table abo
 - **Desktop dependencies:** all 131 resolved runtime packages of the desktop app were checked against the OSV database (only package names and versions were sent). No advisory found.
 - **Desktop engine library:** see `docs/DESKTOP.md`. The macOS library has no analytics or telemetry endpoint, and the engine loaded a model and answered with all outbound network blocked and no blocked attempt logged. The Windows and Linux libraries were not run.
 - **#9 fixed:** an installed model is verified again before it is loaded (see the table in review 1).
+- **Charms 1.6.1 (replaces 1.3.1):** AAR hash matches the release; the native library has no network or process-spawning imports and the same import set as 1.3.1. Details in `docs/VECTOR_STORE.md`.
 - Not independent: the author of the code did this review.
