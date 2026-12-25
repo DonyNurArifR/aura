@@ -1,6 +1,6 @@
 # Vector store: Charms behind a `VectorStore` interface
 
-Status: **Charms v1.6.1 is the vector store of the Android live build (minimum Android 13).** If Charms cannot start, the file store is used. iOS has no search yet.
+Status: **Charms v1.6.2 is the vector store of the Android live build (minimum Android 13).** If Charms cannot start, the file store is used. iOS has no search yet.
 
 Charms is the user's own embedded vector database (Apache-2.0): https://github.com/DonyNurArifR/charms (see its `docs/ANDROID.md`).
 
@@ -32,7 +32,7 @@ Charms is built for API 33, so AURA's `minSdk` is 33 (Android 13 and newer; deci
 
 ## Where the library comes from
 
-`app/libs/charms-android-1.6.1.aar` is the file from the Charms v1.6.1 release. Its SHA-256 is `6ff884580a03b783e599924ad31fdc52200388146539baa557b35f9c72952384`, equal to the release's `SHA256SUMS.txt`. Charms reaches its native code through JNA (`net.java.dev.jna:jna:5.16.0`, Apache-2.0 or LGPL-2.1). Both are in the live flavor only; the demo build has no search. The release build keeps `uniffi.charms_mobile.**` and `com.sun.jna.**` from R8 (`proguard-rules.pro`). arm64 only, as the rest of the app (the .so adds about 2.2 MB).
+`app/libs/charms-android-1.6.2.aar` is the file from the Charms v1.6.2 release. Its SHA-256 is `371e3c93cdd8a438029874f98fa51463de6245de1ab3b1cdfa5bbc24da3d8d89`, equal to the release's `SHA256SUMS.txt`. Charms reaches its native code through JNA (`net.java.dev.jna:jna:5.16.0`, Apache-2.0 or LGPL-2.1). Both are in the live flavor only; the demo build has no search. The release build keeps `uniffi.charms_mobile.**` and `com.sun.jna.**` from R8 (`proguard-rules.pro`). arm64 only, as the rest of the app (the .so adds about 2.2 MB).
 
 ## How it was checked
 
@@ -86,3 +86,5 @@ Moved from 1.3.1 to 1.6.1. No change to the AURA code was needed; the Kotlin API
 - **iOS and macOS libraries (1.4.0, 1.5.0):** `Charms-ios-<version>.xcframework.zip` with a Swift API (iOS 17, macOS 14). iOS search is possible now but AURA's iOS app has no embedding model yet, so it waits for that.
 - **Desktop (Windows, macOS, Linux):** Charms has no JVM library: it ships Python wheels and Swift/Kotlin-Android libraries. The desktop app therefore still has no search by meaning. Options are a JVM binding from Charms, or the file store (`FileVectorStore`, already pure Kotlin) on desktop, which is fine at this size.
 - **Calibration:** still open. Charms advises calibrating on at least 256 vectors before a large ingest; AURA ingests a few passages at a time.
+
+**1.6.2 (same day):** only the Python package was renamed to `charms-db` and version numbers moved; the Android library has no code change. Hash matches `SHA256SUMS.txt`, the native library has the same 83 imports, only libc, libdl and libm, and no sockets. `CharmsVectorStoreTest` passes again.
