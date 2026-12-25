@@ -4,6 +4,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
@@ -26,6 +27,11 @@ class ModelStore(private val dir: File) {
     fun file(a: ModelArtifact): File = File(dir, a.fileName)
 
     private fun partFile(a: ModelArtifact): File = File(dir, a.fileName + ".part")
+
+    /** Written after the SHA-256 matched: the file's length and modification time at that moment. */
+    private fun markerFile(a: ModelArtifact): File = File(dir, a.fileName + ".ok")
+
+    private fun stamp(f: File) = "${f.length()} ${f.lastModified()}"
 
     fun isInstalled(a: ModelArtifact): Boolean = file(a).let { it.isFile && it.length() == a.sizeBytes }
 
@@ -51,6 +57,40 @@ class ModelStore(private val dir: File) {
     fun remove(a: ModelArtifact) {
         file(a).delete()
         partFile(a).delete()
+        markerFile(a).delete()
+    }
+
+    /**
+     * Whether the installed file is still the file that was verified. [isInstalled] only compares the size, so a file that was
+     * corrupted or swapped for one of the same length would pass it. Call this before loading a model into the engine.
+     * A file whose length and modification time still match the marker written at install time is trusted without reading it
+     * again; any other file (changed, or installed by an older version) is hashed in full, and one that does not match is
+     * deleted so it cannot be loaded and the model shows as not installed.
+     */
+    suspend fun check(a: ModelArtifact): Boolean = withContext(Dispatchers.IO) {
+        val f = file(a)
+        if (!isInstalled(a)) return@withContext false
+        val marker = markerFile(a)
+        if (marker.isFile && marker.readText().trim() == stamp(f)) return@withContext true
+        marker.delete()
+        if (!sha256Of(f).equals(a.sha256, ignoreCase = true)) {
+            f.delete()
+            return@withContext false
+        }
+        marker.writeText(stamp(f))
+        true
+    }
+
+    private suspend fun sha256Of(f: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        DigestInputStream(f.inputStream(), digest).use { input ->
+            val buf = ByteArray(64 * 1024)
+            while (true) {
+                currentCoroutineContext().ensureActive()
+                if (input.read(buf) < 0) break
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     /** Returns null on success (file is installed), or a short user-readable failure reason. */
@@ -133,20 +173,14 @@ class ModelStore(private val dir: File) {
     private suspend fun verify(a: ModelArtifact, part: File, collector: FlowCollector<InstallState>): String? {
         if (!part.isFile) return "Download missing. Retry."
         collector.emit(InstallState.Verifying)
-        val digest = MessageDigest.getInstance("SHA-256")
-        DigestInputStream(part.inputStream(), digest).use { input ->
-            val buf = ByteArray(64 * 1024)
-            while (true) {
-                currentCoroutineContext().ensureActive()
-                if (input.read(buf) < 0) break
-            }
-        }
-        val actual = digest.digest().joinToString("") { "%02x".format(it) }
+        val actual = sha256Of(part)
         if (!actual.equals(a.sha256, ignoreCase = true)) {
             part.delete()
             return "Checksum mismatch. The file was discarded. Retry."
         }
+        markerFile(a).delete()
         Files.move(part.toPath(), file(a).toPath(), StandardCopyOption.REPLACE_EXISTING)
+        markerFile(a).writeText(stamp(file(a)))
         return null
     }
 }

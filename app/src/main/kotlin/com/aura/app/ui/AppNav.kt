@@ -43,6 +43,7 @@ import com.aura.app.data.ChatRepository
 import com.aura.app.ui.components.LocalPlatform
 import com.aura.app.ui.components.Margin
 import com.aura.app.ui.screens.ChatScreen
+import com.aura.app.ui.screens.LicencesScreen
 import com.aura.app.ui.screens.MemoryScreen
 import com.aura.app.ui.screens.ModelsScreen
 import com.aura.app.ui.screens.NotesScreen
@@ -114,8 +115,9 @@ fun AppNav(repository: ChatRepository, store: AppStore, host: HostExtras = HostE
                             composable("personalize") { PersonalizeScreen(store, onBack = back) }
                             composable("memory") { MemoryScreen(store, onBack = back) }
                             composable("permissions") { PermissionsScreen(store, onBack = back) }
+                            composable("licences") { LicencesScreen(onBack = back) }
                             composable("settings") {
-                                SettingsScreen(repository, store, onBack = back, version = host.version, appAccess = host.appAccess, appIcon = { host.appIcon { nav.navigate(it) } }, onPersonalize = { nav.navigate("personalize") }, onMemory = { nav.navigate("memory") }, onPermissions = { nav.navigate("permissions") })
+                                SettingsScreen(repository, store, onBack = back, version = host.version, appAccess = host.appAccess, appIcon = { host.appIcon { nav.navigate(it) } }, onPersonalize = { nav.navigate("personalize") }, onMemory = { nav.navigate("memory") }, onPermissions = { nav.navigate("permissions") }, onLicences = { nav.navigate("licences") })
                             }
                         }
                     }
