@@ -8,7 +8,7 @@ plugins {
     id("org.jetbrains.compose")
 }
 
-val appVersion = "1.4.0"
+val appVersion = "1.4.1"
 // The model engine's desktop library is built for Java 25 or newer, so the app runs on one. Our own code is compiled for 21.
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21) } }
 java { sourceCompatibility = JavaVersion.VERSION_21; targetCompatibility = JavaVersion.VERSION_21 }
