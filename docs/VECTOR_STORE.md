@@ -1,6 +1,6 @@
 # Vector store: Charms behind a `VectorStore` interface
 
-Status: **Charms v1.3.1 is the vector store of the Android live build (minimum Android 13).** If Charms cannot start, the file store is used. iOS has no search yet.
+Status: **Charms v1.6.1 is the vector store of the Android live build (minimum Android 13).** If Charms cannot start, the file store is used. iOS has no search yet.
 
 Charms is the user's own embedded vector database (Apache-2.0): https://github.com/DonyNurArifR/charms (see its `docs/ANDROID.md`).
 
@@ -32,7 +32,7 @@ Charms is built for API 33, so AURA's `minSdk` is 33 (Android 13 and newer; deci
 
 ## Where the library comes from
 
-`app/libs/charms-android-1.3.1.aar` is the file from the Charms v1.3.1 release. Its SHA-256 is `086864f82baf09ef3559e79e5089bf21d2ac1a6221d90085d1dae572afab73d5`, equal to the release's `SHA256SUMS.txt`. Charms reaches its native code through JNA (`net.java.dev.jna:jna:5.16.0`, Apache-2.0 or LGPL-2.1). Both are in the live flavor only; the demo build has no search. The release build keeps `uniffi.charms_mobile.**` and `com.sun.jna.**` from R8 (`proguard-rules.pro`). arm64 only, as the rest of the app (the .so adds about 2.2 MB).
+`app/libs/charms-android-1.6.1.aar` is the file from the Charms v1.6.1 release. Its SHA-256 is `6ff884580a03b783e599924ad31fdc52200388146539baa557b35f9c72952384`, equal to the release's `SHA256SUMS.txt`. Charms reaches its native code through JNA (`net.java.dev.jna:jna:5.16.0`, Apache-2.0 or LGPL-2.1). Both are in the live flavor only; the demo build has no search. The release build keeps `uniffi.charms_mobile.**` and `com.sun.jna.**` from R8 (`proguard-rules.pro`). arm64 only, as the rest of the app (the .so adds about 2.2 MB).
 
 ## How it was checked
 
@@ -75,3 +75,14 @@ Written on `VectorStore` and checked by `VectorStoreChecks`:
 - `nearest` is best first; scores are inner products, equal to cosine because vectors are unit length.
 - One vector size per store; after `clear` the size may change.
 - Writes are all or nothing as far as the database allows (see `put` above).
+
+## Charms 1.4 to 1.6 (checked 2026-12-25)
+
+Moved from 1.3.1 to 1.6.1. No change to the AURA code was needed; the Kotlin API AURA uses is the same.
+
+- **Checked:** the AAR matches the release's `SHA256SUMS.txt`. The arm64 native library links only libc, libdl and libm, imports the same 83 symbols as 1.3.1, has no socket calls and nothing that runs programs. `CharmsVectorStoreTest` (the shared store checks and the `SemanticIndex` run) passes on the Android 16 emulator. An index written by 1.3.1 was kept in place across an app upgrade, then read, searched, edited and emptied by 1.6.1 (a temporary probe test, not kept).
+- **`keep_vectors` (new in 1.6.0): not used, on purpose.** It stores each original float vector next to the quantised one and reranks exactly. Our index holds a few hundred passages, where 4-bit search is already accurate, and the original vectors would be a more faithful copy of the meaning of the user's notes than the quantised ones, which makes review 2 #14 worse. Revisit only if the index grows to tens of thousands of passages and recall is measured to fall.
+- **Faster filtered search (1.5.2), crash and damage tests (1.5.2), repair and quarantine (1.6.x):** nothing to adjust. AURA does not filter. The quarantine would hold removed records, which carry empty text here.
+- **iOS and macOS libraries (1.4.0, 1.5.0):** `Charms-ios-<version>.xcframework.zip` with a Swift API (iOS 17, macOS 14). iOS search is possible now but AURA's iOS app has no embedding model yet, so it waits for that.
+- **Desktop (Windows, macOS, Linux):** Charms has no JVM library: it ships Python wheels and Swift/Kotlin-Android libraries. The desktop app therefore still has no search by meaning. Options are a JVM binding from Charms, or the file store (`FileVectorStore`, already pure Kotlin) on desktop, which is fine at this size.
+- **Calibration:** still open. Charms advises calibrating on at least 256 vectors before a large ingest; AURA ingests a few passages at a time.

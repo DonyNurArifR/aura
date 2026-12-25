@@ -20,7 +20,7 @@ private const val COLLECTION = "passages"
 private const val BIT_WIDTH = 4uL
 
 /**
- * A [VectorStore] on Charms, the embedded vector database (v1.3.1, needs Android 13). Everything stays in [dir] on the device.
+ * A [VectorStore] on Charms, the embedded vector database (v1.6.1, needs Android 13). Everything stays in [dir] on the device.
  *
  * What goes in: Charms wants an integer id, a vector and some text per record. The id is the first 60 bits of a hash of the
  * key, the text is left empty (the rule is that the index never holds passage text), and the key and the text hash ride along
