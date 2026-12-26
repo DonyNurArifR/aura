@@ -21,6 +21,10 @@ class NotesDb(context: Context) : SQLiteOpenHelper(context.applicationContext, D
         )
     }
 
+    /**
+     * Version 1 is the only schema. When the table changes, raise [DB_VERSION] and migrate here by step (`if (oldVersion < 2) …`);
+     * without a step the old table would simply stay as it is. A test must open a version 1 file first.
+     */
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
 
     /** Up to 10 notes whose title or body contains any word of [query], newest first. */
