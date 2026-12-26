@@ -40,7 +40,7 @@ import com.aura.app.data.ChatRepository
 import com.aura.app.data.NotesDb
 import com.aura.app.live.LiveStore
 import com.aura.app.live.knowledgeTool
-import com.aura.app.live.meaningNotesSearch
+import com.aura.app.tools.meaningNotesSearch
 import com.aura.app.tools.calendarTools
 import com.aura.app.tools.clockTools
 import com.aura.app.tools.commsTools

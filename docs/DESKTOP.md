@@ -13,7 +13,7 @@ your notes. The only network use is downloading models from Hugging Face, checke
 | Notes tools with approval, and Settings > Permissions | Same notes tools; Permissions lists only the tools this build has (notes and memory) |
 | Calendar, alarms, contacts, calls, messages | Not on desktop: they are phone apps |
 | Voice (listening and speaking) | Not yet. It needs the sherpa-onnx and ONNX Runtime libraries built for each desktop system and audited like the phone's |
-| Search by meaning (embedding model, Charms) | Not yet. Notes search by words |
+| Search by meaning (embedding model) | Yes, for notes and saved facts (not shared documents). Same EmbeddingGemma 2 model and score cut-off as the phone, run by the same engine. Vectors are kept in `index.txt` in the data folder: Charms has no JVM library yet, so the exact file store is used. Checked on macOS with the real model, also with the network blocked |
 | Intel Macs | Not supported: the model engine ships no Intel Mac library |
 
 ## Where your data is

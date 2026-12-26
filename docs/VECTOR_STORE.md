@@ -84,7 +84,13 @@ Moved from 1.3.1 to 1.6.1. No change to the AURA code was needed; the Kotlin API
 - **`keep_vectors` (new in 1.6.0): not used, on purpose.** It stores each original float vector next to the quantised one and reranks exactly. Our index holds a few hundred passages, where 4-bit search is already accurate, and the original vectors would be a more faithful copy of the meaning of the user's notes than the quantised ones, which makes review 2 #14 worse. Revisit only if the index grows to tens of thousands of passages and recall is measured to fall.
 - **Faster filtered search (1.5.2), crash and damage tests (1.5.2), repair and quarantine (1.6.x):** nothing to adjust. AURA does not filter. The quarantine would hold removed records, which carry empty text here.
 - **iOS and macOS libraries (1.4.0, 1.5.0):** `Charms-ios-<version>.xcframework.zip` with a Swift API (iOS 17, macOS 14). iOS search is possible now but AURA's iOS app has no embedding model yet, so it waits for that.
-- **Desktop (Windows, macOS, Linux):** Charms has no JVM library: it ships Python wheels and Swift/Kotlin-Android libraries. The desktop app therefore still has no search by meaning. Options are a JVM binding from Charms, or the file store (`FileVectorStore`, already pure Kotlin) on desktop, which is fine at this size.
+- **Desktop (Windows, macOS, Linux):** Charms has no JVM library: it ships Python wheels and Swift/Kotlin-Android libraries. The desktop app therefore uses the file store (`FileVectorStore`, pure Kotlin, `index.txt` in the data folder), which is exact and fast enough at this size. Search by meaning on desktop was added on 2026-12-26 (see below). Move it to Charms if Charms ships a JVM library.
 - **Calibration:** still open. Charms advises calibrating on at least 256 vectors before a large ingest; AURA ingests a few passages at a time.
 
 **1.6.2 (same day):** only the Python package was renamed to `charms-db` and version numbers moved; the Android library has no code change. Hash matches `SHA256SUMS.txt`, the native library has the same 83 imports, only libc, libdl and libm, and no sockets. `CharmsVectorStoreTest` passes again.
+
+## Search by meaning on desktop (2026-12-26)
+
+The phone and desktop share one implementation of notes search by meaning (`MeaningSearch.kt`: `MeaningSearchHost`, `notePassages`, `meaningNotesSearch`, `wordMatch`, the 0.65 cut-off). Each store supplies its own embedder (`LiteRtEmbedder`, the same class on both, built on the `EmbeddingEngine` in the LiteRT-LM JVM library) and vector store (Charms or the file store on the phone, the file store on desktop). `knowledge.search` has a desktop version that covers notes and saved facts; shared documents are a phone feature.
+
+Checked on macOS arm64 with the real EmbeddingGemma 2 model: "when do I fly" finds the note "My flight to Tokyo leaves at 9am", an unrelated query finds nothing, and both also pass with all outbound network blocked. Windows and Linux were not run.
