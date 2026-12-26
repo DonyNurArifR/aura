@@ -182,11 +182,21 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
         }
     }
 
+    /** Hashes the voice files before they are first opened (a marker makes later checks cheap). A mismatch removes the model. */
+    private suspend fun verifiedVoice(model: com.aura.core.VoiceModel): Boolean {
+        if (withContext(Dispatchers.IO) { voiceFiles.check(model) }) return true
+        setVoiceInstall(model.id, InstallState.NotInstalled)
+        return false
+    }
+
     override suspend fun hear(samples: FloatArray, sampleRate: Int): String? {
         val model = VoiceCatalog.byId(_state.value.settings.listenModel) ?: return null
         if (!voiceFiles.isInstalled(model)) return null
         val engine = voiceLock.withLock {
-            ears?.takeIf { it.modelId == model.id } ?: SherpaTranscriber(model, voiceFiles).also { ears?.close(); ears = it }
+            ears?.takeIf { it.modelId == model.id } ?: run {
+                if (!verifiedVoice(model)) return null
+                SherpaTranscriber(model, voiceFiles).also { ears?.close(); ears = it }
+            }
         }
         return try {
             engine.transcribe(samples, sampleRate)
@@ -201,7 +211,10 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
         val model = VoiceCatalog.byId(_state.value.settings.speakModel) ?: return null
         if (!voiceFiles.isInstalled(model)) return null
         val engine = voiceLock.withLock {
-            mouth?.takeIf { it.modelId == model.id } ?: SherpaSpeaker(model, voiceFiles).also { mouth?.close(); mouth = it }
+            mouth?.takeIf { it.modelId == model.id } ?: run {
+                if (!verifiedVoice(model)) return null
+                SherpaSpeaker(model, voiceFiles).also { mouth?.close(); mouth = it }
+            }
         }
         return try {
             engine.synthesize(SpeechText.forSpeech(text))
