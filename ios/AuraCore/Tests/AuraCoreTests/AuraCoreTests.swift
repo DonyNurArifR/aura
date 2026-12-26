@@ -182,6 +182,19 @@ final class ModelTests: XCTestCase {
         XCTAssertFalse(store.isInstalled(model))
     }
 
+    func testASwappedFileFailsTheCheckAndIsRemoved() throws {
+        let store = ModelStore(directory: temporaryDirectory())
+        let good = Data("right bytes".utf8)
+        let model = entry(good)
+        try good.write(to: store.partURL(model))
+        try store.finish(model)
+        XCTAssertTrue(store.check(model))
+        // Same length, different content.
+        try Data("wrong bytes".utf8).write(to: store.url(model))
+        XCTAssertFalse(store.check(model))
+        XCTAssertFalse(store.isInstalled(model))
+    }
+
     func testImportChecksTheHeaderAndTheName() throws {
         let source = temporaryDirectory()
         let models = temporaryDirectory()
