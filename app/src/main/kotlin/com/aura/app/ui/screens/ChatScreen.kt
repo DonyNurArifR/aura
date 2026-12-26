@@ -104,7 +104,7 @@ fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: (() -> Unit)
     val copy: (String) -> Unit = { text -> scope.launch { clipboard.setClipEntry(clipEntryOf(text)) } }
 
     // Newest first: the list is laid out from the bottom, so a growing reply stays in view.
-    val messages = s.messages.filter { it.text.isNotEmpty() || it.taskId != null }.asReversed()
+    val messages = remember(s.messages) { s.messages.filter { it.text.isNotEmpty() || it.taskId != null }.asReversed() }
     LaunchedEffect(messages.size, chatId) { listState.scrollToItem(0) }
     // Leaving a chat drops a half-made edit; it belonged to the other conversation.
     LaunchedEffect(chatId, temporary) { editing = null }

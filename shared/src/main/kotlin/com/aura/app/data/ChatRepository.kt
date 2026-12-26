@@ -168,6 +168,8 @@ class ChatRepository(
         val state = session.state.value
         if (state.activeTask != null || state.messages.lastOrNull()?.role == Role.USER) titleJob?.cancel()
         if (_temporary.value) return
+        // A reply being written is not saved (it is filtered out below), so skip the copy and compare for every streamed chunk.
+        if (state.messages.lastOrNull()?.streaming == true) return
         val messages = session.state.value.messages
             .filter { !it.streaming && it.text.isNotBlank() }
             .map { it.copy(taskId = null) }
