@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 
 class PersistedTest {
     private fun state(model: String) = StoreState(
-        models = emptyList(), installs = emptyMap(), activeModelId = model, memories = emptyList(), sources = emptyList(), history = emptyList(),
+        models = emptyList(), installs = emptyMap(), activeModelId = model, memories = emptyList(), sources = emptyList(),
     )
 
     @Test

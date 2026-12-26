@@ -4,7 +4,6 @@ import com.aura.app.data.AppStore
 import com.aura.app.data.IndexedSource
 import com.aura.app.data.MemoryItem
 import com.aura.app.data.NoteItem
-import com.aura.app.data.PastTask
 import com.aura.app.data.Settings
 import com.aura.app.data.StoreState
 import com.aura.core.Capability
@@ -116,14 +115,6 @@ class MockStore(private val scope: CoroutineScope) : AppStore {
                 IndexedSource("notes", "AURA notes", "Notes", 42, true),
                 IndexedSource("docs", "Documents/Work", "Folder", 17, true),
                 IndexedSource("downloads", "Downloads", "Folder", 0, false),
-            ),
-            history = listOf(
-                PastTask("h1", "Summarize my notes from last month", "Summarised 12 notes", true, "Yesterday", "8.4 s",
-                    listOf("plan  2 steps", "notes.search  12 results", "model  summary generated")),
-                PastTask("h2", "Text Steven that I'm running late", "You denied the message", false, "Mon", "3.1 s",
-                    listOf("plan  2 steps", "contacts.search  1 result", "approval  denied by user")),
-                PastTask("h3", "Find the PDF I downloaded last week", "Folder not shared with AURA", false, "Sun", "1.2 s",
-                    listOf("plan  1 step", "files.search  failed: no access to Downloads")),
             ),
         )
     }
