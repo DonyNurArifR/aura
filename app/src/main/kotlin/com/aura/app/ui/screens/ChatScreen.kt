@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -69,7 +70,9 @@ import com.aura.core.ToolResult
 import com.aura.core.StepStatus
 import com.aura.core.ApprovalRequest
 import com.aura.core.AgentTask
+import com.aura.core.Conversation
 import com.aura.core.Role
+import com.aura.core.askAndRead
 import kotlinx.coroutines.launch
 
 private val starters = listOf(
@@ -112,11 +115,33 @@ fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: (() -> Unit)
     }
     val awayFromBottom by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 300 } }
 
+    // Conversation mode: listen, answer, read the answer aloud, listen again. The person starts it and can stop it; it also ends by
+    // itself (see Conversation), and leaving this screen cancels it, so the microphone is never open without this screen showing it.
+    var talking by remember { mutableStateOf(false) }
+    var talkPhase by remember { mutableStateOf("") }
+    val hearOnce = platform.hearOnce
+    val speakAndWait = platform.speakAndWait
+    LaunchedEffect(talking) {
+        if (!talking || hearOnce == null || speakAndWait == null) return@LaunchedEffect
+        try {
+            Conversation(
+                active = { true },
+                hear = { talkPhase = "Listening"; hearOnce() },
+                ask = { text -> talkPhase = "Thinking"; session.askAndRead(text) },
+                speak = { reply -> talkPhase = "Speaking"; speakAndWait(reply) },
+            ).run()
+        } finally {
+            talking = false
+            talkPhase = ""
+        }
+    }
+
     // Only a reply that finished while this screen was watching is read aloud, never an opened chat.
     var answering by remember { mutableStateOf(false) }
     LaunchedEffect(working) {
         val last = s.messages.lastOrNull()
-        if (answering && !working && last?.role == Role.AGENT && !last.notice && st.settings.speakReplies) {
+        // In a conversation the loop below reads each reply itself.
+        if (answering && !working && !talking && last?.role == Role.AGENT && !last.notice && st.settings.speakReplies) {
             platform.speak?.invoke(last.text)
         }
         answering = working
@@ -227,6 +252,17 @@ fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: (() -> Unit)
                 IconButton(onClick = { editing = null; input = "" }) { Icon(Icons.Outlined.Close, contentDescription = "Cancel editing") }
             }
         }
+        if (talking) {
+            Row(Modifier.fillMaxWidth().padding(start = Margin, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Conversation on${if (talkPhase.isNotEmpty()) ": $talkPhase" else ""}. It stops when you tap Stop, when you go quiet, or when AURA needs you.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                QuietButton("Stop") { talking = false }
+            }
+        }
         Composer(
             input = input,
             onInput = { input = it },
@@ -235,6 +271,7 @@ fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: (() -> Unit)
             onSend = { send(input) },
             onStop = session::cancel,
             onListen = platform.listen?.let { listen -> { listen { heard -> input = heard } } },
+            onTalk = if (hearOnce != null && speakAndWait != null && ready && !talking && !working) ({ talking = true }) else null,
         )
     }
 }
@@ -330,6 +367,7 @@ private fun Composer(
     onSend: () -> Unit,
     onStop: () -> Unit,
     onListen: (() -> Unit)?,
+    onTalk: (() -> Unit)? = null,
 ) {
     Row(
         Modifier.fillMaxWidth()
@@ -352,6 +390,9 @@ private fun Composer(
         )
         if (onListen != null && !working) {
             IconButton(onClick = onListen) { Icon(Icons.Outlined.Mic, contentDescription = "Voice input") }
+        }
+        if (onTalk != null && !working) {
+            IconButton(onClick = onTalk) { Icon(Icons.Outlined.RecordVoiceOver, contentDescription = "Start a conversation") }
         }
         if (working) {
             FilledIconButton(onClick = onStop, modifier = Modifier.testTag("stop_button")) {

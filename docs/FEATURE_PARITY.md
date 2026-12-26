@@ -53,7 +53,7 @@ Status: **Done** (Android and iOS unless noted), **Next** (fits, not built yet),
 | Voice dictation | Done (Android) | Tap the mic: records until you stop talking (or tap again), then Moonshine or Whisper on the device writes the text into the box for you to check. Without a voice model it uses the phone's own offline recogniser. Microphone only after the tap and never in the background; audio stays in memory |
 | Spoken replies | Done (Android) | Kokoro voice on the device, or the phone's own offline voice. Settings > Speak replies, and the Read aloud button under each reply |
 | Desktop app (Windows, macOS, Linux) | Done (macOS checked) | Chat, models, memory and notes in a window; see docs/DESKTOP.md. Windows and Linux installers are not built yet; voice and phone tools are not on desktop |
-| Voice conversation mode | Next | Both directions now exist on Android; what is left is the hands-free loop (listen, answer, speak, listen again) and how it is started and stopped safely |
+| Voice conversation mode | Done (Android, needs both voice models) | The chat box has a Start a conversation button. One tap, then: listen to one sentence, send it, read the reply aloud, listen again. Visible "Conversation on" bar with Stop. It ends by itself on silence, when an action is waiting for approval or the model fails (you have to look), after 20 turns, or when the app leaves the front. Microphone is closed while the reply is read and never opens in the background. Logic in `core` (`Conversation`, 12 tests) and a UI test with a pretend microphone; not tried with a real voice on a device |
 | Image / file attachments | Skip for now | Vision path is untested, and file text must stay untrusted data |
 | Camera, screen share | Skip | V3 territory |
 

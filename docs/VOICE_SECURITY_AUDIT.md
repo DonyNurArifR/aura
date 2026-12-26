@@ -126,3 +126,16 @@ differed, in `.rodata` and `.text`), because source paths are embedded and chang
 use the original directory, `/private/tmp/claude-501/s/919531060612/scratchpad/voice`. Making the build independent of the
 directory (`-ffile-prefix-map`) would change both hashes and means a new device check, so it is not done. And the repeat ran on the
 same machine and toolchain as the first build; a different machine was not tried.
+
+## Conversation mode (added 2026-12-26)
+
+A hands-free loop on top of the same listening and speaking code (nothing new in the native libraries). What keeps the microphone from being open without a reason:
+
+- It starts only from a tap on Start a conversation, and only when both on-device voice models are installed (the phone's own recogniser and voice are not used for it).
+- A bar shows "Conversation on: Listening / Thinking / Speaking" with a Stop button, for as long as it runs.
+- One listen per turn, ending on silence as before. Nothing heard ends the whole conversation, so the microphone is not reopened after a silence.
+- The microphone is closed while the reply is read aloud and while the model works.
+- It ends when an action is waiting for approval or the model fails (the person has to look at the screen), after 20 turns, when the app leaves the front, or when the screen is left.
+- Audio stays in memory; nothing new is written or sent.
+
+Checked: the rules in `core` (`ConversationTest`, 12 tests, including cancel, silence, approval, no model, turn limit) and the real chat screen with a pretend microphone and voice (`ConversationUiTest`, emulator). Not checked: a real voice through a real microphone and speaker (the emulator has no audio here), and whether the speaker's sound reaches the microphone on a real phone, because listening starts only after the reply has finished playing.

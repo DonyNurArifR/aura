@@ -49,6 +49,12 @@ data class Platform(
     val listen: (((String) -> Unit) -> Unit)? = null,
     /** Reads text aloud with a voice that works offline, or null when this device has none. */
     val speak: ((String) -> Unit)? = null,
+    /**
+     * For conversation mode, which needs both voices on the device: listens once and returns what was heard (null when nothing was),
+     * and reads text aloud and returns when it has finished. Null when either voice model is missing or this build has no voice.
+     */
+    val hearOnce: (suspend () -> String?)? = null,
+    val speakAndWait: (suspend (String) -> Unit)? = null,
     /** Called when a download is about to start, to ask for what its progress notice needs. */
     val beforeDownload: () -> Unit = {},
     /** Opens the file picker for a model file, or null when this build cannot import one. */
