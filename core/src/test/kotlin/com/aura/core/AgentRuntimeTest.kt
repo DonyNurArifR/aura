@@ -201,10 +201,10 @@ class AgentRuntimeTest {
         assertEquals("messaging.prepare_message", r.state.value.pendingApproval!!.call.tool)
     }
 
-    @Test fun handoffIsReportedAsUnverifiedWhateverTheModelSays() = runTest {
+    @Test fun handoffShowsOnlyWhatTheToolSaidNotTheModelsClaim() = runTest {
         val r = runtime(FakeChat(call("messaging.prepare_message", "recipient" to "+62 812-000", "body" to "hi"), text("I sent it!")))
         r.send("text Steven on +62812000"); advanceUntilIdle(); r.approve(); advanceUntilIdle()
-        assertTrue("not verified" in r.state.value.lastText(), r.state.value.lastText())
+        assertEquals("Draft opened", r.state.value.lastText())
     }
 
     @Test fun failedToolIsReportedWhateverTheModelSays() = runTest {

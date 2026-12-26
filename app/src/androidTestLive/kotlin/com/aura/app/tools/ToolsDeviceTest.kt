@@ -265,6 +265,33 @@ class ToolsDeviceTest {
     }
 
     @Test
+    fun calendar_repeating_event_is_not_changed_or_deleted_here() {
+        val tools = calendarTools(context) { zone }
+        val values = ContentValues().apply {
+            put(Events.CALENDAR_ID, localCalendarId)
+            put(Events.TITLE, "aura repeating ${token()}")
+            put(Events.DTSTART, epoch("2031-06-09T10:00"))
+            put(Events.DURATION, "PT1H")
+            put(Events.RRULE, "FREQ=WEEKLY")
+            put(Events.EVENT_TIMEZONE, "UTC")
+        }
+        val id = ContentUris.parseId(context.contentResolver.insert(Events.CONTENT_URI, values)!!)
+        createdEventIds += id
+
+        val deleted = tool(tools, "calendar.delete_event").run(mapOf("event_id" to id.toString()))
+        assertTrue("delete of a repeating event should be Failure, was $deleted", deleted is ToolResult.Failure)
+        assertTrue("the refusal should say it repeats: ${deleted.summary()}", deleted.summary().contains("repeats"))
+
+        val updated = tool(tools, "calendar.update_event").run(mapOf("event_id" to id.toString(), "title" to "changed"))
+        assertTrue("update of a repeating event should be Failure, was $updated", updated is ToolResult.Failure)
+
+        val stillThere = context.contentResolver.query(
+            ContentUris.withAppendedId(Events.CONTENT_URI, id), arrayOf(Events.TITLE, Events.DELETED), null, null, null,
+        )?.use { if (it.moveToFirst()) it.getString(0) to it.getInt(1) else null }
+        assertTrue("the series was changed or deleted: $stillThere", stillThere != null && stillThere.second == 0 && stillThere.first.startsWith("aura repeating"))
+    }
+
+    @Test
     fun calendar_delete_unknown_event_is_failure() {
         val tools = calendarTools(context) { zone }
         val result = tool(tools, "calendar.delete_event").run(mapOf("event_id" to "987654321"))
@@ -602,6 +629,22 @@ class ToolsDeviceTest {
             val result = prepare.run(mapOf("recipient" to "+15555550123", "body" to "device test", "app" to "sms"))
             assertTrue("foreground sms should be HandedOff, was $result", result is ToolResult.HandedOff)
             assertFalse(result is ToolResult.Success)
+        } finally {
+            pressHome()
+            scenario.close()
+        }
+    }
+
+    @Test
+    fun messaging_whatsapp_is_a_failure_when_whatsapp_is_not_installed() {
+        val installed = runCatching { context.packageManager.getPackageInfo("com.whatsapp", 0) }.isSuccess
+        org.junit.Assume.assumeFalse("WhatsApp is installed on this device", installed)
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            val prepare = tool(commsTools(context) { true }, "messaging.prepare_message")
+            val result = prepare.run(mapOf("recipient" to "+15555550123", "body" to "device test", "app" to "whatsapp"))
+            assertTrue("a missing WhatsApp must be Failure, was $result", result is ToolResult.Failure)
+            assertTrue(result.summary().contains("WhatsApp"))
         } finally {
             pressHome()
             scenario.close()

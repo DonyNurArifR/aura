@@ -460,8 +460,10 @@ class AgentRuntime(
         } else {
             emptyList()
         }
-        // Runtime facts go first: the model's wording may claim more than happened.
-        val body = (notes + text).filter { it.isNotBlank() }.joinToString("\n")
+        // Runtime facts go first: the model's wording may claim more than happened. After a hand-off the model cannot know the outcome
+        // (the other app opened, nothing was confirmed), so its own words are dropped and only what the tool said is shown.
+        val handedOff = status == TaskStatus.COMPLETED && _state.value.task(taskId)?.steps.orEmpty().any { it.result is ToolResult.HandedOff }
+        val body = (if (handedOff) notes else notes + text).filter { it.isNotBlank() }.joinToString("\n")
         removePartial()
         _state.update { s ->
             s.copy(
@@ -537,7 +539,7 @@ class AgentRuntime(
     private fun note(step: Step): String? {
         val tool = step.call?.tool ?: step.title
         return when (val result = step.result) {
-            is ToolResult.HandedOff -> "$tool was handed off and is not verified."
+            is ToolResult.HandedOff -> result.summary
             is ToolResult.Failure -> "$tool failed: ${result.message}"
             else -> null
         }
