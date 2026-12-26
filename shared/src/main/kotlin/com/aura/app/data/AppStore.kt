@@ -10,11 +10,6 @@ import kotlinx.coroutines.flow.StateFlow
 data class MemoryItem(val id: String, val text: String, val source: String, val addedLabel: String)
 data class NoteItem(val id: String, val title: String, val body: String)
 data class IndexedSource(val id: String, val name: String, val kind: String, val items: Int, val enabled: Boolean)
-data class PastTask(
-    val id: String, val request: String, val outcome: String, val succeeded: Boolean,
-    val whenLabel: String, val durationLabel: String, val trace: List<String>,
-)
-
 data class Settings(
     val memoryEnabled: Boolean = true,
     val showTrace: Boolean = true,
@@ -53,7 +48,6 @@ data class StoreState(
     val settings: Settings = Settings(),
     val memories: List<MemoryItem>,
     val sources: List<IndexedSource>,
-    val history: List<PastTask>,
     val notes: List<NoteItem> = emptyList(),
     /** True when nothing behind the UI is real. Drives the SIMULATED badges. */
     val simulated: Boolean = false,

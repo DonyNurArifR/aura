@@ -10,7 +10,6 @@ import com.aura.app.data.IndexedSource
 import com.aura.app.data.MemoryItem
 import com.aura.app.data.NoteItem
 import com.aura.app.data.NotesDb
-import com.aura.app.data.PastTask
 import com.aura.app.data.Settings
 import com.aura.app.data.StoreState
 import com.aura.app.llm.LiteRtEmbedder
@@ -105,7 +104,6 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
             settings = saved.settings,
             memories = saved.memories,
             sources = sources(saved.policies),
-            history = saved.history,
             voiceInstalls = VoiceCatalog.entries.associate {
                 it.id to if (voiceFiles.isInstalled(it)) InstallState.Installed else InstallState.NotInstalled
             },
@@ -641,16 +639,6 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
                 val name = it.uri.lastPathSegment?.substringAfter(':')?.ifEmpty { "Storage" } ?: "Folder"
                 IndexedSource(it.uri.toString(), name, "Shared folder, searched by file name", 0, true)
             }
-
-    // History
-
-    fun remember(task: PastTask) = disk.appendHistory(task, _state.value)
-
-    /** For a task no running session knows about, so it has to show up from the store. */
-    fun recover(task: PastTask) {
-        _state.update { it.copy(history = listOf(task) + it.history) }
-        remember(task)
-    }
 
     fun dateLabel(): String = SimpleDateFormat("d MMM, HH:mm", Locale.getDefault()).format(Date())
 

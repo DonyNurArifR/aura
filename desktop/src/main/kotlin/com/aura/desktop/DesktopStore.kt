@@ -105,7 +105,6 @@ class DesktopStore(private val dir: File, private val scope: CoroutineScope, ove
             settings = if (File(dir, "state.json").exists()) saved.settings else saved.settings.copy(useGpu = false),
             memories = saved.memories,
             sources = sources(saved.policies),
-            history = saved.history,
         )
     }
 
@@ -455,15 +454,6 @@ class DesktopStore(private val dir: File, private val scope: CoroutineScope, ove
 
     private fun sources(policies: Map<String, Policy>): List<IndexedSource> =
         listOf(IndexedSource("notes", "AURA notes", "Notes", notes.count(), policies["notes.search"] != Policy.DENIED))
-
-    // History
-
-    fun remember(task: com.aura.app.data.PastTask) = disk.appendHistory(task, _state.value)
-
-    fun recover(task: com.aura.app.data.PastTask) {
-        _state.update { it.copy(history = listOf(task) + it.history) }
-        remember(task)
-    }
 
     private fun dateLabel(): String = SimpleDateFormat("d MMM, HH:mm", Locale.getDefault()).format(Date())
 }
