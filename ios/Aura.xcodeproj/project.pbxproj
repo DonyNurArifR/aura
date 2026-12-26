@@ -237,7 +237,7 @@
 				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon02 AppIcon03 AppIcon04 AppIcon05 AppIcon06 AppIcon07 AppIcon08 AppIcon09 AppIcon10 AppIcon11 AppIcon12 AppIcon13 AppIcon14 AppIcon15";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Aura/Aura.entitlements;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = AURA;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "AURA listens only while you dictate. Audio stays on this phone.";
@@ -249,7 +249,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.5.0;
+				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.aura.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
@@ -261,7 +261,7 @@
 				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon02 AppIcon03 AppIcon04 AppIcon05 AppIcon06 AppIcon07 AppIcon08 AppIcon09 AppIcon10 AppIcon11 AppIcon12 AppIcon13 AppIcon14 AppIcon15";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Aura/Aura.entitlements;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = AURA;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "AURA listens only while you dictate. Audio stays on this phone.";
@@ -273,7 +273,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.5.0;
+				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.aura.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
