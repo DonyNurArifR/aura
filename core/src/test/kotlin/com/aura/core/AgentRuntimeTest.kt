@@ -56,7 +56,6 @@ class AgentRuntimeTest {
         policies: Map<String, Policy> = emptyMap(),
         tools: List<Tool> = listOf(read, create, send),
         maxSteps: Int = 8,
-        journal: suspend (SessionState) -> Unit = {},
         offered: MutableList<String> = mutableListOf(),
     ) = AgentRuntime(
         scope = CoroutineScope(StandardTestDispatcher(testScheduler)),
@@ -64,7 +63,6 @@ class AgentRuntimeTest {
         tools = tools,
         policy = { PolicyEngine(policies) },
         maxSteps = { maxSteps },
-        journal = journal,
     )
 
     private fun SessionState.only() = tasks.single()
@@ -257,17 +255,6 @@ class AgentRuntimeTest {
         r.send("hi"); advanceUntilIdle()
         assertTrue(r.state.value.tasks.isEmpty())
         assertTrue("model" in r.state.value.lastText().lowercase())
-    }
-
-    @Test fun journalRecordsActiveStepBeforeTheToolRuns() = runTest {
-        var journalled: StepStatus? = null
-        var seenByTool: StepStatus? = null
-        val tool = FakeTool("calendar.get_events") { seenByTool = journalled; ToolResult.Success("ok") }
-        val r = runtime(FakeChat(call("calendar.get_events", *readArgs), text("ok")), tools = listOf(tool),
-            journal = { journalled = it.tasks.lastOrNull()?.steps?.lastOrNull()?.status })
-        r.send("go"); advanceUntilIdle()
-        assertEquals(StepStatus.ACTIVE, seenByTool)
-        assertEquals(StepStatus.DONE, journalled)
     }
 
     @Test fun cancelWhileAToolRunsMarksOutcomeUnknown() = runTest {

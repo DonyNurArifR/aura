@@ -46,7 +46,6 @@ class AgentRuntime(
     private val tools: List<Tool>,
     private val policy: () -> PolicyEngine,
     private val maxSteps: () -> Int = { 8 },
-    private val journal: suspend (SessionState) -> Unit = {},
     private val clock: () -> Long = System::currentTimeMillis,
     /** Earlier conversation shown as history. Never sent to the model and never run. */
     initialMessages: List<Message> = emptyList(),
@@ -406,7 +405,6 @@ class AgentRuntime(
         }
         setTaskStatus(taskId, TaskStatus.RUNNING)
         setStep(taskId, stepId) { it.copy(status = StepStatus.ACTIVE) }
-        journal(_state.value)
 
         val started = clock()
         val result = try {
@@ -423,7 +421,6 @@ class AgentRuntime(
                 durationMs = clock() - started,
             )
         }
-        journal(_state.value)
         if (result is ToolResult.Success) {
             val app = call.tool.substringBefore('.')
             // Notes and events hold free text, so only the ids a result prints ("id=12") can ground an id, not any number in a title or body.
