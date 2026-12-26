@@ -6,6 +6,7 @@ import com.aura.app.data.Settings
 import com.aura.app.data.StoreState
 import com.aura.core.Policy
 import com.aura.core.ToolCatalog
+import com.aura.core.writeTextAtomically
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -65,6 +66,8 @@ class Persisted(private val file: File) {
     } catch (e: Exception) {
         // No file is a fresh install. A file that cannot be read may have held refusals, so allow nothing.
         val policies = if (file.exists()) ToolCatalog.all.associate { it.name to Policy.DENIED } else emptyMap()
+        // Keep the unreadable file: the next save would otherwise overwrite memories and settings that could still be recovered.
+        if (file.exists()) runCatching { java.nio.file.Files.move(file.toPath(), File(file.path + ".unreadable").toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING) }
         Saved(policies = policies, settings = Settings(useGpu = false))
     }
 
@@ -94,8 +97,6 @@ class Persisted(private val file: File) {
                 }),
             )
             .put("history", JSONArray(history.map { it.json() }))
-        val temp = File(file.path + ".tmp")
-        temp.writeText(json.toString())
-        check(temp.renameTo(file)) { "Could not save state" }
+        file.writeTextAtomically(json.toString())
     }
 }
