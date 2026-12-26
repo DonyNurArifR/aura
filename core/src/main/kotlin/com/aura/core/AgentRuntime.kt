@@ -20,6 +20,8 @@ private const val MAX_RESULT_CHARS = 3_000
 
 /** A phone number or id as written, allowing the usual separators. */
 private val NUMBER_RUN = Regex("\\+?\\d(?:[ ()\\-.]?\\d)*")
+/** An id as the note and calendar tools print it. */
+private val ID_FIELD = Regex("(?:^|\\n|saved as |Created event |Updated event )id=(\\d+)")
 private val DATE = Regex("\\d{4}-\\d{2}-\\d{2}(?:[T ]\\d{2}:\\d{2}(?::\\d{2})?)?")
 
 private fun numbersIn(text: String): List<String> =
@@ -423,7 +425,10 @@ class AgentRuntime(
         }
         journal(_state.value)
         if (result is ToolResult.Success) {
-            toolNumbers.getOrPut(call.tool.substringBefore('.')) { mutableSetOf() } += numbersIn(result.summary)
+            val app = call.tool.substringBefore('.')
+            // Notes and events hold free text, so only the ids a result prints ("id=12") can ground an id, not any number in a title or body.
+            val found = if (app == "notes" || app == "calendar") ID_FIELD.findAll(result.summary).map { it.groupValues[1] }.toList() else numbersIn(result.summary)
+            toolNumbers.getOrPut(app) { mutableSetOf() } += found
         }
         return result
     }

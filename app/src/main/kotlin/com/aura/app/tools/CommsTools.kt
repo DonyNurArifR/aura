@@ -83,7 +83,8 @@ private fun prepareMessage(context: Context, isForeground: () -> Boolean, args: 
             val digits = recipient.filter { it.isDigit() }
             if (digits.isEmpty()) return ToolResult.Failure("Recipient must contain digits")
             val uri = Uri.parse("https://wa.me/$digits?text=${Uri.encode(body)}")
-            intent = Intent(Intent.ACTION_VIEW, uri)
+            // Naming the app means a missing WhatsApp fails here instead of opening the link in a browser and reporting a draft.
+            intent = Intent(Intent.ACTION_VIEW, uri).setPackage("com.whatsapp")
             label = "WhatsApp"
         }
         "sms" -> {

@@ -188,7 +188,13 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
         val engine = voiceLock.withLock {
             ears?.takeIf { it.modelId == model.id } ?: SherpaTranscriber(model, voiceFiles).also { ears?.close(); ears = it }
         }
-        return runCatching { engine.transcribe(samples, sampleRate) }.getOrNull()
+        return try {
+            engine.transcribe(samples, sampleRate)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
     }
 
     override suspend fun say(text: String): SpokenAudio? {
@@ -197,7 +203,13 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
         val engine = voiceLock.withLock {
             mouth?.takeIf { it.modelId == model.id } ?: SherpaSpeaker(model, voiceFiles).also { mouth?.close(); mouth = it }
         }
-        return runCatching { engine.synthesize(SpeechText.forSpeech(text)) }.getOrNull()
+        return try {
+            engine.synthesize(SpeechText.forSpeech(text))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
     }
 
     /** A native crash cannot be caught, so without this the same model would crash every start. */
