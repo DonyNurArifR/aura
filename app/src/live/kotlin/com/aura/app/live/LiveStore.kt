@@ -103,7 +103,7 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
             policies = saved.policies,
             settings = saved.settings,
             memories = saved.memories,
-            sources = sources(saved.policies),
+            sources = sources(saved.policies, 0),
             voiceInstalls = VoiceCatalog.entries.associate {
                 it.id to if (voiceFiles.isInstalled(it)) InstallState.Installed else InstallState.NotInstalled
             },
@@ -589,7 +589,7 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
             val items = withContext(Dispatchers.IO) {
                 runCatching { notes.all().map { NoteItem(it.id.toString(), it.title, it.body) } }.getOrNull()
             } ?: return@launch
-            _state.update { it.copy(notes = items) }
+            _state.update { it.copy(notes = items, sources = sources(it.policies, items.size)) }
         }
     }
 
@@ -612,10 +612,11 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
         refreshSources()
     }
 
-    fun refreshSources() = _state.update { it.copy(sources = sources(it.policies)) }
+    fun refreshSources() = _state.update { it.copy(sources = sources(it.policies, it.notes.size)) }
 
-    private fun sources(policies: Map<String, Policy>): List<IndexedSource> =
-        listOf(IndexedSource(NOTES_SOURCE, "AURA notes", "Notes", notes.count(), policies["notes.search"] != Policy.DENIED)) +
+    /** The note count comes from the list already loaded, so no database is touched on the calling thread. */
+    private fun sources(policies: Map<String, Policy>, noteCount: Int): List<IndexedSource> =
+        listOf(IndexedSource(NOTES_SOURCE, "AURA notes", "Notes", noteCount, policies["notes.search"] != Policy.DENIED)) +
             context.contentResolver.persistedUriPermissions.map {
                 val name = it.uri.lastPathSegment?.substringAfter(':')?.ifEmpty { "Storage" } ?: "Folder"
                 IndexedSource(it.uri.toString(), name, "Shared folder, searched by file name", 0, true)

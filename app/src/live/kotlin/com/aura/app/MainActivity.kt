@@ -304,13 +304,12 @@ class MainActivity : ComponentActivity() {
     private val speechQueue = Channel<String>(Channel.UNLIMITED)
     private var speechPlayer: Job? = null
 
-    /** Reads [text] aloud with the downloaded voice, one reply after another. */
+    /** Reads [text] aloud with the downloaded voice, one reply after another. One player takes replies from the queue for as long as the screen lives. */
     private fun speakLocal(text: String) {
         speechQueue.trySend(text)
         if (speechPlayer?.isActive == true) return
         speechPlayer = lifecycleScope.launch {
-            while (true) {
-                val next = speechQueue.tryReceive().getOrNull() ?: break
+            for (next in speechQueue) {
                 val audio = app.store.say(next) ?: continue
                 play(audio)
             }

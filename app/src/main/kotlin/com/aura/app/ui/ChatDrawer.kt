@@ -88,7 +88,8 @@ fun ChatDrawer(
     var deleting by remember { mutableStateOf<Chat?>(null) }
 
     val shown by remember(chats, query) { derivedStateOf { ChatList.search(chats, query) } }
-    val groups = remember(shown) { ChatList.group(shown, System.currentTimeMillis()) }
+    val today = java.time.LocalDate.now()
+    val groups = remember(shown, today) { ChatList.group(shown, System.currentTimeMillis()) }
 
     Column(modifier.fillMaxSize()) {
         Text("AURA", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = Margin, top = 20.dp, bottom = 8.dp))
