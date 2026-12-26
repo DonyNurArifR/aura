@@ -48,6 +48,9 @@ interface Speaker {
 class VoiceStore(private val store: ModelStore) {
     fun isInstalled(model: VoiceModel): Boolean = model.files.all { store.isInstalled(it.artifact) }
 
+    /** Checks every file of the model against its pinned SHA-256 before it is loaded; a file that does not match is deleted. */
+    suspend fun check(model: VoiceModel): Boolean = model.files.all { store.check(it.artifact) }
+
     fun path(model: VoiceModel, role: String): String = store.file(model.artifact(role)).absolutePath
 
     fun remove(model: VoiceModel) = model.files.forEach { store.remove(it.artifact) }

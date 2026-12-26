@@ -55,6 +55,16 @@ class VoiceStoreTest {
         assertTrue(File(voice.path(m, "two")).isFile)
     }
 
+    @Test fun aSwappedFileFailsTheCheckAndIsRemovedBeforeLoading() {
+        val voice = VoiceStore(ModelStore(dir)); val m = model()
+        runBlocking { voice.install(m).toList() }
+        assertTrue(runBlocking { voice.check(m) })
+        // Same size, different content, as an attacker with write access to the folder would leave it.
+        File(voice.path(m, "one")).writeBytes(ByteArray(100_000) { 9 })
+        assertFalse(runBlocking { voice.check(m) })
+        assertFalse(voice.isInstalled(m))
+    }
+
     @Test fun aWrongFileStopsTheInstallAndTheModelCountsAsNotInstalled() {
         val voice = VoiceStore(ModelStore(dir)); val m = model(badSecondHash = true)
         val states = runBlocking { voice.install(m).toList() }

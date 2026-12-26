@@ -182,22 +182,47 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
         }
     }
 
+    /** Hashes the voice files before they are first opened (a marker makes later checks cheap). A mismatch removes the model. */
+    private suspend fun verifiedVoice(model: com.aura.core.VoiceModel): Boolean {
+        if (withContext(Dispatchers.IO) { voiceFiles.check(model) }) return true
+        setVoiceInstall(model.id, InstallState.NotInstalled)
+        return false
+    }
+
     override suspend fun hear(samples: FloatArray, sampleRate: Int): String? {
         val model = VoiceCatalog.byId(_state.value.settings.listenModel) ?: return null
         if (!voiceFiles.isInstalled(model)) return null
         val engine = voiceLock.withLock {
-            ears?.takeIf { it.modelId == model.id } ?: SherpaTranscriber(model, voiceFiles).also { ears?.close(); ears = it }
+            ears?.takeIf { it.modelId == model.id } ?: run {
+                if (!verifiedVoice(model)) return null
+                SherpaTranscriber(model, voiceFiles).also { ears?.close(); ears = it }
+            }
         }
-        return runCatching { engine.transcribe(samples, sampleRate) }.getOrNull()
+        return try {
+            engine.transcribe(samples, sampleRate)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
     }
 
     override suspend fun say(text: String): SpokenAudio? {
         val model = VoiceCatalog.byId(_state.value.settings.speakModel) ?: return null
         if (!voiceFiles.isInstalled(model)) return null
         val engine = voiceLock.withLock {
-            mouth?.takeIf { it.modelId == model.id } ?: SherpaSpeaker(model, voiceFiles).also { mouth?.close(); mouth = it }
+            mouth?.takeIf { it.modelId == model.id } ?: run {
+                if (!verifiedVoice(model)) return null
+                SherpaSpeaker(model, voiceFiles).also { mouth?.close(); mouth = it }
+            }
         }
-        return runCatching { engine.synthesize(SpeechText.forSpeech(text)) }.getOrNull()
+        return try {
+            engine.synthesize(SpeechText.forSpeech(text))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
     }
 
     /** A native crash cannot be caught, so without this the same model would crash every start. */

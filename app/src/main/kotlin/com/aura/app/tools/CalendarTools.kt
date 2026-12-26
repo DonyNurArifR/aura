@@ -23,6 +23,7 @@ import java.time.temporal.ChronoUnit
 
 private const val MAX_EVENTS = 30
 private const val DENIED = "Calendar access is off. The user can allow it in Android Settings, Apps, AURA, Permissions."
+private const val REPEATING = "This event repeats. Changing or deleting it here would affect the whole series, so do it in the calendar app."
 private const val DATE_FORMAT = "YYYY-MM-DD or YYYY-MM-DDTHH:MM"
 
 /** Calendar tools: read events, find free time, create and delete events. All run on Dispatchers.IO. */
@@ -144,6 +145,7 @@ private fun updateEvent(context: Context, zone: ZoneId, args: Map<String, String
     if (newTitle == null && newStart == null && newEnd == null) {
         return ToolResult.Failure("Give at least one field to change: title, start or end.")
     }
+    if (context.isRepeating(id)) return ToolResult.Failure(REPEATING)
     val current = context.readEvent(id) ?: return ToolResult.Failure("No event with id=$id was found.")
     val title = newTitle ?: current.first
     val start = newStart ?: current.second
@@ -170,6 +172,7 @@ private fun deleteEvent(context: Context, args: Map<String, String>): ToolResult
         ?.takeIf { it.isNotEmpty() && it.all(Char::isDigit) }
         ?.toLongOrNull()
         ?: return ToolResult.Failure("Argument 'event_id' must be the id returned by calendar.get_events, digits only.")
+    if (context.isRepeating(id)) return ToolResult.Failure(REPEATING)
     val rows = context.contentResolver.delete(ContentUris.withAppendedId(Events.CONTENT_URI, id), null, null)
     return if (rows > 0) {
         ToolResult.Success("Deleted event id=$id.")
@@ -216,6 +219,11 @@ private fun Context.instances(from: Long, to: Long): List<Instance> {
         }.sortedBy { it.start }
     }
 }
+
+/** True when the event has a repeat rule, so a change or delete would reach every occurrence. */
+private fun Context.isRepeating(id: Long): Boolean =
+    contentResolver.query(ContentUris.withAppendedId(Events.CONTENT_URI, id), arrayOf(Events.RRULE), null, null, null)
+        ?.use { c -> c.moveToFirst() && !c.getString(0).isNullOrEmpty() } == true
 
 /** Title, start and end of one event row, or null if no row has [id]. */
 private fun Context.readEvent(id: Long): Triple<String?, Long, Long>? =

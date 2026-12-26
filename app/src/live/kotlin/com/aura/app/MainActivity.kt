@@ -89,6 +89,7 @@ class AuraApp : Application() {
             tools = noteTools(store.notes).map { if (it.spec.name == "notes.search") meaningNotesSearch(it, store) else it } + calendarTools(this@AuraApp) + clockTools(this@AuraApp, ::isForeground) +
                 contactsTools(this@AuraApp) + commsTools(this@AuraApp, ::isForeground) + store.memoryTool + knowledgeTool(this@AuraApp, store),
             policy = store::runtimePolicy,
+            maxSteps = { store.state.value.settings.maxToolSteps },
         )
         store.beforeModelChange = runtime::reset
         ChatRepository(

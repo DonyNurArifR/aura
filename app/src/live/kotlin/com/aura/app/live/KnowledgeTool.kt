@@ -37,8 +37,9 @@ fun knowledgeTool(context: Context, store: LiveStore): Tool = object : Tool {
         val state = store.state.value
         val passages = ArrayList<Passage>()
 
-        // Stored policies decide which sources may be read, the same as their own tools.
-        if (policy.policyFor(ToolCatalog.byName("notes.search")!!) != Policy.DENIED) {
+        // Notes are read only when the user turned notes on and did not refuse the notes tool. The stored policy alone is not enough:
+        // an untouched notes tool defaults to allowed while the notes switch is off.
+        if (state.settings.useNotes && policy.policyFor(ToolCatalog.byName("notes.search")!!) != Policy.DENIED) {
             try {
                 val notes = withContext(Dispatchers.IO) { store.notes.all() }
                 passages += notePassages(notes)

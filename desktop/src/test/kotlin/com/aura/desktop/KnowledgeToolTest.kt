@@ -30,11 +30,22 @@ class KnowledgeToolTest {
 
     @Test
     fun withoutTheSearchModelItMatchesWordsAndSaysSo() {
+        store.updateSettings { it.copy(useNotes = true) }
         store.notes.create("Trip", "My flight to Tokyo leaves at 9am")
         val result = search("flight")
         assertIs<ToolResult.Success>(result)
         assertTrue(result.summary.startsWith("(word match)"), result.summary)
         assertTrue("Tokyo" in result.summary)
+    }
+
+    @Test
+    fun notesAreNotSearchedWhileTheNotesSwitchIsOff() {
+        store.notes.create("Trip", "My flight to Tokyo leaves at 9am")
+        val result = search("flight")
+        assertIs<ToolResult.Success>(result)
+        assertTrue("Tokyo" !in result.summary, result.summary)
+        store.updateSettings { it.copy(useNotes = true) }
+        assertTrue("Tokyo" in (search("flight") as ToolResult.Success).summary)
     }
 
     @Test

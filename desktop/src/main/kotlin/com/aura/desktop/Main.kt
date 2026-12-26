@@ -34,7 +34,8 @@ fun main() {
         exitProcess(1)
     }
 
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    // One thread at a time: AgentRuntime and the stores keep plain fields that are not safe to touch from several threads at once.
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
     val aura = assemble(dir, scope)
     val store = aura.store
     val repository = aura.repository
@@ -84,6 +85,7 @@ fun assemble(dir: File, scope: CoroutineScope): Aura {
         summarize = store::summarize,
         tools = noteTools(store.notes).map { if (it.spec.name == "notes.search") meaningNotesSearch(it, store) else it } + store.memoryTool + knowledgeTool(store),
         policy = store::runtimePolicy,
+        maxSteps = { store.state.value.settings.maxToolSteps },
     )
     store.beforeModelChange = runtime::reset
     val repository = ChatRepository(

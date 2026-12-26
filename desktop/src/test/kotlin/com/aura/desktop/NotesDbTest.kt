@@ -20,6 +20,15 @@ class NotesDbTest {
     fun cleanUp() { dir.deleteRecursively() }
 
     @Test
+    fun anUnreadableFileIsKeptNotOverwritten() {
+        file.writeText("{ not json")
+        val db = NotesDb(file)
+        db.create("New", "text")
+        assertEquals("{ not json", File(file.path + ".unreadable").readText())
+        assertEquals(listOf("New"), NotesDb(file).all().map { it.title })
+    }
+
+    @Test
     fun savedNotesComeBackAfterARestart() {
         val first = NotesDb(file)
         val id = first.create("Shopping", "milk, eggs")

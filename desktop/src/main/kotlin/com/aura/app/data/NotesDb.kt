@@ -22,6 +22,8 @@ class NotesDb(private val file: File) {
             Note(n.getLong("id"), n.getString("title"), n.getString("body"), n.getLong("updated"))
         }
     } catch (e: Exception) {
+        // Keep an unreadable file instead of overwriting it with the next change.
+        if (file.exists()) runCatching { java.nio.file.Files.move(file.toPath(), File(file.path + ".unreadable").toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING) }
         mutableListOf()
     }
 
