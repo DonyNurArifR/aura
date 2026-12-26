@@ -128,7 +128,7 @@ Not verified: `phone.dial` and WhatsApp on a device in this session (they have d
 - Checked: core tests (9 new), repository tests (2 new), Swift tests (9 new), connected demo UI tests, iOS build.
   On the emulator with Gemma 4 E2B: a 6-turn chat was reopened, the notes held the cat's name and age, and the
   reply after the cutoff used them. Not checked: a real phone, other models, notes written by a model that thinks.
-- Chat header shows the active model name; tap opens Models. Feature list with decisions: `docs/FEATURE_PARITY.md`.
+- Chat header shows the active model name; tap opens Models.
 
 ## Memory (2026-12-23, Android only)
 - Settings, Memory: on/off switch, add a fact by hand, delete one, forget all. At most 20 newest facts of 300 characters
