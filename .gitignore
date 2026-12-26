@@ -19,3 +19,6 @@ ios/build/
 ios/AuraCore/.build/
 ios/**/xcuserdata/
 .swiftpm/
+
+# Maintainer notes (local only, never pushed)
+docs/code/
