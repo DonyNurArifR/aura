@@ -6,6 +6,8 @@
 # 1DS telemetry client (HTTP client, offline storage, flush code). Building from the tagged source with telemetry off removes it.
 #
 # Needs: Android NDK 28.2.13676358, Android SDK, cmake, git, Python 3.10 or newer (ONNX Runtime's build script uses `match`).
+# Reproducing the committed hashes needs the same absolute work directory as the original build, because source paths
+# end up inside the libraries and change their layout: see docs/VOICE_SECURITY_AUDIT.md, "Reproducible build".
 # Run:   ANDROID_SDK=~/Library/Android/sdk PYTHON=/opt/homebrew/bin/python3.12 scripts/build-voice-libs.sh /some/empty/dir
 set -euo pipefail
 
@@ -27,9 +29,9 @@ mkdir -p "$WORK" && cd "$WORK"
 
 git clone --quiet --depth 1 --branch "$ORT_TAG" https://github.com/microsoft/onnxruntime.git ort-src
 [ "$(git -C ort-src rev-parse HEAD)" = "$ORT_COMMIT" ] || { echo "ONNX Runtime tag moved"; exit 1; }
-git clone --quiet --depth 1 https://github.com/k2-fsa/sherpa-onnx.git sherpa-src
-git -C sherpa-src fetch --quiet --depth 1 origin "$SHERPA_COMMIT"
-git -C sherpa-src checkout --quiet "$SHERPA_COMMIT"
+git clone --quiet --depth 1 https://github.com/k2-fsa/sherpa-onnx.git src
+git -C src fetch --quiet --depth 1 origin "$SHERPA_COMMIT"
+git -C src checkout --quiet "$SHERPA_COMMIT"
 
 # build.py turns telemetry ON by default; the later define wins. SVE and KleidiAI are off because their kernels crashed
 # (illegal instruction) on a CPU that advertises SME2.
@@ -40,7 +42,7 @@ git -C sherpa-src checkout --quiet "$SHERPA_COMMIT"
 mkdir -p ortlib && cp ort-build/Release/libonnxruntime.so ortlib/
 
 (
-  cd sherpa-src
+  cd src
   export ANDROID_NDK=$NDK SHERPA_ONNXRUNTIME_LIB_DIR=$WORK/ortlib
   export SHERPA_ONNXRUNTIME_INCLUDE_DIR=$WORK/ort-src/include/onnxruntime/core/session
   export SHERPA_ONNX_ENABLE_SPEAKER_DIARIZATION=OFF SHERPA_ONNX_ANDROID_PLATFORM=android-$API
@@ -48,7 +50,7 @@ mkdir -p ortlib && cp ort-build/Release/libonnxruntime.so ortlib/
 )
 
 OUT=$WORK/out; mkdir -p "$OUT"
-cp ortlib/libonnxruntime.so sherpa-src/build-android-arm64-v8a/install/lib/libsherpa-onnx-jni.so "$OUT/"
+cp ortlib/libonnxruntime.so src/build-android-arm64-v8a/install/lib/libsherpa-onnx-jni.so "$OUT/"
 
 fail=0
 for so in "$OUT"/*.so; do

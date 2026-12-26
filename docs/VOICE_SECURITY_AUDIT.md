@@ -108,5 +108,34 @@ the morning." The app's own network counters (`TrafficStats`) read 0 bytes sent 
 Microphone log: recording began at the tap, used the voice-recognition source, and stopped by itself on silence.
 
 Still not done: running the libraries under a packet capture (the app does hold the INTERNET permission for model downloads, so
-the zero-byte reading and the symbol check are the evidence, not an operating-system block); a second ONNX Runtime build to confirm
-it is byte-for-byte reproducible; a real phone.
+the zero-byte reading and the symbol check are the evidence, not an operating-system block); a real phone.
+
+## Reproducible build (checked 2026-12-26)
+
+`scripts/build-voice-libs.sh` was run again from scratch on the same Mac, pinned to the same ONNX Runtime and sherpa-onnx commits
+and the same NDK, in the same absolute work directory as the original build.
+
+| Library | Committed | Rebuilt | Result |
+|---|---|---|---|
+| `libonnxruntime.so` | `e4c604ca...335c6c` | `e4c604ca...335c6c` | byte for byte identical |
+| `libsherpa-onnx-jni.so` | `b482a281...54ace3` | `b482a281...54ace3` | byte for byte identical (sherpa-onnx in a directory named `src`, which is what the script now uses) |
+
+Two limits. The result holds for the same absolute work directory: build in a different directory and the libraries have the same
+size, the same strings apart from the paths, and the same behaviour checks, but different bytes (about 1.2 MB of `libonnxruntime.so`
+differed, in `.rodata` and `.text`), because source paths are embedded and change the layout. So anyone repeating the check has to
+use the original directory, `/private/tmp/claude-501/s/919531060612/scratchpad/voice`. Making the build independent of the
+directory (`-ffile-prefix-map`) would change both hashes and means a new device check, so it is not done. And the repeat ran on the
+same machine and toolchain as the first build; a different machine was not tried.
+
+## Conversation mode (added 2026-12-26)
+
+A hands-free loop on top of the same listening and speaking code (nothing new in the native libraries). What keeps the microphone from being open without a reason:
+
+- It starts only from a tap on Start a conversation, and only when both on-device voice models are installed (the phone's own recogniser and voice are not used for it).
+- A bar shows "Conversation on: Listening / Thinking / Speaking" with a Stop button, for as long as it runs.
+- One listen per turn, ending on silence as before. Nothing heard ends the whole conversation, so the microphone is not reopened after a silence.
+- The microphone is closed while the reply is read aloud and while the model works.
+- It ends when an action is waiting for approval or the model fails (the person has to look at the screen), after 20 turns, when the app leaves the front, or when the screen is left.
+- Audio stays in memory; nothing new is written or sent.
+
+Checked: the rules in `core` (`ConversationTest`, 12 tests, including cancel, silence, approval, no model, turn limit) and the real chat screen with a pretend microphone and voice (`ConversationUiTest`, emulator). Not checked: a real voice through a real microphone and speaker (the emulator has no audio here), and whether the speaker's sound reaches the microphone on a real phone, because listening starts only after the reply has finished playing.
