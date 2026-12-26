@@ -248,6 +248,17 @@ final class AppModel {
             guard let entry else { return await engine.unload() }
             // A newer choice will load in its turn.
             guard activeID == entry.id else { return }
+            // The size alone cannot tell a corrupted or swapped file from the verified one.
+            status = "Checking \(entry.name)"
+            let store = self.store
+            let genuine = await Task.detached { store.check(entry) }.value
+            guard genuine else {
+                installs[entry.id] = .notInstalled
+                if activeID == entry.id { setActive(nil); status = "\(entry.name) did not match its checksum and was removed. Download it again." }
+                return
+            }
+            guard activeID == entry.id else { return }
+            status = "Loading \(entry.name)"
             try? entry.id.write(to: loadingMark, atomically: true, encoding: .utf8)
             var failure: Error?
             // Fall back to the CPU if the GPU cannot take the model.
