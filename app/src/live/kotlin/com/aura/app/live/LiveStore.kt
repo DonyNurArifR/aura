@@ -14,6 +14,8 @@ import com.aura.app.data.PastTask
 import com.aura.app.data.Settings
 import com.aura.app.data.StoreState
 import com.aura.app.llm.LiteRtEmbedder
+import com.aura.app.tools.MIN_MEANING_SCORE
+import com.aura.app.tools.MeaningSearchHost
 import com.aura.app.llm.LiteRtEngine
 import com.aura.core.CatalogEntry
 import com.aura.core.Capability
@@ -62,7 +64,7 @@ import java.util.Locale
 import java.util.UUID
 
 /** Real settings, models, memory and history. Models live in filesDir/models and nowhere else. */
-class LiveStore(private val context: Context, private val scope: CoroutineScope, val notes: NotesDb) : AppStore {
+class LiveStore(private val context: Context, private val scope: CoroutineScope, override val notes: NotesDb) : AppStore, MeaningSearchHost {
     private val disk = Persisted(File(context.filesDir, "state.json"))
     private val models = ModelStore(File(context.filesDir, "models"))
     private val imports = ImportedModels(File(context.filesDir, "models"))
@@ -436,22 +438,20 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
     private fun setStatus(status: String?) = _state.update { it.copy(modelStatus = status) }
 
     /** The installed embedding model, loaded on first call. Null when none is installed. */
-    suspend fun embedder(): Embedder? = embedderLock.withLock {
+    override suspend fun embedder(): Embedder? = embedderLock.withLock {
         embedder ?: ModelCatalog.entries.firstOrNull { it.isEmbedding() }
             ?.takeIf { models.check(it.artifact) }
             ?.let { entry -> LiteRtEmbedder(models.file(entry.artifact).path, context.cacheDir.path, entry.info.id, MIN_MEANING_SCORE).also { embedder = it } }
     }
 
     private var vectors: VectorStore? = null
-    // EmbeddingGemma scores related text at about 0.70 to 0.78 and unrelated text at 0.50 to 0.68. 0.65 prefers an extra note over a missed one (see docs/VECTOR_STORE.md).
-    private val MIN_MEANING_SCORE = 0.65f
     private val vectorLock = Mutex()
 
     /**
      * Where search keeps its vectors: Charms, or the file store if Charms cannot start (its native library fails to load, the
      * folder is locked, the data is unreadable). Chosen once per run.
      */
-    suspend fun vectorStore(): VectorStore = vectorLock.withLock {
+    override suspend fun vectorStore(): VectorStore = vectorLock.withLock {
         vectors ?: openVectorStore().also { vectors = it }
     }
 

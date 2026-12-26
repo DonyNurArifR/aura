@@ -2,9 +2,10 @@ package com.aura.app.live
 
 import android.content.Context
 import android.database.sqlite.SQLiteException
-import com.aura.app.data.Note
+import com.aura.app.tools.MEANING_RESULTS
+import com.aura.app.tools.notePassages
+import com.aura.app.tools.wordMatch
 import com.aura.app.tools.listTextDocuments
-import com.aura.app.tools.noteLine
 import com.aura.core.Hit
 import com.aura.core.Passage
 import com.aura.core.Policy
@@ -18,7 +19,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private const val RESULTS = 4
 private const val RESULT_CHARS = 500
 private const val WORD_MATCH_NOTE = "(word match)"
 
@@ -66,7 +66,7 @@ fun knowledgeTool(context: Context, store: LiveStore): Tool = object : Tool {
         val semantic: List<Hit>? = try {
             store.embedder()?.let { embedder ->
                 withContext(Dispatchers.IO) {
-                    SemanticIndex(store.vectorStore(), embedder).search(query, passages, RESULTS)
+                    SemanticIndex(store.vectorStore(), embedder).search(query, passages, MEANING_RESULTS)
                 }
             }
         } catch (e: CancellationException) {
@@ -82,52 +82,3 @@ fun knowledgeTool(context: Context, store: LiveStore): Tool = object : Tool {
         return ToolResult.Success(header + hits.joinToString("\n") { "${it.label}: ${it.text.take(RESULT_CHARS)}" })
     }
 }
-
-/** The passages one note is searched as. Shared with the notes tool so both use the same index entries. */
-internal fun notePassages(notes: List<Note>): List<Passage> = notes.filter { it.body.isNotBlank() }.flatMap { note ->
-    val label = "Note: " + note.title.replace(WHITESPACE, " ").trim()
-    chunk(note.body).mapIndexed { i, part -> Passage("note:${note.id}:$i", label, part) }
-}
-
-/**
- * notes.search with meaning search on top. The model often picks "Search your notes" over knowledge.search, and a word match
- * misses "when do I fly" for a note that says "flight". Word matches come first (they are exact), then notes the embedding model
- * finds above its score cut-off. Without the embedding model, or if it fails, it is the plain word match.
- */
-fun meaningNotesSearch(inner: Tool, store: LiveStore): Tool = object : Tool by inner {
-    override suspend fun execute(args: Map<String, String>): ToolResult {
-        val words = inner.execute(args)
-        val query = args["query"]?.trim().orEmpty()
-        if (query.isEmpty() || words !is ToolResult.Success) return words
-        val byMeaning: List<Note> = try {
-            val embedder = store.embedder() ?: return words
-            withContext(Dispatchers.IO) {
-                val notes = store.notes.all()
-                val hits = SemanticIndex(store.vectorStore(), embedder).search(query, notePassages(notes), RESULTS * 3)
-                val order = hits.mapNotNull { it.passage.id.removePrefix("note:").substringBefore(':').toLongOrNull() }.distinct()
-                order.mapNotNull { id -> notes.firstOrNull { it.id == id } }
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            return words
-        }
-        val lines = words.summary.lines().filter { it.startsWith("id=") }.toMutableList()
-        val seen = lines.mapNotNull { it.removePrefix("id=").substringBefore(' ').toLongOrNull() }.toMutableSet()
-        for (note in byMeaning) if (seen.add(note.id)) lines += noteLine(note)
-        return if (lines.isEmpty()) words else ToolResult.Success(lines.take(RESULTS + 1).joinToString("\n"))
-    }
-}
-
-/** Passages that contain the most query words, ignoring case. Used when no embedding model is available. */
-private fun wordMatch(query: String, passages: List<Passage>): List<Passage> {
-    val words = query.lowercase().split(WHITESPACE).filter { it.isNotEmpty() }.distinct()
-    return passages
-        .map { passage -> passage to words.count { (passage.label + " " + passage.text).lowercase().contains(it) } }
-        .filter { it.second > 0 }
-        .sortedByDescending { it.second }
-        .take(RESULTS)
-        .map { it.first }
-}
-
-private val WHITESPACE = Regex("\\s+")

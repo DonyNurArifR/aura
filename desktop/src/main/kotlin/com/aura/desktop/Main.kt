@@ -8,6 +8,7 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.aura.app.data.ChatRepository
 import com.aura.app.data.NotesDb
+import com.aura.app.tools.meaningNotesSearch
 import com.aura.app.tools.noteTools
 import com.aura.app.ui.AppNav
 import com.aura.app.ui.HostExtras
@@ -81,7 +82,7 @@ fun assemble(dir: File, scope: CoroutineScope): Aura {
         scope = scope,
         openChat = { store.openChat(it, runtime.history(), runtime.summary()) },
         summarize = store::summarize,
-        tools = noteTools(store.notes) + store.memoryTool,
+        tools = noteTools(store.notes).map { if (it.spec.name == "notes.search") meaningNotesSearch(it, store) else it } + store.memoryTool + knowledgeTool(store),
         policy = store::runtimePolicy,
     )
     store.beforeModelChange = runtime::reset

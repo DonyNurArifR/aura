@@ -8,9 +8,14 @@ import com.aura.app.data.NotesDb
 import com.aura.app.data.Settings
 import com.aura.app.data.StoreState
 import com.aura.app.live.Persisted
+import com.aura.app.llm.LiteRtEmbedder
 import com.aura.app.llm.LiteRtEngine
+import com.aura.app.tools.MIN_MEANING_SCORE
+import com.aura.app.tools.MeaningSearchHost
 import com.aura.core.Capability
 import com.aura.core.CatalogEntry
+import com.aura.core.Embedder
+import com.aura.core.FileVectorStore
 import com.aura.core.HiddenThinking
 import com.aura.core.ImportedModels
 import com.aura.core.InstallState
@@ -26,6 +31,7 @@ import com.aura.core.Tool
 import com.aura.core.ToolCatalog
 import com.aura.core.ToolResult
 import com.aura.core.ToolSpec
+import com.aura.core.VectorStore
 import com.google.ai.edge.litertlm.Backend
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +40,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -46,13 +53,13 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
-/** The tools this build has: notes and memory. The phone's calendar, clock and contacts have no counterpart here. */
-private val DESKTOP_TOOL_GROUPS = setOf("notes", "memory")
+/** The tools this build has: notes, memory and search by meaning. The phone's calendar, clock and contacts have no counterpart here. */
+private val DESKTOP_TOOL_GROUPS = setOf("notes", "memory", "knowledge")
 
 fun hasDesktopTool(spec: ToolSpec) = spec.name.substringBefore('.') in DESKTOP_TOOL_GROUPS
 
 /** Real settings, models, memory and history for the desktop app. Everything lives in [dir], on this computer. */
-class DesktopStore(private val dir: File, private val scope: CoroutineScope, val notes: NotesDb) : AppStore {
+class DesktopStore(private val dir: File, private val scope: CoroutineScope, override val notes: NotesDb) : AppStore, MeaningSearchHost {
     private val disk = Persisted(File(dir, "state.json"))
     private val models = ModelStore(File(dir, "models"))
     private val imports = ImportedModels(File(dir, "models"))
@@ -65,6 +72,12 @@ class DesktopStore(private val dir: File, private val scope: CoroutineScope, val
     private val loadingMark = File(dir, "loading")
     private val loading = Mutex()
     private val downloads = mutableMapOf<String, Job>()
+
+    // Search by meaning: the embedding model is loaded on first use, and the vectors are kept in a file.
+    private val embedderLock = Mutex()
+    private var embedder: LiteRtEmbedder? = null
+    private val vectorLock = Mutex()
+    private var vectors: VectorStore? = null
 
     /** Called before the loaded model is replaced or unloaded. */
     var beforeModelChange: () -> Unit = {}
@@ -133,6 +146,8 @@ class DesktopStore(private val dir: File, private val scope: CoroutineScope, val
         fun on(name: String) = when (name.substringBefore('.')) {
             "notes" -> s.settings.useNotes
             "memory" -> s.settings.memoryEnabled
+            // Searches only the sources the user switched on; the tool itself skips the ones whose tools are off.
+            "knowledge" -> s.settings.useNotes || s.settings.memoryEnabled
             else -> false
         }
         val off = ToolCatalog.all.filter { !on(it.name) }.associate { it.name to Policy.DENIED }
@@ -234,6 +249,7 @@ class DesktopStore(private val dir: File, private val scope: CoroutineScope, val
         setInstall(id, InstallState.NotInstalled)
         // An imported file has nowhere to be downloaded from again, so it leaves the list.
         if (entry.artifact.url.isEmpty()) _state.update { it.copy(models = allModels().map { m -> m.info }, installs = it.installs - id) }
+        if (entry.isEmbedding()) scope.launch { embedderLock.withLock { closeEmbedder() } }
         if (wasActive) reloadModel()
     }
 
@@ -259,6 +275,8 @@ class DesktopStore(private val dir: File, private val scope: CoroutineScope, val
         beforeModelChange()
         loaded = null
         scope.launch {
+            // The search model is loaded on demand and would otherwise stay in memory beside the chat model.
+            embedderLock.withLock { closeEmbedder() }
             loading.withLock {
                 engine.close()
                 gpuEngine.close()
@@ -305,8 +323,26 @@ class DesktopStore(private val dir: File, private val scope: CoroutineScope, val
 
     private fun CatalogEntry.isEmbedding() = Capability.EMBEDDING in info.capabilities
 
+    // Search by meaning. The embedding model is loaded on first use and closed when it is removed or the chat model changes.
+    // Vectors go to a file in the data folder; Charms has no JVM library, and the file store is exact and fast enough at this size.
+    override suspend fun embedder(): Embedder? = embedderLock.withLock {
+        embedder ?: ModelCatalog.entries.firstOrNull { it.isEmbedding() }
+            ?.takeIf { models.check(it.artifact) }
+            ?.let { entry -> LiteRtEmbedder(models.file(entry.artifact).path, cacheDir.path, entry.info.id, MIN_MEANING_SCORE).also { embedder = it } }
+    }
+
+    override suspend fun vectorStore(): VectorStore = vectorLock.withLock {
+        vectors ?: FileVectorStore(File(dir, "index.txt")).also { vectors = it }
+    }
+
+    private fun closeEmbedder() {
+        embedder?.close()
+        embedder = null
+    }
+
     /** Closes the model. Called when the window closes. */
     fun close() {
+        runBlocking { embedderLock.withLock { closeEmbedder() } }
         engine.close()
         gpuEngine.close()
     }

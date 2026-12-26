@@ -8,7 +8,7 @@ plugins {
     id("org.jetbrains.compose")
 }
 
-val appVersion = "1.4.1"
+val appVersion = "1.5.0"
 // The model engine's desktop library is built for Java 25 or newer, so the app runs on one. Our own code is compiled for 21.
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21) } }
 java { sourceCompatibility = JavaVersion.VERSION_21; targetCompatibility = JavaVersion.VERSION_21 }
@@ -20,7 +20,10 @@ val sharedScreens = layout.buildDirectory.dir("shared-screens")
 
 val shareScreens by tasks.registering(Sync::class) {
     from(phone) {
-        include("com/aura/app/ui/**", "com/aura/app/llm/LiteRtEngine.kt", "com/aura/app/tools/NoteTools.kt")
+        include(
+            "com/aura/app/ui/**", "com/aura/app/llm/LiteRtEngine.kt", "com/aura/app/llm/LiteRtEmbedder.kt",
+            "com/aura/app/tools/NoteTools.kt", "com/aura/app/tools/MeaningSearch.kt",
+        )
         // The app-icon and phone-only parts stay on the phone.
         exclude(
             "com/aura/app/ui/AndroidHost.kt", "com/aura/app/ui/AppIcons.kt", "com/aura/app/ui/AppIconList.kt",
