@@ -22,3 +22,6 @@ ios/**/xcuserdata/
 
 # Maintainer notes (local only, never pushed)
 docs/code/
+
+# Native build output
+.cxx/
