@@ -87,7 +87,8 @@ class AuraApp : Application() {
             openChat = { store.openChat(it, runtime.history(), runtime.summary()) },
             summarize = store::summarize,
             tools = noteTools(store.notes).map { if (it.spec.name == "notes.search") meaningNotesSearch(it, store) else it } + calendarTools(this@AuraApp) + clockTools(this@AuraApp, ::isForeground) +
-                contactsTools(this@AuraApp) + commsTools(this@AuraApp, ::isForeground) + store.memoryTool + knowledgeTool(this@AuraApp, store),
+                contactsTools(this@AuraApp) + commsTools(this@AuraApp, ::isForeground) + store.memoryTool + knowledgeTool(this@AuraApp, store) +
+                com.aura.app.tools.liveWebTools { store.state.value.settings.searchAddress },
             policy = store::runtimePolicy,
             maxSteps = { store.state.value.settings.maxToolSteps },
         )

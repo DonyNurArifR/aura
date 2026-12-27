@@ -86,7 +86,8 @@ fun SettingsScreen(repository: ChatRepository, store: AppStore, onBack: () -> Un
             }
             ListRow("Open-source notices", "The work AURA is built on, and its licences", onClick = onLicences)
             Text(
-                "Version $version. Chats stay on this device. Only model downloads use the network.",
+                "Version $version. Chats stay on this device. " +
+                    if (s.settings.useWeb) "Model downloads use the network, and so do the web searches and pages you approve." else "Only model downloads use the network.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(Margin),

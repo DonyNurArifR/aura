@@ -7,7 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class RuntimePolicyTest {
-    private val all = setOf("notes", "calendar", "alarm", "timer", "contacts", "phone", "messaging", "memory", "knowledge")
+    private val all = setOf("notes", "calendar", "alarm", "timer", "contacts", "phone", "messaging", "memory", "knowledge", "web")
     private fun state(s: Settings, policies: Map<String, Policy> = emptyMap()) =
         StoreState(models = emptyList(), installs = emptyMap(), activeModelId = null, settings = s, policies = policies, memories = emptyList(), sources = emptyList())
     private fun decide(engine: com.aura.core.PolicyEngine, tool: String) = engine.decide(ToolCatalog.byName(tool)!!)
@@ -43,5 +43,27 @@ class RuntimePolicyTest {
     @Test fun storedRefusalsStayRefused() {
         val s = state(Settings(useNotes = true), mapOf("notes.search" to Policy.DENIED))
         assertEquals(Decision.DENY, decide(runtimePolicyFor(s, all), "notes.search"))
+    }
+
+    @Test fun theWebIsOffUntilItsSwitchIsOnAndThenOnlyEverAsks() {
+        val off = runtimePolicyFor(state(Settings()), all)
+        assertEquals(Decision.DENY, decide(off, "web.search"))
+        assertEquals(Decision.DENY, decide(off, "web.read_page"))
+        val on = runtimePolicyFor(state(Settings(useWeb = true)), all)
+        assertEquals(Decision.ASK, decide(on, "web.search"))
+        assertEquals(Decision.ASK, decide(on, "web.read_page"))
+        // A stored "allow" does not make a request to the network silent.
+        val allowed = runtimePolicyFor(state(Settings(useWeb = true, confirmAllWrites = false), mapOf("web.search" to Policy.AUTONOMOUS)), all)
+        assertEquals(Decision.ASK, decide(allowed, "web.search"))
+    }
+
+    @Test fun aBuildWithoutTheWebLibraryDeniesTheWebEvenWhenItsSwitchIsOn() {
+        val engine = runtimePolicyFor(state(Settings(useWeb = true)), setOf("notes", "memory", "knowledge"))
+        assertEquals(Decision.DENY, decide(engine, "web.search"))
+    }
+
+    @Test fun theWebSwitchAndTheAddressDefaultToOffAndEmpty() {
+        assertEquals(false, Settings().useWeb)
+        assertEquals("", Settings().searchAddress)
     }
 }
