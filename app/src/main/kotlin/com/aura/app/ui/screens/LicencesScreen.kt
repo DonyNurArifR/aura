@@ -23,6 +23,7 @@ internal val CODE_NOTICES = listOf(
     Notice("Charms", "Apache-2.0", "The on-device vector database used for search by meaning (phone)."),
     Notice("sherpa-onnx", "Apache-2.0", "Speech engine for listening and speaking (phone)."),
     Notice("ONNX Runtime", "MIT", "Runs the speech models. Built from source with telemetry turned off (phone)."),
+    Notice("marauders-scrape", "MIT or Apache-2.0", "Reads web pages when you turn the web on and allow a request (phone). Its Rust libraries and the Public Suffix List (MPL-2.0) have their own notices in the source repository."),
     Notice("org.json", "JSON licence", "Reads and writes the saved data files."),
 )
 

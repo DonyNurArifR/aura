@@ -14,6 +14,7 @@ In:
 - Local model: catalogue, download, verify, load, switch, remove.
 - Agent runtime: multi-step tool calling, approval interrupts, pause, resume, cancel, recovery after process death.
 - Tools: calendar (read, free slot, create), contacts (search), notes (AURA's own), files (folders the user shares), dialer handoff, message draft handoff.
+- Web (Android, V2, off by default): `web.search` (words go to a search address the user sets) and `web.read_page` (a page that search returned). Every call asks and shows the words or address. Pages are read on the phone by the marauders-scrape library, with robots.txt and the private-address guard on. No JavaScript pages, no logins.
 - Per-tool permission policy, approval UI, execution history.
 - Local memory and search over notes and shared text documents.
 

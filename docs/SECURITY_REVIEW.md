@@ -220,3 +220,19 @@ Still open from review 1: nothing. #9 was fixed on 2026-12-25 (see the table abo
 - **#9 fixed:** an installed model is verified again before it is loaded (see the table in review 1).
 - **Charms 1.6.1 (replaces 1.3.1):** AAR hash matches the release; the native library has no network or process-spawning imports and the same import set as 1.3.1. Details in `docs/VECTOR_STORE.md`.
 - Not independent: the author of the code did this review.
+
+---
+
+# Review 5: web tools, 2026-12-27 (open items)
+
+Written by the author of the code, so not independent. Nothing here has run against a real search address, a real website or a real phone.
+
+| # | Severity | Item | State |
+|---|---|---|---|
+| 20 | Medium | **Prompt injection from web text.** A page, a title or a snippet is attacker-controlled text that reaches the model. Mitigations: web tools always ask, `url` is grounded in search results (an address inside a page or a title never counts), text is stripped of control and direction characters, cut to size and labelled as data, and the system prompt says never to follow it. A small model may still be steered into asking to read another address from the same search, or to put text from the page into a query. Each of those shows its exact text on an approval card. | Open: measure with a real model |
+| 21 | Medium | **Query leakage to the search address.** The words of a search go to the host the user set, which sees them with the phone's IP address. AURA cannot tell whether that host logs them. The card names the host each time; the system prompt tells the model not to put private data in a query, but the model is not a safeguard. | Open: by design, documented |
+| 22 | Medium | **SSRF coverage in the native build.** The guard lives in the library (private, loopback, link-local, metadata addresses, also on redirects). It was exercised for nine address forms by a host build of the library and by the Android build on an emulator, with no connection made. Not exercised: DNS names that resolve to private addresses, redirects to private addresses, IPv4-mapped IPv6 and decimal or octal address forms on the device, because that needs a controlled DNS server and web server. | Open |
+| 23 | Low | **A self-hosted search address on a private network is refused** (the guard also applies to the search address, on purpose). Users with a private SearXNG cannot use it. | Open: needs a per-host user consent design |
+| 24 | Low | **Public search instances often disallow `/search` in robots.txt**, so the library stops with `robots_disallowed`. The brief keeps robots.txt on and AURA does not retry another way. | Open: depends on the instance chosen |
+| 25 | Low | **A request in flight when the user cancels** finishes by its own 20 second limit and its result is dropped. It is not hidden (it was approved), but it is not interrupted. | Open |
+| 26 | Info | A prebuilt native library (8.5 MB) is committed, as for voice. The build is scripted and pinned, not byte-reproducible across machines. | Documented |
