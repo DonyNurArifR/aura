@@ -38,6 +38,7 @@ class Persisted(private val file: File) {
                 maxToolSteps = s.getInt("steps"), useGpu = s.getBoolean("gpu"),
                 speakReplies = s.optBoolean("speak", false), listenModel = s.optString("listenModel", ""), speakModel = s.optString("speakModel", ""), autoTitle = s.optBoolean("autotitle", true), useNotes = s.optBoolean("notes", false), useCalendar = s.optBoolean("calendar", false),
                 useClock = s.optBoolean("clock", false), useContacts = s.optBoolean("contacts", false),
+                useWeb = s.optBoolean("web", false), searchAddress = s.optString("searchAddress", ""),
                 callMe = s.optString("callMe", ""), replyStyle = s.optString("replyStyle", ""),
                 theme = s.optString("theme", "system"), textSize = s.optString("textSize", "default"),
             ),
@@ -64,6 +65,7 @@ class Persisted(private val file: File) {
                 JSONObject().put("memory", s.memoryEnabled).put("trace", s.showTrace).put("confirm", s.confirmAllWrites)
                     .put("temperature", s.temperature.toDouble()).put("steps", s.maxToolSteps).put("gpu", s.useGpu)
                     .put("speak", s.speakReplies).put("listenModel", s.listenModel).put("speakModel", s.speakModel).put("autotitle", s.autoTitle).put("notes", s.useNotes).put("calendar", s.useCalendar).put("clock", s.useClock).put("contacts", s.useContacts)
+                    .put("web", s.useWeb).put("searchAddress", s.searchAddress)
                     .put("callMe", s.callMe).put("replyStyle", s.replyStyle)
                     .put("theme", s.theme).put("textSize", s.textSize),
             )

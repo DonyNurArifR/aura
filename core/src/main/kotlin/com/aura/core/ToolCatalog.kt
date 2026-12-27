@@ -4,7 +4,7 @@ package com.aura.core
 object ToolCatalog {
     private const val TIME = "Local time as YYYY-MM-DD or YYYY-MM-DDTHH:MM"
     // Must be declared before [all], which reads it while initialising.
-    private val GROUNDED = setOf("number", "recipient", "event_id", "note_id")
+    private val GROUNDED = setOf("number", "recipient", "event_id", "note_id", "url")
     private val HINTS = mapOf(
         "from" to TIME, "to" to TIME, "start" to TIME, "end" to TIME,
         "minutes" to "Length in minutes, digits only",
@@ -21,9 +21,10 @@ object ToolCatalog {
         "minute" to "Minute, 0 to 59, digits only",
         "seconds" to "Length in seconds, digits only",
         "label" to "A few words naming it",
+        "url" to "Address copied exactly from a web.search result",
     )
 
-    private fun tool(name: String, description: String, effect: SideEffect, vararg params: String, permission: String? = null) =
+    private fun tool(name: String, description: String, effect: SideEffect, vararg params: String, permission: String? = null, network: Boolean = false) =
         ToolSpec(
             name = name,
             description = description,
@@ -31,6 +32,7 @@ object ToolCatalog {
             // A trailing "?" marks an optional parameter.
             params = params.map { it.removeSuffix("?").let { name -> ParamSpec(name, HINTS[name] ?: name, required = !it.endsWith("?"), grounded = name in GROUNDED) } },
             platformPermissions = listOfNotNull(permission?.let { "android.permission.$it" }),
+            network = network,
         )
 
     val all: List<ToolSpec> = listOf(
@@ -52,6 +54,8 @@ object ToolCatalog {
         tool("alarm.set", "Open the clock app with an alarm", SideEffect.WRITE, "hour", "minute", "label?"),
         tool("timer.set", "Open the clock app with a timer", SideEffect.WRITE, "seconds", "label?"),
         tool("phone.dial", "Open the dialer with a number", SideEffect.COMMUNICATE, "number"),
+        tool("web.search", "Search the web", SideEffect.READ, "query", network = true),
+        tool("web.read_page", "Read a web page found by web.search", SideEffect.READ, "url", network = true),
         tool("messaging.prepare_message", "Open a messaging app with a draft. You press send", SideEffect.COMMUNICATE, "recipient", "body", "app?"),
     )
 

@@ -11,6 +11,7 @@ fun appSwitchedOn(s: Settings, app: String, available: Set<String>): Boolean = a
     "calendar" -> s.useCalendar
     "alarm", "timer" -> s.useClock
     "contacts", "phone", "messaging" -> s.useContacts
+    "web" -> s.useWeb
     "memory" -> s.memoryEnabled
     // Searches only the sources the user switched on; the tool itself skips the ones whose switch is off.
     "knowledge" -> s.useNotes || s.memoryEnabled

@@ -21,9 +21,11 @@ data class ToolSpec(
     val params: List<ParamSpec> = emptyList(),
     /** Platform permission ids (e.g. android.permission.READ_CALENDAR). Empty if none. */
     val platformPermissions: List<String> = emptyList(),
+    /** True when running it sends something over the network (a web search, a page request). Such a tool always asks first. */
+    val network: Boolean = false,
 ) {
     val defaultPolicy: Policy
-        get() = if (sideEffect == SideEffect.READ) Policy.AUTONOMOUS else Policy.ASK
+        get() = if (sideEffect == SideEffect.READ && !network) Policy.AUTONOMOUS else Policy.ASK
 }
 
 data class ToolCall(val id: String, val tool: String, val args: Map<String, String>)
