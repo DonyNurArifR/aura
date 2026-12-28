@@ -255,7 +255,7 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
     override fun policyEngine() = PolicyEngine(_state.value.policies)
 
     /** What the runtime enforces: the stored policy, tightened by "confirm every write". */
-    fun runtimePolicy(): PolicyEngine = com.aura.app.data.runtimePolicyFor(_state.value, setOf("notes", "calendar", "alarm", "timer", "contacts", "phone", "messaging", "memory", "knowledge"))
+    fun runtimePolicy(): PolicyEngine = com.aura.app.data.runtimePolicyFor(_state.value, setOf("notes", "calendar", "alarm", "timer", "contacts", "phone", "messaging", "memory", "knowledge", "web"))
 
     override fun setPolicy(spec: ToolSpec, policy: Policy) {
         // A change of permission stops what is running and starts the next conversation with the tools now on offer.
@@ -275,7 +275,8 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
         if (before.useGpu != after.useGpu) reloadModel()
         // The model conversation was opened with, or without, the tools.
         if (before.useNotes != after.useNotes || before.useCalendar != after.useCalendar ||
-            before.useClock != after.useClock || before.useContacts != after.useContacts
+            before.useClock != after.useClock || before.useContacts != after.useContacts || before.useWeb != after.useWeb ||
+            before.searchAddress != after.searchAddress
         ) beforeModelChange()
         // The instructions are part of the prompt a conversation starts with.
         if (before.callMe != after.callMe || before.replyStyle != after.replyStyle || before.memoryEnabled != after.memoryEnabled) beforeModelChange()
@@ -526,6 +527,7 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
             "alarms and timers".takeIf { has("alarm.") },
             "the user's contacts, calls and messages".takeIf { has("contacts.") },
             "a short list of facts to remember about the user".takeIf { has("memory.") },
+            "the web, only through the search and read-page tools".takeIf { has("web.") },
         ).joinToString(", ")
         val prompt = com.aura.core.SystemPrompt.build(
             place = "phone", now = now,
@@ -539,6 +541,7 @@ class LiveStore(private val context: Context, private val scope: CoroutineScope,
             name = _state.value.settings.callMe, style = _state.value.settings.replyStyle,
             facts = if (_state.value.settings.memoryEnabled) _state.value.memories.map { it.text } else emptyList(),
             notes = summary,
+            web = has("web."),
         )
         // A model that is being swapped out has no engine for a moment; that is "no model", not a crash.
         val chat = try {

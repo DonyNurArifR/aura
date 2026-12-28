@@ -70,6 +70,11 @@ class AgentRuntime(
      * when the calendar did, and a note id only when the notes did.
      */
     private val toolNumbers = mutableMapOf<String, MutableSet<String>>()
+    /**
+     * Web addresses a web.search result printed in this conversation. web.read_page may only be given one of these. A page's own
+     * text never adds to the set, so a page cannot hand the model another address to follow.
+     */
+    private val toolUrls = mutableSetOf<String>()
     /** Pending approval decision: true = approved, false = denied. */
     private var gate: CompletableDeferred<Boolean>? = null
     /** Starts after the highest number in any restored id, so new ids never collide with restored ones. */
@@ -421,7 +426,9 @@ class AgentRuntime(
                 durationMs = clock() - started,
             )
         }
-        if (result is ToolResult.Success) {
+        if (result is ToolResult.Success && call.tool == "web.search") {
+            toolUrls += addressesIn(result.summary)
+        } else if (result is ToolResult.Success && call.tool.substringBefore('.') != "web") {
             val app = call.tool.substringBefore('.')
             // Notes and events hold free text, so only the ids a result prints ("id=12") can ground an id, not any number in a title or body.
             val found = if (app == "notes" || app == "calendar") ID_FIELD.findAll(result.summary).map { it.groupValues[1] }.toList() else numbersIn(result.summary)
@@ -502,6 +509,7 @@ class AgentRuntime(
         chat = null
         seenNumbers.clear()
         toolNumbers.clear()
+        toolUrls.clear()
     }
 
     private suspend fun awaitRunning() {
@@ -553,8 +561,12 @@ class AgentRuntime(
     }
 
     private fun groundingProblem(spec: ToolSpec, args: Map<String, String>): String? {
+        // An address is grounded by the exact text a search result printed, not by the digits in it.
+        spec.params.firstOrNull { it.grounded && it.name == "url" && args["url"]?.trim() !in toolUrls && args.containsKey("url") }?.let {
+            return "Argument url is not an address a web.search result gave. Search first, then copy an address exactly from the results."
+        }
         val invented = spec.params.firstOrNull { param ->
-            param.grounded && args[param.name]?.let { value ->
+            param.grounded && param.name != "url" && args[param.name]?.let { value ->
                 val digits = value.filter(Char::isDigit)
                 digits !in seenNumbers && SOURCES[param.name].orEmpty().none { digits in toolNumbers[it].orEmpty() }
             } == true

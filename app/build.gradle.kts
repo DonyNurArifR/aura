@@ -9,11 +9,12 @@ android {
         applicationId = "com.aura.app"
         minSdk = 33
         targetSdk = 37
-        versionCode = 15
-        versionName = "2.0.0"
+        versionCode = 16
+        versionName = "2.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }
+    externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt") } }
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -27,8 +28,13 @@ android {
     productFlavors {
         // The mockup: scripted, no permissions, no network.
         create("demo") { dimension = "backend"; applicationIdSuffix = ".demo" }
-        // Real model and real device tools.
-        create("live") { dimension = "backend" }
+        // Real model and real device tools. Also the only flavor with the web tools' native code (libaura_web, over libmarauders_ffi).
+        create("live") {
+            dimension = "backend"
+            // The prebuilt libraries are arm64 only (see scripts/build-web-lib.sh), so the bridge is too.
+            ndk { abiFilters += "arm64-v8a" }
+            externalNativeBuild { cmake { arguments += "-DAURA_WEB=ON" } }
+        }
     }
     sourceSets {
         // The checks every vector store must pass (the same file core runs), for the Charms store on a device.

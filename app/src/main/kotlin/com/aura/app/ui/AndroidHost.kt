@@ -22,17 +22,18 @@ fun rememberAndroidHost(store: AppStore): HostExtras {
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
     return HostExtras(
         version = version,
-        appAccess = { PhoneAppRows(store) },
+        appAccess = { go -> PhoneAppRows(store, go) },
         appIcon = { go -> ListRow("App icon", currentAppIcon(context).name, onClick = { go("icon") }) },
         routes = { back, go ->
             composable("icon") { IconScreen(onBack = back, onCustom = { go("customicon") }) }
             composable("customicon") { CustomIconScreen(store, onBack = back) }
+            composable("websearch") { com.aura.app.ui.screens.WebSearchScreen(store, onBack = back) }
         },
     )
 }
 
 @Composable
-private fun PhoneAppRows(store: AppStore) {
+private fun PhoneAppRows(store: AppStore, go: (String) -> Unit) {
     val s by store.state.collectAsStateWithLifecycle()
     if (LocalPlatform.current.requestPermissions == null) return
     AppAccessRow(
@@ -47,6 +48,15 @@ private fun PhoneAppRows(store: AppStore) {
         "Let AURA use your contacts", "Find a contact, then open the dialer or a message draft. You press call or send. It asks first.",
         "contacts", listOf(android.Manifest.permission.READ_CONTACTS), s.settings.useContacts,
     ) { v -> store.updateSettings { it.copy(useContacts = v) } }
+    // The web is the one thing here that leaves the phone, so the note says where requests go.
+    val host = com.aura.core.WebSearchAddress.host(s.settings.searchAddress)
+    SwitchRow(
+        "Let AURA search the web",
+        s.settings.useWeb,
+        "Off by default. When on, AURA can search and read public pages, but it asks every time and shows the words or the address first. " +
+            "Searches go to the search address you set; pages go to their own websites.",
+    ) { v -> store.updateSettings { it.copy(useWeb = v) } }
+    if (s.settings.useWeb) ListRow("Search address", host ?: "Not set. Searching needs one.", onClick = { go("websearch") })
 }
 
 /** A switch that lets AURA use one app. Turning it on first asks Android for [permissions], if any; a refusal leaves it off and says why. */

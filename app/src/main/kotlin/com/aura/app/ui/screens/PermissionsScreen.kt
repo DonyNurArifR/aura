@@ -35,6 +35,7 @@ private val GROUPS = listOf(
     Group("Calendar", listOf("calendar."), { it.useCalendar }, "Let AURA use your calendar"),
     Group("Alarms and timers", listOf("alarm.", "timer."), { it.useClock }, "Let AURA set alarms and timers"),
     Group("Contacts, calls and messages", listOf("contacts.", "phone.", "messaging."), { it.useContacts }, "Let AURA use your contacts"),
+    Group("Web", listOf("web."), { it.useWeb }, "Let AURA search the web"),
     Group("Memory and search", listOf("memory.", "knowledge."), { it.memoryEnabled || it.useNotes }, "Use memory"),
 )
 
@@ -96,7 +97,8 @@ fun PermissionsScreen(store: AppStore, onBack: () -> Unit) {
     }
 }
 
-private fun canRunWithoutAsking(tool: ToolSpec) = tool.sideEffect == SideEffect.READ
+/** Only a read that stays on the phone. A request to the network always asks. */
+private fun canRunWithoutAsking(tool: ToolSpec) = tool.sideEffect == SideEffect.READ && !tool.network
 
 private fun optionsFor(tool: ToolSpec): List<Pair<String, String>> =
     if (canRunWithoutAsking(tool)) listOf("Allow" to ALLOW, "Ask first" to ASK, "Off" to OFF)

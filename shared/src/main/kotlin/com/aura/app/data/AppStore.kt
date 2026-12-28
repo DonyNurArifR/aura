@@ -31,6 +31,13 @@ data class Settings(
     val useClock: Boolean = false,
     /** V2: lets the model look up contacts and open the dialer or a message draft. The user presses call or send. Needs the Android contacts permission. */
     val useContacts: Boolean = false,
+    /**
+     * V2: lets the model search the web and read pages found that way. Off until the user turns it on. Every request asks first and
+     * shows the words or address. This is the only setting that lets AURA use the network beyond model downloads.
+     */
+    val useWeb: Boolean = false,
+    /** A SearXNG-compatible JSON address with {query} in it, set by the user. Empty means web search is not configured. */
+    val searchAddress: String = "",
     /** What AURA calls the user, and how they want replies written. Both written by the user, on this device. */
     val callMe: String = "",
     val replyStyle: String = "",

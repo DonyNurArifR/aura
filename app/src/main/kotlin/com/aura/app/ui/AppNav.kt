@@ -56,8 +56,8 @@ private const val CHAT = "chat"
 /** What only one platform has: the version it shows, the settings rows and the extra screens that belong to it. */
 class HostExtras(
     val version: String = "",
-    /** Settings rows for the phone's own apps (calendar, clock, contacts). */
-    val appAccess: @Composable () -> Unit = {},
+    /** Settings rows for the phone's own apps (calendar, clock, contacts) and the web. The function is given the way to navigate. */
+    val appAccess: @Composable ((String) -> Unit) -> Unit = {},
     /** Settings row that opens the app-icon screens. The function is given the way to navigate. */
     val appIcon: @Composable ((String) -> Unit) -> Unit = {},
     /** Extra screens. Given the way back. */
@@ -117,7 +117,7 @@ fun AppNav(repository: ChatRepository, store: AppStore, host: HostExtras = HostE
                             composable("permissions") { PermissionsScreen(store, onBack = back) }
                             composable("licences") { LicencesScreen(onBack = back) }
                             composable("settings") {
-                                SettingsScreen(repository, store, onBack = back, version = host.version, appAccess = host.appAccess, appIcon = { host.appIcon { nav.navigate(it) } }, onPersonalize = { nav.navigate("personalize") }, onMemory = { nav.navigate("memory") }, onPermissions = { nav.navigate("permissions") }, onLicences = { nav.navigate("licences") })
+                                SettingsScreen(repository, store, onBack = back, version = host.version, appAccess = { host.appAccess { route -> nav.navigate(route) } }, appIcon = { host.appIcon { nav.navigate(it) } }, onPersonalize = { nav.navigate("personalize") }, onMemory = { nav.navigate("memory") }, onPermissions = { nav.navigate("permissions") }, onLicences = { nav.navigate("licences") })
                             }
                         }
                     }
