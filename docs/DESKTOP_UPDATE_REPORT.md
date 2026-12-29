@@ -5,7 +5,7 @@
 ## Verdict
 - **Part A (check for updates): built and working on macOS.** Off by default; the launch check, the 24 hour limit and the button were seen working; the real GitHub answer was read.
 - **Part B (download, verify, install): built, tested with fakes, and deliberately OFF.** The compiled-in public key is empty, so the app says "Install isn't available yet: no signing key is configured" and offers only the release page. Nothing has installed a real update on any system.
-- **Not verified:** the Settings screen itself was not clicked through (this Mac refused accessibility access to scripts), and the signing workflow has not run.
+- **Not verified:** the Settings screen itself was not clicked through (this Mac refuses accessibility access to scripts), and the signing workflow has not run. The second pass below drew the screen states instead.
 
 ## What was built
 | Where | What |
@@ -60,3 +60,30 @@ Not done: clicking through the Settings screen (no accessibility access for scri
 4. **Try the Windows and Linux paths** on real machines, then turn their flags on.
 5. **Choose the release tag**: the desktop app is 2.0.0 and Android is later; see item 34 in the security review.
 6. **Merge order:** PR 21 first.
+
+---
+
+# Second pass: verification run (2026-12-29)
+
+Preflight: PR #21 was merged (it was still open on the first attempt of this run, so that attempt stopped without changing anything). The branch was rebased onto `main` (b2eb1da). `PRIVACY.md`, `SECURITY.md` and `TESTING.md` conflicted and were resolved by keeping every line that matches the code: `main`'s text, the "Report this reply" line, and this branch's desktop update text. Unit tests after the rebase and after the new tests: core 216, live 43, demo 41, desktop 59 (5 skipped by default: the live check, the signed-release dry run and the screen drawing only run when asked), 0 failures.
+
+| # | Step | Status | Evidence |
+|---|---|---|---|
+| 1 | Install gate with the product's empty key | **verified** | `UpdateKey.PUBLIC_KEY_BASE64` is still `""`. `UpdateFlowTest.withTheProductKeyInstallIsUnavailableAndOnlyTheReleasePageIsOffered`: the note is "Install isn't available yet: no signing key is configured.", "Download and install" does nothing, only the release-answer address is fetched, nothing is written to disk. The screen shows the install button only when that note is empty (see the drawn states below) |
+| 2 | Whole flow with a test key, fake HTTP | **verified** | `UpdateFlowTest` (9 tests): check finds a newer version, download verified, the approval state holds with nothing run, install runs only after the approve call. Failures each end as "Not installed: ..." with nothing run, the download folder empty, and no setting changed except the check time: tampered installer, wrong signing key, wrong public key, signature missing from the release, signature listed but not served, hash not on the signed list, download larger than the release says. A cancelled approval deletes the file and runs nothing. The key pair is made in memory by the test and never written anywhere |
+| 2 | Part B cannot run in the product | **verified** | Same gate test, using the product's own empty key |
+| 3 | Signed-release dry run | **verified** | In a scratch folder outside the repo: a 200 KB dummy `AURA-9.9.9.dmg`, `SHA256SUMS` from `shasum`, signed with OpenSSL 3.6.2 exactly as the workflow does (`pkeyutl -sign -rawin`, 64-byte output, `openssl pkeyutl -verify`: "Signature Verified Successfully"). Fed through the app's own `UpdateVerify` (`SignedReleaseDryRunTest -PdryRunDir`): genuine file and signature: **Ok**; one byte of the file changed: **Failed** ("does not match its signed checksum"); signature by another key: **Failed**; one character of `SHA256SUMS` changed: **Failed**. Both throwaway keys and the folder were deleted; nothing key-like is in the working tree |
+| 3 | `actionlint` on the workflow | **verified** | `actionlint desktop/ci/desktop-installers.yml`: no output (clean). The release job was not run; the workflow was not copied to `.github/workflows/` |
+| 4 | Click through Settings > Updates in the running app | **blocked** | macOS refuses this process accessibility access: `osascript: System Events got an error: osascript is not allowed assistive access. (-1719)`, checked again at the start of this pass. No permission was changed, prompted or bypassed. The project has no Compose UI test dependency (no `uiTest` artifact in `desktop/build.gradle.kts`), so the brief's fallback does not apply |
+| 4 | What was done instead | **verified, but not a click-through** | `UpdateScreenRenderTest -PshotsDir` draws the real `UpdateSection` composable, once per controller state, to a picture, without a window (Compose `ImageComposeScene`). Files in `docs/screenshots/desktop-updates/` (each under 50 KB): `switch-off.png` (switch off, the address and "AURA-Desktop/2.0.0" shown beside it, "Check now"), `switch-on.png`, `check-result-install-gated.png` ("Version 2.1.0 is available.", the notes as plain text, "Install isn't available yet: no signing key is configured.", only "Open release page"), `install-offered-with-a-key.png` (a test string stands in for a key, only to show the extra "Download and install" button), `up-to-date.png`, `no-release.png`, `check-failed-offline.png`. These are drawings of the rows in a plain dark theme, not screenshots of the app window. Not seen on screen: the ask-to-install sheet, and a real press of any button |
+| 5 | Live check, read only | **verified** | `UpdateLiveCheckTest -PliveUpdateCheck` (real code, real address, one GET): `Available(version=2.1.0, tag=v2.1.0, page=https://github.com/DonyNurArifR/aura/releases/tag/v2.1.0 ...)` while running 2.0.0; gate: "Install isn't available yet: no signing key is configured." |
+| 5 | Switch off: no network call | **verified** | Launched the real app (`:desktop:run -PauraData=<empty folder>`): `lsof -i` for its process listed 0 sockets, and no settings file was written. Also `UpdateFlowTest`/`UpdateEngineTest` count calls to a fake network: 0 at launch with the switch off |
+| 5 | Switch on: one check at launch; relaunch does not repeat | **verified** | With the switch on and no earlier check, the settings file held `updateChecked` = 1798562139888 (the launch time); relaunching later left it unchanged |
+
+Changed in this pass: `UpdateSection` takes the switch value and a callback instead of the whole store, so the rows can be drawn and tested alone; test-only additions (`UpdateFlowTest`, `SignedReleaseDryRunTest`, `UpdateScreenRenderTest`, two opt-in Gradle properties). No verification rule, address rule or default was changed.
+
+## Status by system (unchanged by this pass)
+macOS: check verified in the running app and by tests; download, verify and install **unit tested with fakes only**; the `open` command was run once on a test disk image. Windows and Linux: **compiled only**, flags off, never run. Nothing here has installed a real update.
+
+## Still the owner's
+Make the product key and the secret `DESKTOP_UPDATE_SIGNING_KEY`, paste the public key into `UpdateKey.PUBLIC_KEY_BASE64`, copy the workflow to `.github/workflows/` and cut the first signed release (its first run is the first real test of the signing job), merge PRs 21 (done) and 22, choose the release tag, try Windows and Linux on real machines, and click through the Settings screen once on a Mac that allows it.
