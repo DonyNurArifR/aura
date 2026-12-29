@@ -11,7 +11,7 @@ Effective 2026-12-29. AURA is a free, open-source assistant app. This page says 
 Chats, notes, saved facts about you, settings, the models you downloaded, and an index of your notes and facts used to search by meaning. It is kept in the app's private storage, is excluded from Android backup, and is not encrypted by AURA itself (it relies on Android's file encryption while the phone is locked). The index is made from your text, so treat it as being as sensitive as the text. You can delete chats and notes in the app. Uninstalling AURA removes everything it stored.
 
 ## What leaves your phone
-1. **Model downloads.** When you download a model, your phone connects to Hugging Face (huggingface.co) over HTTPS. Hugging Face can see your IP address and which file you asked for, under its own policy. AURA checks the file's size and hash after downloading.
+1. **Model downloads.** When you download a model, your phone connects to Hugging Face (huggingface.co) over HTTPS. Hugging Face can send the download on to its own file servers, over HTTPS too. Hugging Face and those servers can see your IP address and which file you asked for, under their own policy. AURA checks the file's size and hash after downloading.
 2. **Web search and page reading, off by default.** If you turn on "Let AURA search the web" and set a search address, then each time the model asks to search, AURA shows you the exact words and the website they will be sent to, and sends them only if you allow it. The search address is one you choose, so that website sees the words and your IP address, under its own policy. The model writes the search words, so they can contain things from your chat. When the model asks to read a page, AURA shows you the address and fetches it directly from that website, only if you allow it. AURA respects robots.txt, keeps no cookies, and does not log in to sites.
 3. **Things you share.** "Report this reply" opens Android's share sheet with a note that holds that one reply. AURA sends nothing: you read it and choose whether and where it goes. Calls and messages that AURA prepares only open your dialer or messaging app; you press call or send.
 
@@ -28,6 +28,9 @@ Every tool that changes something asks you first, and each group of tools is off
 
 ## The models
 The language models are made by other companies and run on your phone. Their licences are shown in the app (Models) and in Settings, Open-source notices. A model can give wrong or harmful answers. Do not rely on it for medical, legal or financial decisions.
+
+## Accounts
+AURA has no accounts and no sign-in, so there is no account to delete. To remove your data, delete chats, notes and saved facts in the app, or uninstall AURA.
 
 ## Children
 AURA is not made for children under 13 and does not knowingly collect anything from anyone.
