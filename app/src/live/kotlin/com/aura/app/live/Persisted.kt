@@ -39,6 +39,7 @@ class Persisted(private val file: File) {
                 speakReplies = s.optBoolean("speak", false), listenModel = s.optString("listenModel", ""), speakModel = s.optString("speakModel", ""), autoTitle = s.optBoolean("autotitle", true), useNotes = s.optBoolean("notes", false), useCalendar = s.optBoolean("calendar", false),
                 useClock = s.optBoolean("clock", false), useContacts = s.optBoolean("contacts", false),
                 useWeb = s.optBoolean("web", false), searchAddress = s.optString("searchAddress", ""),
+                checkUpdates = s.optBoolean("updates", false), lastUpdateCheck = s.optLong("updateChecked", 0),
                 callMe = s.optString("callMe", ""), replyStyle = s.optString("replyStyle", ""),
                 theme = s.optString("theme", "system"), textSize = s.optString("textSize", "default"),
             ),
@@ -66,6 +67,7 @@ class Persisted(private val file: File) {
                     .put("temperature", s.temperature.toDouble()).put("steps", s.maxToolSteps).put("gpu", s.useGpu)
                     .put("speak", s.speakReplies).put("listenModel", s.listenModel).put("speakModel", s.speakModel).put("autotitle", s.autoTitle).put("notes", s.useNotes).put("calendar", s.useCalendar).put("clock", s.useClock).put("contacts", s.useContacts)
                     .put("web", s.useWeb).put("searchAddress", s.searchAddress)
+                    .put("updates", s.checkUpdates).put("updateChecked", s.lastUpdateCheck)
                     .put("callMe", s.callMe).put("replyStyle", s.replyStyle)
                     .put("theme", s.theme).put("textSize", s.textSize),
             )
