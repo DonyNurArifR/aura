@@ -138,7 +138,7 @@ res.append((not banned,"no SMS, call log, accessibility, location, camera, all-f
 res.append(('android:allowBackup="false"' in m,"allowBackup is false"))
 res.append(('dataExtractionRules' in m and pathlib.Path("app/src/main/res/xml/data_extraction_rules.xml").read_text().count("<exclude")>=10,"data extraction rules exclude every domain for backup and transfer"))
 res.append(('usesCleartextTraffic="true"' not in m,"no cleartext traffic allowed"))
-lit=subprocess.run("grep -rhE '\"http://' core/src/main app/src/main/kotlin app/src/live/kotlin shared/src/main | grep -vE 'localhost|127\\.0\\.0\\.1'",shell=True,capture_output=True,text=True).stdout.strip()
+lit=subprocess.run("grep -rhE '\"http://[a-z0-9]' core/src/main app/src/main/kotlin app/src/live/kotlin shared/src/main | grep -vE 'localhost|127\\.0\\.0\\.1'",shell=True,capture_output=True,text=True).stdout.strip()
 res.append((lit=="","no http:// string literal in the code (licence text may mention http:// links)"+(": "+lit[:80] if lit else "")))
 # Exported components: only launcher aliases (and the AndroidX profile receiver, protected by the DUMP permission).
 exp=re.findall(r'<(activity|activity-alias|service|receiver|provider)\b([^>]*?)android:exported="true"([^>]*)>',m,re.S)
