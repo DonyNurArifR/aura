@@ -236,3 +236,20 @@ Written by the author of the code, so not independent. Nothing here has run agai
 | 24 | Low | **Public search instances often disallow `/search` in robots.txt**, so the library stops with `robots_disallowed`. The brief keeps robots.txt on and AURA does not retry another way. | Open: depends on the instance chosen |
 | 25 | Low | **A request in flight when the user cancels** finishes by its own 20 second limit and its result is dropped. It is not hidden (it was approved), but it is not interrupted. | Open |
 | 26 | Info | A prebuilt native library (8.5 MB) is committed, as for voice. The build is scripted and pinned, not byte-reproducible across machines. | Documented |
+
+---
+
+# Review 6: desktop update (open items)
+
+Written by the author of the code, so not independent. The signature, hash and address rules are covered by unit tests with keys made inside the tests; nothing has installed a real update on any system.
+
+| # | Severity | Item | State |
+|---|---|---|---|
+| 27 | High | **No signing key exists yet.** The app's public key constant is empty, so install is switched off and the UI says so. The owner must make an Ed25519 keypair outside the repository, keep the private key in the GitHub secret `DESKTOP_UPDATE_SIGNING_KEY`, and put the public key in `UpdateKey.PUBLIC_KEY_BASE64`. The release workflow has not been run. | Open: owner |
+| 28 | Medium | **Key rotation and loss.** One compiled-in key means a lost or leaked private key needs a new app release, and an installed app with the old key cannot verify releases signed with the new one: those users must install the new version by hand once. There is no revocation or second key. | Open: design |
+| 29 | Medium | **Installers are not signed by the owner for the operating systems** (no Apple Developer ID or notarisation, no Windows certificate). The app's own signature proves the file is the one the owner released; macOS and Windows will still warn when they open it. | Open: owner |
+| 30 | Medium | **Windows and Linux install paths are written and compiled, not run.** Their flags are off, so those systems only get the "Open release page" button. The macOS path opens the verified file with the system and was run only as described in the desktop update report. A Linux AppImage replacement path was not built (the release builds `.deb`). | Open |
+| 31 | Low | **Downloads may be handed on by GitHub to its own file servers** (`*.githubusercontent.com`). Each hop must be https on `github.com` or that domain; the signature and hash, not the host, are what make the file trusted. | Documented |
+| 32 | Low | **The 24 hour limit is kept in the settings file**, which the user can edit. It limits calls the app makes on its own, not a user who presses the button. | Documented |
+| 33 | Low | **Rate limits.** GitHub allows few unauthenticated calls per hour per address; a shared address may see "limiting requests". The app says so and changes nothing. | Documented |
+| 34 | Info | **The version is shared.** The desktop app is 2.0.0 while Android is at a later 2.x. The check compares the repository's latest release tag with the desktop version, so it can offer a release with no desktop installer; then only the release page is offered. | Documented |

@@ -9,6 +9,8 @@
 | Mockup journeys | `app/src/androidTestDemo` | 5 pass on an Android 36.1 emulator |
 | Real model tool call | `app/src/androidTest` | 1 pass with Gemma 4 E2B |
 | Reply report note | `core/src/test/.../ReplyReportTest.kt` | 3 pass |
+| Desktop update: rules, verification, plan | `core/src/test/.../UpdateFeedTest.kt`, `UpdateVerifyTest.kt` | 21 and 15 pass |
+| Desktop update: engine, controller, network | `desktop/src/test/.../UpdateEngineTest.kt`, `HttpsNetworkTest.kt` | 24 and 6 pass (local server only) |
 | Web tools, core | `core/src/test/.../WebToolsTest.kt` | 22 pass |
 | Web tools, Android side | `app/src/test/.../MaraudersWebSourceTest.kt`, `RuntimePolicyTest.kt` | 10 and 9 pass |
 | Web tools, native bridge | `scripts/test-web-bridge.sh` (builds the real library for this computer), `app/src/androidTestLive/.../WebNativeDeviceTest.kt` | host: passes; emulator: 4 pass |

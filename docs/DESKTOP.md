@@ -47,3 +47,25 @@ export AURA_DESKTOP_JDK=/path/to/jdk-25      # or just run Gradle on a JDK 25+
 - Windows and Linux: the code is the same and the engine library includes both, but **no installer has been built or run yet**.
 - Engine library audit (macOS arm64 only, 2026-12-25): `liblitertlm_jni.so` from `litertlm-jvm` 0.21.0 (sha256 `bfe15092…f092`) links only Apple system frameworks (Metal, CoreFoundation, Foundation, IOKit, IOSurface, CoreVideo, QuartzCore, Swift runtime). It carries no web address except bug-tracker and WebGPU specification links in comments, and no analytics or telemetry endpoint. It does import socket calls (`socket`, `connect`, `getaddrinfo`, `send`, `recv`) as part of its GPU and runtime code. The check that matters was run: the integration test loaded a model and answered ("Hello.") with all outbound network blocked by a macOS sandbox (curl was blocked in the same sandbox as a control), and the sandbox logged no denied attempt from the app. The Windows and Linux libraries (same release) were not run.
 - The installers are not signed or notarised, so macOS and Windows will warn on first open.
+
+## Updates
+Settings has an **Updates** section (desktop only). It never runs on its own unless the user turned on the switch.
+
+| Control | What it does |
+|---|---|
+| Check for updates (switch, off by default) | With it on, AURA asks GitHub once at start, at most once in 24 hours. The exact address is shown next to the switch. |
+| Check now | Asks once, whatever the switch says. |
+| Open release page | Opens the release's GitHub page in your browser. |
+| Download and install | Only offered when install is available (below). |
+
+States you can see: *Checking*, *You're on the latest version (X)*, *No release was found*, *Version Y is available* (with the notes as plain text), *Downloading*, *Verified, waiting for your answer*, *Starting the installer*, and failures with a short reason (no network, rate limit, bad answer, a refused download). A failure changes nothing else.
+
+**Install is off until a signing key is built in.** With no key the UI says "Install isn't available yet: no signing key is configured" and offers only the release page. With a key: the app downloads the installer and the signed checksum list from the release, checks the signature with the built-in public key and the file's SHA-256 against that list, then asks "Install version Y now? The app will close." and shows the version, file, size and source. Yes starts the system's own installer and quits AURA; no deletes the file. Any failed check refuses and deletes it.
+
+| System | Release file | State |
+|---|---|---|
+| macOS | `.dmg` opened with the system | on, gated by the key; only the open command was run, on a test disk image |
+| Windows | `.msi` with `msiexec /i … /passive /norestart` | written and compiled, off |
+| Linux | `.deb` opened with the system package installer | written and compiled, off |
+
+**For the owner, to turn install on:** make an Ed25519 keypair outside this repository (for example `openssl genpkey -algorithm ED25519 -out key.pem`), add the private key as the GitHub secret `DESKTOP_UPDATE_SIGNING_KEY`, put the base64 of the 32 raw public key bytes (`openssl pkey -in key.pem -pubout -outform DER | tail -c 32 | base64`) into `UpdateKey.PUBLIC_KEY_BASE64`, copy `desktop/ci/desktop-installers.yml` to `.github/workflows/`, and cut a release. Keep a backup of the private key: see the key rotation item in `docs/SECURITY_REVIEW.md`.
