@@ -1,7 +1,17 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+// Release signing. The upload key and its passwords live outside the repository, in ~/.aura-signing/keystore.properties
+// (storeFile, storePassword, keyAlias, keyPassword), made by scripts/make-upload-key.sh. Without that file the release build is
+// left unsigned, which is what a machine without the key (or CI) should produce. Never commit a keystore or its passwords.
+val signingProps = Properties().apply {
+    val file = File(System.getProperty("user.home"), ".aura-signing/keystore.properties")
+    if (file.isFile) file.inputStream().use { load(it) }
+}
+
 android {
     namespace = "com.aura.app"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
@@ -13,10 +23,21 @@ android {
         versionName = "2.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    signingConfigs {
+        if (signingProps.getProperty("storeFile") != null) {
+            create("upload") {
+                storeFile = file(signingProps.getProperty("storeFile"))
+                storePassword = signingProps.getProperty("storePassword")
+                keyAlias = signingProps.getProperty("keyAlias")
+                keyPassword = signingProps.getProperty("keyPassword")
+            }
+        }
+    }
     buildFeatures { compose = true }
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt") } }
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("upload")
             isMinifyEnabled = true
             isShrinkResources = true
             // Phones are arm64; the other ABIs only serve emulators and double the download.

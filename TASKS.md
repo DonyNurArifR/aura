@@ -9,7 +9,7 @@
 
 ## Before V1 is released
 1. Physical phone run, CPU and GPU.
-2. Release signing key and a licence.
+2. Release signing key (made by the owner with `scripts/make-upload-key.sh`; the release bundle builds unsigned without it) and a licence.
 3. Human security review.
 
 Evidence and gaps: `docs/RELEASE_READINESS.md`.

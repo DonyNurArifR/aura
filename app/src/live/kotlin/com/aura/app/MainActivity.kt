@@ -136,6 +136,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         platform = Platform(
             simulated = false,
+            appVersion = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(),
             // Only the on-device recogniser: audio must not leave the phone.
             listen = if (SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) ::listen else null,
             beforeDownload = ::askForNotifications,

@@ -60,4 +60,4 @@ A SwiftUI app lives in `ios/`: chat, models, saved chats, compaction and unload,
 `core/` chat and agent runtime, Markdown, model store, tool catalogue, search index (pure Kotlin). `app/` the Android app: `src/main` UI, chat storage, model adapter, tool code; `src/demo` and `src/live` wiring per variant. `ios/` the iOS app and its Swift package.
 
 ## Documentation
-[Product](PROJECT.md) · [Architecture](ARCHITECTURE.md) · [Design](DESIGN.md) · [Security](SECURITY.md) · [Testing](TESTING.md) · [Decisions](TECHNICAL_DECISIONS.md) · [Tasks](TASKS.md) · [Research](docs/RESEARCH.md) · [Release readiness](docs/RELEASE_READINESS.md) · [Security review](docs/SECURITY_REVIEW.md)
+[Product](PROJECT.md) · [Architecture](ARCHITECTURE.md) · [Design](DESIGN.md) · [Security](SECURITY.md) · [Privacy](PRIVACY.md) · [Testing](TESTING.md) · [Decisions](TECHNICAL_DECISIONS.md) · [Tasks](TASKS.md) · [Research](docs/RESEARCH.md) · [Release readiness](docs/RELEASE_READINESS.md) · [Security review](docs/SECURITY_REVIEW.md)

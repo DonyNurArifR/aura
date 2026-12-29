@@ -9,3 +9,6 @@
 
 # sherpa-onnx: the native library finds these classes, fields and methods by name.
 -keep class com.k2fsa.sherpa.onnx.** { *; }
+
+# The web tools' JNI bridge: libaura_web.so finds these methods by class and name.
+-keep class com.aura.app.tools.MaraudersNative { *; }

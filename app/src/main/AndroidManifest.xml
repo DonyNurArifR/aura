@@ -3,6 +3,7 @@
     <application android:name=".AuraApp"
         android:extractNativeLibs="false"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher_01"
         android:supportsRtl="true"
