@@ -19,7 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -44,7 +44,7 @@ import com.aura.app.ui.currentAppIcon
 @Composable
 fun IconScreen(onBack: () -> Unit, onCustom: () -> Unit = {}) {
     val context = LocalContext.current
-    var chosen by remember { mutableStateOf(currentAppIcon(context).id) }
+    var chosen by remember { mutableIntStateOf(currentAppIcon(context).id) }
     val ink = MaterialTheme.colorScheme.onSurface
 
     Page("App icon", onBack) {
