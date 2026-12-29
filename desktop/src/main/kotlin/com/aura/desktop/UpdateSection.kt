@@ -10,7 +10,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.aura.app.data.AppStore
 import com.aura.app.ui.components.ConfirmSheet
 import com.aura.app.ui.components.Margin
 import com.aura.app.ui.components.PrimaryButton
@@ -21,16 +20,15 @@ import com.aura.core.UpdateFeed
 
 /** The update rows in Settings. Everything shown here is text: release notes are never drawn as markup or followed. */
 @Composable
-fun UpdateSection(controller: UpdateController, store: AppStore, onQuit: () -> Unit) {
+fun UpdateSection(controller: UpdateController, checkEnabled: Boolean, onCheckEnabled: (Boolean) -> Unit, onQuit: () -> Unit) {
     val ui by controller.state.collectAsState()
-    val settings by store.state.collectAsState()
     SectionLabel("Updates")
     SwitchRow(
         "Check for updates",
-        settings.settings.checkUpdates,
+        checkEnabled,
         "Off by default. When on, AURA asks ${UpdateFeed.ENDPOINT} once when it starts, and no more than once a day. " +
             "The request carries only the name and version (${UpdateFeed.userAgent(AURA_VERSION)}).",
-    ) { v -> store.updateSettings { it.copy(checkUpdates = v) } }
+    ) { v -> onCheckEnabled(v) }
     Column(Modifier.padding(horizontal = Margin)) {
         QuietButton("Check now") { controller.checkNow() }
         when (val s = ui) {

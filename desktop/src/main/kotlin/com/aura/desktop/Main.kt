@@ -2,6 +2,8 @@ package com.aura.desktop
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
@@ -78,10 +80,15 @@ fun main() {
                         HostExtras(
                             version = AURA_VERSION,
                             updates = {
-                                UpdateSection(updates, store, onQuit = {
-                                    store.close()
-                                    exitApplication()
-                                })
+                                val saved by store.state.collectAsState()
+                                UpdateSection(
+                                    updates, saved.settings.checkUpdates,
+                                    onCheckEnabled = { on -> store.updateSettings { it.copy(checkUpdates = on) } },
+                                    onQuit = {
+                                        store.close()
+                                        exitApplication()
+                                    },
+                                )
                             },
                         ),
                     )

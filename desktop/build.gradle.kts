@@ -72,6 +72,9 @@ tasks.test {
     providers.gradleProperty("integration").orNull?.let { systemProperty("aura.integration", it) }
     // `-PliveUpdateCheck` also runs the update check against the real GitHub address (one read-only GET, nothing is downloaded).
     if (providers.gradleProperty("liveUpdateCheck").isPresent) systemProperty("aura.liveUpdateCheck", "true")
+    // `-PdryRunDir=<folder>` runs the signed-release dry run against files made outside the repository (see SignedReleaseDryRunTest).
+    providers.gradleProperty("dryRunDir").orNull?.let { systemProperty("aura.dryRunDir", it) }
+    providers.gradleProperty("shotsDir").orNull?.let { systemProperty("aura.shotsDir", it) }
     testLogging { showStandardStreams = true }
 }
 
