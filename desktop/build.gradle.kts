@@ -70,6 +70,8 @@ tasks.test {
     desktopJdk?.let { executable = "$it/bin/java" }
     // `-Pintegration=/some/folder` also runs the test that downloads a small model into that folder and chats with it.
     providers.gradleProperty("integration").orNull?.let { systemProperty("aura.integration", it) }
+    // `-PliveUpdateCheck` also runs the update check against the real GitHub address (one read-only GET, nothing is downloaded).
+    if (providers.gradleProperty("liveUpdateCheck").isPresent) systemProperty("aura.liveUpdateCheck", "true")
     testLogging { showStandardStreams = true }
 }
 
