@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Close
@@ -96,6 +98,8 @@ fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: (() -> Unit)
     var input by rememberSaveable { mutableStateOf("") }
     /** The user message being rewritten; the next send replaces it and what followed. */
     var editing by remember { mutableStateOf<Message?>(null) }
+    /** The reply the user is reporting. */
+    var reporting by remember { mutableStateOf<Message?>(null) }
     val listState = rememberLazyListState()
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
 
@@ -223,6 +227,7 @@ fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: (() -> Unit)
                             onCopy = copy,
                             onRegenerate = if (index == 0 && !working && ready) session::regenerate else null,
                             onEdit = if (!working && ready) ({ editing = message; input = message.text }) else null,
+                            onReport = if (LocalPlatform.current.share != null && !message.notice) ({ reporting = message }) else null,
                         )
                     }
                 }
@@ -263,6 +268,16 @@ fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: (() -> Unit)
                 QuietButton("Stop") { talking = false }
             }
         }
+        reporting?.let { reply ->
+            ReportSheet(
+                onShare = { reason ->
+                    val model = st.models.firstOrNull { it.id == st.activeModelId }?.displayName
+                    platform.share?.invoke("Report of an AURA reply", com.aura.core.ReplyReport.build(reason, reply.text, model, platform.appVersion))
+                    reporting = null
+                },
+                onDismiss = { reporting = null },
+            )
+        }
         Composer(
             input = input,
             onInput = { input = it },
@@ -273,6 +288,42 @@ fun ChatScreen(repository: ChatRepository, store: AppStore, onMenu: (() -> Unit)
             onListen = platform.listen?.let { listen -> { listen { heard -> input = heard } } },
             onTalk = if (hearOnce != null && speakAndWait != null && ready && !talking && !working) ({ talking = true }) else null,
         )
+    }
+}
+
+/** Asks why a reply is being reported, then hands a note to the share sheet. Nothing is sent by AURA. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun ReportSheet(onShare: (com.aura.core.ReplyReport.Reason) -> Unit, onDismiss: () -> Unit) {
+    var reason by remember { mutableStateOf(com.aura.core.ReplyReport.Reason.UNSAFE) }
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        dragHandle = null,
+    ) {
+        Column(Modifier.fillMaxWidth().padding(Margin), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Report this reply", style = MaterialTheme.typography.titleLarge)
+            Text(
+                "AURA sends nothing. This opens your share sheet with a note that holds only this reply. " +
+                    "You read it, remove anything private, and choose where it goes, or close it.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            for (option in com.aura.core.ReplyReport.Reason.entries) {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .selectable(selected = reason == option, onClick = { reason = option }, role = androidx.compose.ui.semantics.Role.RadioButton),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    androidx.compose.material3.RadioButton(selected = reason == option, onClick = null)
+                    Text(option.label, Modifier.padding(start = 12.dp))
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryButton("Cancel", Modifier.weight(1f), onClick = onDismiss)
+                PrimaryButton("Share note", Modifier.weight(1f).heightIn(min = 44.dp)) { onShare(reason) }
+            }
+        }
     }
 }
 
@@ -320,7 +371,7 @@ private fun ActionIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, la
 }
 
 @Composable
-private fun MessageItem(message: Message, task: AgentTask?, onCopy: (String) -> Unit, onRegenerate: (() -> Unit)?, onEdit: (() -> Unit)?) {
+private fun MessageItem(message: Message, task: AgentTask?, onCopy: (String) -> Unit, onRegenerate: (() -> Unit)?, onEdit: (() -> Unit)?, onReport: (() -> Unit)? = null) {
     if (message.role == Role.USER) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
             SelectionContainer(
@@ -353,6 +404,7 @@ private fun MessageItem(message: Message, task: AgentTask?, onCopy: (String) -> 
                 val speak = LocalPlatform.current.speak
                 if (!message.notice && speak != null) ActionIcon(Icons.AutoMirrored.Outlined.VolumeUp, "Read aloud") { speak(message.text) }
                 if (onRegenerate != null) ActionIcon(Icons.Outlined.Refresh, "Regenerate", onRegenerate)
+                if (onReport != null) ActionIcon(Icons.Outlined.Flag, "Report this reply", onReport)
             }
         }
     }

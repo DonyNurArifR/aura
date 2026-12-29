@@ -51,7 +51,7 @@ Android 13+ (minSdk 33, the minimum of Charms, the vector database). Models need
 | Prompt injection from notes, files, contacts | unwanted actions | retrieved text marked as data; policy engine outside model control |
 | Model too large for device | crash | RAM check before download and load |
 | Emulator cannot prove performance | false confidence | real-device test needed before release |
-| Play policy on `specialUse` foreground service | rejected listing | review before release |
+| Play policy on the model-download foreground service | rejected listing | The service is `dataSync` (Play lists "Network transfer: upload or download" as a use case), not `specialUse`. It is started only after the user taps Get, shows a notification, stops itself on the Android 15 `onTimeout`, and Play Console needs a short video of a download. Check: Google also suggests user-initiated data transfer jobs for explicit downloads; moving to one is a follow-up. |
 
 ## Status
 See `TASKS.md` and `docs/RELEASE_READINESS.md`. Parts of the MVP above are still missing.

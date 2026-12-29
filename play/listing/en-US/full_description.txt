@@ -1,0 +1,19 @@
+AURA is an assistant that runs on your phone. Download a model once, then chat without a connection. Your chats, notes and saved facts stay on the device.
+
+What it does
+- Chat with a model that runs on the phone. Pick one in the app: Gemma, Qwen, Phi, SmolLM, Granite and others.
+- Keep notes and facts you control, and search them by meaning, on the phone.
+- Optional tools, each off until you turn it on in Settings: notes, calendar, alarms and timers, contacts, calls and message drafts, and web search.
+- It asks before it changes anything. Calls and messages only open the dialer or a draft: you press call or send.
+- Voice: listen and speak with models that run on the phone.
+- Report a reply you think is harmful or wrong from the flag under it.
+
+Privacy
+- No account, no ads, no analytics. The developer receives nothing from the app.
+- The internet is used to download models and, only if you turn on web search, for the searches and pages you approve one by one.
+- The code is open: github.com/DonyNurArifR/aura
+
+Good to know
+- Needs Android 13 or newer and a 64-bit ARM phone. Models are large downloads, from a few hundred MB to several GB, and bigger models need more memory. The app tells you before a model will not fit.
+- A model can be wrong or say something odd. Check anything important before you act on it.
+- Web search needs a search address that you set yourself. AURA has no search engine of its own.

@@ -65,6 +65,8 @@ data class Platform(
     val requestPermissions: ((permissions: List<String>, onResult: (Boolean) -> Unit) -> Unit)? = null,
     /** Whether this build has the tool. The permissions screen lists only the ones it has. */
     val hasTool: (com.aura.core.ToolSpec) -> Boolean = { true },
+    /** The version shown to the user, put in a report of a reply. */
+    val appVersion: String = "",
 )
 
 val LocalPlatform = staticCompositionLocalOf { Platform() }

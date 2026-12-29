@@ -4,7 +4,6 @@ import android.Manifest
 import android.app.Application
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
@@ -136,6 +135,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         platform = Platform(
             simulated = false,
+            appVersion = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(),
             // Only the on-device recogniser: audio must not leave the phone.
             listen = if (SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) ::listen else null,
             beforeDownload = ::askForNotifications,
@@ -174,9 +174,8 @@ class MainActivity : ComponentActivity() {
 
     /** The download notice needs this on Android 13 and later. */
     private fun askForNotifications() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
+        // minSdk is 33, so the permission always exists.
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
