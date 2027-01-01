@@ -110,3 +110,45 @@ These say nothing about any phone. The first-token goal (under 3 s) is unmeasure
 
 ## 7. Housekeeping
 Emulator stopped, test app and test package uninstalled, the 2.6 GB model removed from the device (it stays in the owner's local cache), the debug-signed release APK was only in a scratch folder and never committed. No key, password or token was created, printed or committed. `~/.aura-signing` was not touched.
+
+---
+
+# Rerun on current main (2027-01-01)
+
+**Verdict: still NOT READY.** Blockers are unchanged (placeholder icon and feature graphic, no upload key, Play Console items, public repository, real-phone test) plus one open test problem: the demo UI suite on the emulator still fails intermittently. Branch `play-store-prep`, draft PR into `main`, not merged.
+
+## Rebase
+`play-store-prep` held 8 commits. All of them were already on `main` (PR 21 was a squash merge, b2eb1da), and the branch's files were identical to b2eb1da apart from what PR 22 added afterwards. Rebasing replayed commits whose changes were already there and conflicted in `PRIVACY.md`, `SECURITY.md`, `TESTING.md`; I kept `main`'s text (it is the same content plus the desktop update text) and skipped the already-applied commits. The branch therefore equals `main` (f8cfbdd) plus this run's commits. **The remote `play-store-prep` is rewritten (force-with-lease), as the brief allows after a rebase.** Nothing else was force-pushed.
+
+## Goal 1: remove unused update settings fields from Android: NEEDS USER DECISION, nothing changed
+The two fields (`checkUpdates`, `lastUpdateCheck`) are read or written in exactly these places: `shared/.../AppStore.kt` (the fields), `app/src/live/.../Persisted.kt` (load and save), `app/src/main/.../SettingsScreen.kt` (footer text) and `AppNav.kt` (the `updates` slot). `desktop/build.gradle.kts` copies `Persisted.kt` (line 35) and the phone screens (line 18) into the desktop app, so these are **the same files the desktop uses**, not Android-only code. Taking the fields out of `Persisted.kt` would stop the desktop from saving the "Check for updates" switch; taking them out of the screens would break the desktop Settings. There is no Android-only read or write to remove. Options for the owner: (a) leave as is (two unused values saved in the Android settings file, about 40 bytes), (b) split `Persisted.kt` into a shared part and an Android part so Android never writes them. (b) is a refactor and I did not start it.
+
+## Baseline and checks (this run)
+| Check | Command | Result |
+|---|---|---|
+| Unit tests | `./gradlew -q :core:test :app:testLiveDebugUnitTest :app:testDemoDebugUnitTest :desktop:test --no-build-cache` | core 216, live 43, demo 41, desktop 59 (5 opt-in skipped); 0 failures |
+| Device, live | `:app:connectedLiveDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=com.aura.app.VoiceDeviceTest` on `Minimum_API_33` (arm64, API 33) | 42 tests, 0 failures, 3 skipped (model-dependent tests) |
+| Device, demo | `:app:connectedDemoDebugAndroidTest`, 3 full runs in this session | **13 tests, 1 to 2 failures each run, different tests**: `stopEndsAReply` (no `stop_button` within 5 s), `aChatIsDeletedOnlyAfterConfirming` (ActivityScenario never reached DESTROYED at teardown). `stopEndsAReply` alone: 2 of 3 runs passed. Not fixed: no timeout or assertion was changed to make it pass; likely cause for the first is a race against the canned reply finishing, for the second emulator lifecycle timing. **FAIL, open** |
+| Readiness script | `BUNDLETOOL=<bundletool-all-1.18.3.jar> AURA_DESKTOP_JDK=<JDK 25> ./scripts/play-readiness.sh` | every line PASS except: `device demo` FAIL (above) and the placeholder art BLOCKED. Exit 1 |
+| Release bundle | script | `bundleLiveRelease` builds with R8, `bundletool validate` passes, unsigned here, no key files tracked |
+| SDK levels | script, plus Google's page | targetSdk 37, compileSdk 37, minSdk 33. Google Play requires new apps and updates to target API 36 or higher since 2026-08-31 and API 37 from August 2027: https://support.google.com/googleplay/android-developer/answer/11926878 (searched 2027-01-01) |
+| Version | script | versionCode 17 (2.1.1) is above Play's 0 and GitHub's 16. Not bumped again: nothing was published since |
+| Manifest and data | script | all 9 permissions used and explained; no SMS, call log, accessibility, location, camera, overlay; `allowBackup=false`; extraction rules; no cleartext; only launcher aliases and the AndroidX profile receiver exported |
+| Privacy policy | script | passes after the change below |
+| Listing text | script | title 4 of 30, short 57 of 80, full 1424 of 4000 characters |
+| Assets | script | 5 phone screenshots (1080x2160), 512 icon, 1024x500 graphic pass format rules; icon and graphic are labelled placeholders: **BLOCKED** (logo decision) |
+| Lint | script | 0 errors, 15 warnings (not touched) |
+| Smoke, release build | `bundletool build-apks --mode=universal` signed with a throwaway key (deleted), installed on the emulator | installed as versionCode 17, versionName 2.1.1, targetSdk 37; five launches, 0 lines matching `FATAL EXCEPTION` or `UnsatisfiedLink`; uninstalled. **Not re-checked this run:** the Settings switch walk and the cold-start numbers (the launch-time probe returned nothing), so those rest on the earlier run above |
+| Performance | not re-measured | earlier numbers above still stand, all "emulator, CPU only" |
+| Policy self-check | not repeated | section 5 above stands; the AI-generated-content in-app report question is still **check** |
+
+## Script changes (causes fixed, not checks weakened)
+1. `scripts/play-readiness.sh` reported "unit desktop: 5 failures" when run without `AURA_DESKTOP_JDK`: the desktop tests then fail with `UnsupportedClassVersionError` (JDK 21 against class version 69). Cause: the script did not say it needs that variable. The header now names it. With it set, the desktop tests pass 59/0.
+2. "PRIVACY.md makes no absolute offline claim" failed on the desktop sentence "A user who leaves 'Check for updates' off ... sees no network call from it". That sentence names its condition, and it is true (tested). The script now judges line by line and exempts a line that states its condition ("off by default", "except", "only if", "unless"). The check still flags a bare "no network" or "100% offline" line.
+
+## Also seen
+A second emulator (`Medium_Phone_API_36`) was running that I did not start. I did not touch it and pinned my adb commands to `emulator-5554`. I started `Minimum_API_33` and stopped it at the end.
+
+## Needs the owner
+Goal 1 option (a) or (b); the flaky demo UI tests (fix the two tests' timing or move them out of the default suite); the logo and art; the upload key (`scripts/make-upload-key.sh`); Play Console account, declarations and the closed test; a public repository; any real-phone and real-model web test; merging and the release tag.
+
