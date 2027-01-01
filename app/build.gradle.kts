@@ -14,6 +14,8 @@ val signingProps = Properties().apply {
 
 android {
     namespace = "com.aura.app"
+    // Device tests run with the window, transition and animator scales at 0 (the supported setting for Compose and Espresso tests).
+    testOptions { animationsDisabled = true }
     compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig {
         applicationId = "com.aura.app"

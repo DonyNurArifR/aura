@@ -15,6 +15,20 @@ class ScriptedChat : ModelChat {
             delay(120)
             emit(ModelOutput.Text(it))
         }
+        // A request for a long story goes on slowly, one sentence every two seconds, for a few minutes. The pause leaves the screen
+        // idle between sentences, so a UI test can still find the Stop button and press it while the reply is running.
+        if (LONG_REQUEST in userText) {
+            for (n in 1..LONG_SENTENCES) {
+                delay(LONG_PAUSE_MS)
+                emit(ModelOutput.Text(" Sentence $n of the story goes on and on."))
+            }
+        }
+    }
+
+    private companion object {
+        const val LONG_REQUEST = "long story"
+        const val LONG_SENTENCES = 90
+        const val LONG_PAUSE_MS = 2_000L
     }
 
     override fun sendToolResults(results: List<Pair<String, String>>): Flow<ModelOutput> = flow { }

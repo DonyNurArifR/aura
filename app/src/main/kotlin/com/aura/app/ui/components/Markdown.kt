@@ -24,6 +24,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
@@ -54,10 +55,12 @@ private fun gapAbove(previous: Block?, block: Block): Int = when {
 @Composable
 fun MarkdownText(text: String, onCopyCode: (String) -> Unit, modifier: Modifier = Modifier) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    // Parsed once per text, not on every recomposition: a streaming reply recomposes for every few characters.
+    val blocks = remember(text) { parseMarkdown(text) }
     SelectionContainer(modifier) {
         Column {
             var previous: Block? = null
-            parseMarkdown(text).forEach { block ->
+            blocks.forEach { block ->
                 Box(Modifier.padding(top = gapAbove(previous, block).dp)) {
                     when (block) {
                         is Block.Paragraph -> Text(block.spans.styled(), style = Body)

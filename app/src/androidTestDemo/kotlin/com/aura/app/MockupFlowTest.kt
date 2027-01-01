@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -25,11 +27,27 @@ class MockupFlowTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
     @Before fun startEmpty() {
-        ui.runOnUiThread { (ui.activity.application as AuraApp).repository.deleteAll() }
+        // Reset through the Application, not through ui.activity: the activity can be recreated while the emulator is busy,
+        // and reading it then fails with "Activity has been destroyed already" before the test has started.
+        val app = ApplicationProvider.getApplicationContext<AuraApp>()
+        ui.runOnUiThread { app.repository.deleteAll() }
+        awaitChatScreen()
+    }
+
+    /**
+     * Waits until the chat screen is really on screen. On a busy emulator the activity can still be starting, or be recreated, when
+     * the test begins, and Compose then fails at once with "No compose hierarchies found" instead of waiting. This waits for the
+     * condition (the input field exists), not for a fixed time.
+     */
+    private fun awaitChatScreen() = ui.waitUntil(timeoutMillis = 30_000) {
+        try { ui.onAllNodes(hasTestTag("chat_input")).fetchSemanticsNodes().isNotEmpty() } catch (_: IllegalStateException) { false }
     }
 
     private fun send(text: String) {
         ui.onNodeWithTag("chat_input").performTextInput(text)
+        // The send button stays disabled until the chat is ready (the sample model is still being set up on a busy emulator). A click
+        // on a disabled button does nothing, and the test then waited for a reply that was never asked for. Wait for it to be enabled.
+        ui.waitUntilAtLeastOneExists(hasTestTag("send_button") and isEnabled(), timeoutMillis = 20_000)
         ui.onNodeWithTag("send_button").performClick()
     }
 

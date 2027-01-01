@@ -13,6 +13,7 @@ import com.aura.app.ui.components.Platform
 import com.aura.app.ui.screens.ChatScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import androidx.test.core.app.ApplicationProvider
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -23,7 +24,9 @@ class ConversationUiTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
     @Before fun startEmpty() {
-        ui.runOnUiThread { (ui.activity.application as AuraApp).repository.deleteAll() }
+        // Through the Application, not ui.activity, which can already be recreated on a busy emulator.
+        val app = ApplicationProvider.getApplicationContext<AuraApp>()
+        ui.runOnUiThread { app.repository.deleteAll() }
     }
 
     @Test fun oneTapListensAnswersSpeaksAndEndsOnSilence() {
