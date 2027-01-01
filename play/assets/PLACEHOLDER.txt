@@ -1,3 +1,0 @@
-icon-512.png and feature-1024x500.png are placeholders made for the readiness check. They are NOT the AURA logo.
-The logo decision (15 options plus a custom one) is open and belongs to the owner. Replace both files before uploading to Play Console.
-The phone screenshots in phone/ are real: live-flavor debug build, real Gemma 4 E2B model, arm64 Android 16 emulator, display set to 1080x2160.
