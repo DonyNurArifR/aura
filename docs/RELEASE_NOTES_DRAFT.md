@@ -13,6 +13,7 @@ Drawn from the merged pull requests and commits after `v2.1.0`. "check" marks a 
 - New: an update check, **off until you turn it on** in Settings. When on, it asks GitHub once at most every 24 hours for the latest release and shows it. It sends only a User-Agent with the app version.
 - Download and install of an update is built but **switched off**: it stays unavailable until a signing key is configured ("Install isn't available yet: no signing key is configured."). Updates are verified with an Ed25519 signature before anything is installed.
 - The macOS install path is built; Windows and Linux install paths are compiled but off (check: not tested on those systems).
+- A release that carries desktop installers must have the desktop version equal to its tag, or the app will keep offering that release (see `docs/RELEASE_CHECKLIST.md`).
 
 ## Testing and project
 
