@@ -5,6 +5,7 @@ Drawn from the merged pull requests and commits after `v2.1.0`. "check" marks a 
 ## Android
 
 - Version 2.1.1 (versionCode 17): a Play Store preparation release. No new user feature in the app itself (check: `git diff v2.1.0 main -- app/src/main` touches 9 files; the listed code changes are a lint cleanup, a faster markdown parse that renders the same text, and a demo-only scripted-reply change that does not ship in the live app).
+- **The default app icon changes** to the memory orb (icon 15). Installs made from GitHub before this release (version 16 or earlier) show the new icon after updating, unless you picked another icon in Settings > App icon. (check: this depends on pull request "icon-15-default" being merged; iOS keeps icon 01 as its default.)
 - Privacy text: `PRIVACY.md` now says model downloads may be redirected by Hugging Face to its own file servers, and that AURA has no accounts.
 - Tested on an arm64 emulator (Android 13) only. Not tested on a real phone (check).
 
