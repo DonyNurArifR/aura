@@ -24,6 +24,13 @@ android {
         versionCode = 17
         versionName = "2.1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // VoiceDeviceTest downloads voice models from the public internet, so the default device-test run leaves it out.
+        // On request: ./gradlew :app:connectedLiveDebugAndroidTest -PvoiceNetworkTest   (runs that one class only)
+        if (providers.gradleProperty("voiceNetworkTest").isPresent) {
+            testInstrumentationRunnerArguments["class"] = "com.aura.app.VoiceDeviceTest"
+        } else {
+            testInstrumentationRunnerArguments["notClass"] = "com.aura.app.VoiceDeviceTest"
+        }
     }
     signingConfigs {
         if (signingProps.getProperty("storeFile") != null) {
