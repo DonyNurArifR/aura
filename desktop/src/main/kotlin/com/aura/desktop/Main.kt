@@ -1,6 +1,9 @@
 package com.aura.desktop
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
@@ -16,6 +19,8 @@ import com.aura.app.ui.components.LocalPlatform
 import com.aura.app.ui.components.Platform
 import com.aura.app.ui.theme.AuraThemed
 import com.aura.core.AgentRuntime
+import com.aura.core.DesktopOs
+import com.aura.core.UpdateFeed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,6 +28,7 @@ import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
 import java.io.RandomAccessFile
+import java.net.URI
 import kotlin.system.exitProcess
 
 fun main() {
@@ -40,7 +46,18 @@ fun main() {
     val store = aura.store
     val repository = aura.repository
 
+    // The update check talks to the network only when the user turned it on or presses the button.
+    val updates = UpdateController(
+        engine = UpdateEngine(HttpsNetwork(UpdateFeed.userAgent(AURA_VERSION)), AURA_VERSION, DesktopOs.of(System.getProperty("os.name").orEmpty())),
+        settings = { store.state.value.settings },
+        changeSettings = store::updateSettings,
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
+        io = Dispatchers.IO,
+        openInBrowser = { url -> runCatching { java.awt.Desktop.getDesktop().browse(URI(url)) } },
+    )
+
     application {
+        LaunchedEffect(Unit) { updates.checkAtLaunch() }
         val windowState = rememberWindowState(size = DpSize(1100.dp, 760.dp))
         Window(
             onCloseRequest = {
@@ -58,7 +75,23 @@ fun main() {
             )
             AuraThemed(store) {
                 CompositionLocalProvider(LocalPlatform provides platform) {
-                    AppNav(repository, store, HostExtras(version = AURA_VERSION))
+                    AppNav(
+                        repository, store,
+                        HostExtras(
+                            version = AURA_VERSION,
+                            updates = {
+                                val saved by store.state.collectAsState()
+                                UpdateSection(
+                                    updates, saved.settings.checkUpdates,
+                                    onCheckEnabled = { on -> store.updateSettings { it.copy(checkUpdates = on) } },
+                                    onQuit = {
+                                        store.close()
+                                        exitApplication()
+                                    },
+                                )
+                            },
+                        ),
+                    )
                 }
             }
         }

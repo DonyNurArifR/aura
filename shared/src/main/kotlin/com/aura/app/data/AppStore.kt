@@ -38,6 +38,12 @@ data class Settings(
     val useWeb: Boolean = false,
     /** A SearXNG-compatible JSON address with {query} in it, set by the user. Empty means web search is not configured. */
     val searchAddress: String = "",
+    /**
+     * Desktop only: ask GitHub once at launch (at most once a day) whether a newer release exists. Off until the user turns it on.
+     * Nothing about the user is sent. [lastUpdateCheck] is when it last asked, in milliseconds since 1970, 0 for never.
+     */
+    val checkUpdates: Boolean = false,
+    val lastUpdateCheck: Long = 0,
     /** What AURA calls the user, and how they want replies written. Both written by the user, on this device. */
     val callMe: String = "",
     val replyStyle: String = "",

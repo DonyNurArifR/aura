@@ -1,5 +1,10 @@
 # Builds the desktop installers, each on its own operating system, and attaches them to a release.
 # To turn it on, copy this file to .github/workflows/desktop-installers.yml (pushing a workflow needs the `workflow` permission).
+#
+# Besides the installers, a release gets SHA256SUMS (the hash of each installer) and SHA256SUMS.sig (an Ed25519 signature over that
+# file). The desktop app checks both against the public key built into it before it will install anything.
+# The private key lives only in the GitHub secret DESKTOP_UPDATE_SIGNING_KEY (a PEM private key). The owner makes it and adds it;
+# nothing here can make or reveal one. Without the secret the release job fails, before any installer is built or attached.
 name: Desktop installers
 on:
   release:
@@ -12,7 +17,20 @@ on:
 permissions:
   contents: write
 jobs:
+  # Fails the run at once when the signing key is missing, so no installer is attached to a release that cannot be verified.
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the signing key
+        env:
+          KEY: ${{ secrets.DESKTOP_UPDATE_SIGNING_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::error::The secret DESKTOP_UPDATE_SIGNING_KEY is not set. Signing is skipped and the release job fails."
+            exit 1
+          fi
   build:
+    needs: preflight
     strategy:
       fail-fast: false
       matrix:
@@ -38,3 +56,36 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name || inputs.tag }}
         run: gh release upload "$TAG" desktop/build/compose/binaries/main/${{ matrix.folder }}/* --clobber
+  # Signs the list of installer hashes. Runs on Linux because it needs OpenSSL 3 (macOS ships LibreSSL, which cannot sign Ed25519 files).
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: Fetch the installers from the release
+        run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.dmg' --pattern '*.msi' --pattern '*.deb' --dir dist
+      - name: List their hashes
+        run: |
+          cd dist
+          test "$(find . -maxdepth 1 -type f | wc -l)" -eq 3 || { echo "::error::Expected exactly one .dmg, one .msi and one .deb"; exit 1; }
+          sha256sum -- *.dmg *.msi *.deb > ../SHA256SUMS
+          cat ../SHA256SUMS
+      - name: Sign the list
+        env:
+          KEY: ${{ secrets.DESKTOP_UPDATE_SIGNING_KEY }}
+        run: |
+          [ -n "$KEY" ] || { echo "::error::DESKTOP_UPDATE_SIGNING_KEY is not set"; exit 1; }
+          umask 077
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/signing.pem"
+          KEYINFO=$(openssl pkey -in "$RUNNER_TEMP/signing.pem" -text -noout)
+          grep -q ED25519 <<<"$KEYINFO" || { echo "::error::The key is not an Ed25519 key"; rm -f "$RUNNER_TEMP/signing.pem"; exit 1; }
+          openssl pkeyutl -sign -rawin -inkey "$RUNNER_TEMP/signing.pem" -in SHA256SUMS -out SHA256SUMS.sig
+          # Check the signature with the matching public key before anything is uploaded.
+          openssl pkey -in "$RUNNER_TEMP/signing.pem" -pubout -out "$RUNNER_TEMP/public.pem"
+          openssl pkeyutl -verify -rawin -pubin -inkey "$RUNNER_TEMP/public.pem" -in SHA256SUMS -sigfile SHA256SUMS.sig
+          rm -f "$RUNNER_TEMP/signing.pem" "$RUNNER_TEMP/public.pem"
+          test "$(wc -c < SHA256SUMS.sig)" -eq 64
+      - name: Attach the list and its signature
+        run: gh release upload "$TAG" SHA256SUMS SHA256SUMS.sig --repo "$GITHUB_REPOSITORY" --clobber

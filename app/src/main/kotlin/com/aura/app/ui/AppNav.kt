@@ -60,6 +60,8 @@ class HostExtras(
     val appAccess: @Composable ((String) -> Unit) -> Unit = {},
     /** Settings row that opens the app-icon screens. The function is given the way to navigate. */
     val appIcon: @Composable ((String) -> Unit) -> Unit = {},
+    /** Settings rows for the update check. Only the desktop app has them. */
+    val updates: @Composable () -> Unit = {},
     /** Extra screens. Given the way back. */
     val routes: androidx.navigation.NavGraphBuilder.(back: () -> Unit, go: (String) -> Unit) -> Unit = { _, _ -> },
 )
@@ -117,7 +119,7 @@ fun AppNav(repository: ChatRepository, store: AppStore, host: HostExtras = HostE
                             composable("permissions") { PermissionsScreen(store, onBack = back) }
                             composable("licences") { LicencesScreen(onBack = back) }
                             composable("settings") {
-                                SettingsScreen(repository, store, onBack = back, version = host.version, appAccess = { host.appAccess { route -> nav.navigate(route) } }, appIcon = { host.appIcon { nav.navigate(it) } }, onPersonalize = { nav.navigate("personalize") }, onMemory = { nav.navigate("memory") }, onPermissions = { nav.navigate("permissions") }, onLicences = { nav.navigate("licences") })
+                                SettingsScreen(repository, store, onBack = back, version = host.version, appAccess = { host.appAccess { route -> nav.navigate(route) } }, appIcon = { host.appIcon { nav.navigate(it) } }, updates = { host.updates() }, onPersonalize = { nav.navigate("personalize") }, onMemory = { nav.navigate("memory") }, onPermissions = { nav.navigate("permissions") }, onLicences = { nav.navigate("licences") })
                             }
                         }
                     }

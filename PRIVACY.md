@@ -5,7 +5,7 @@ Effective 2026-12-29. AURA is a free, open-source assistant app. This page says 
 ## The short version
 - AURA runs its language model **on your phone**. Your chats, notes, saved facts and search index stay on your phone.
 - AURA has **no accounts, no ads, no analytics, no crash reporting and no trackers**. The developer receives nothing from the app.
-- The app uses the internet for two things only: downloading models, and, only if you turn it on, searching the web and reading web pages you approve.
+- The phone app uses the internet for two things only: downloading models, and, only if you turn it on, searching the web and reading web pages you approve. The desktop app also has the optional update check described below.
 
 ## What is stored on your phone
 Chats, notes, saved facts about you, settings, the models you downloaded, and an index of your notes and facts used to search by meaning. It is kept in the app's private storage, is excluded from Android backup, and is not encrypted by AURA itself (it relies on Android's file encryption while the phone is locked). The index is made from your text, so treat it as being as sensitive as the text. You can delete chats and notes in the app. Uninstalling AURA removes everything it stored.
@@ -25,6 +25,14 @@ Nothing else is sent. Your chats are never sent to the developer or used to trai
 - **Notifications and a foreground service:** to show the progress of a model download, which can take a while.
 - **Internet:** for the two uses above.
 Every tool that changes something asks you first, and each group of tools is off until you turn it on in Settings.
+
+## Desktop app: update check
+The desktop app (Windows, macOS, Linux) can look for a newer version of itself. This is **off by default**. A user who leaves "Check for updates" off, and never presses "Check now", sees no network call from it.
+- **What it contacts:** `https://api.github.com/repos/DonyNurArifR/aura/releases/latest`, one GET request, and nothing else. GitHub sees the computer's IP address, as any website does, under its own policy.
+- **What it sends:** only the standard User-Agent `AURA-Desktop/<version>`. No user id, no app id, no cookies, no other headers. The address is shown in Settings before the first check.
+- **When:** when the user presses "Check now", or, with the switch on, once when the app starts and at most once in 24 hours. Never in the background after that.
+- **What it does with the answer:** shows "up to date" or "version X is available", with the release notes as plain text. It never follows a link in the notes.
+- **Downloading an update** happens only after the user presses "Download and install", from `github.com` release files (GitHub may hand the download on to its own file servers). Before anything is run, the app checks a signature and a checksum against a key built into it, shows the version, file name, size and source, and asks "Install version X now?". Nothing is installed without that click. Until a signing key is built in, this download is switched off.
 
 ## The models
 The language models are made by other companies and run on your phone. Their licences are shown in the app (Models) and in Settings, Open-source notices. A model can give wrong or harmful answers. Do not rely on it for medical, legal or financial decisions.
