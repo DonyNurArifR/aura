@@ -3,7 +3,7 @@ package com.aura.app.ui
 
 import com.aura.app.R
 
-/** The icons the launcher can show, in the order they are offered. The first is the default. */
+/** The icons the launcher can show, in the order they are offered. The default is DEFAULT_ICON_ID in AppIcons.kt. */
 internal val appIconList = listOf(
     AppIcon(1, "A with a spark", R.drawable.ic_mark_01),
     AppIcon(2, "Halo", R.drawable.ic_mark_02),
