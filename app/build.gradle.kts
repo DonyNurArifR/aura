@@ -14,6 +14,8 @@ val signingProps = Properties().apply {
 
 android {
     namespace = "com.aura.app"
+    // Device tests run with the window, transition and animator scales at 0 (the supported setting for Compose and Espresso tests).
+    testOptions { animationsDisabled = true }
     compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig {
         applicationId = "com.aura.app"
@@ -22,6 +24,13 @@ android {
         versionCode = 17
         versionName = "2.1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // VoiceDeviceTest downloads voice models from the public internet, so the default device-test run leaves it out.
+        // On request: ./gradlew :app:connectedLiveDebugAndroidTest -PvoiceNetworkTest   (runs that one class only)
+        if (providers.gradleProperty("voiceNetworkTest").isPresent) {
+            testInstrumentationRunnerArguments["class"] = "com.aura.app.VoiceDeviceTest"
+        } else {
+            testInstrumentationRunnerArguments["notClass"] = "com.aura.app.VoiceDeviceTest"
+        }
     }
     signingConfigs {
         if (signingProps.getProperty("storeFile") != null) {

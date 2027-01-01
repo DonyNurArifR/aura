@@ -3,7 +3,7 @@
 #   PASS, FAIL (a rule is broken), or BLOCKED (cannot be done here and needs the owner, e.g. placeholder store art).
 # Exit code: 0 all pass, 1 any FAIL, 2 no FAIL but something is BLOCKED. It never prints a password, a key or a token.
 #
-# Needs: JAVA_HOME (JDK 21), python3 with Pillow, bundletool (BUNDLETOOL=/path/to/bundletool.jar, or `bundletool` on PATH).
+# Needs: JAVA_HOME (JDK 21), AURA_DESKTOP_JDK (JDK 25 or newer, for the desktop tests; without it they fail with UnsupportedClassVersionError), python3 with Pillow, bundletool (BUNDLETOOL=/path/to/bundletool.jar, or `bundletool` on PATH).
 # Options: --no-build   reuse the last build and lint output instead of building again
 #          --reproducible   also build the bundle a second time from clean and compare (slow)
 # Device results (instrumented tests) are read from app/build/outputs/androidTest-results; run them first:
@@ -172,7 +172,9 @@ for f in ("core/src/main/kotlin/com/aura/core/ModelCatalog.kt","core/src/main/ko
 res.append((bool(hosts) and all(h.lower() in p for h in hosts),f"PRIVACY.md names every download host in the catalogs {sorted(hosts)}"))
 res.append(("search address" in p and "only if you turn on" in p and "allow it" in p,"PRIVACY.md describes the user-set search address and per-request approval"))
 res.append(("no accounts" in p,"PRIVACY.md says there are no accounts"))
-res.append((not re.search(r"\b(no network|never leaves|100% offline|fully offline)\b",p) or "except" in p,"PRIVACY.md makes no absolute offline claim"))
+# Judged line by line: a line that names its condition ("off by default", "except", "only if") is not an absolute claim.
+absolute=[l for l in p.splitlines() if re.search(r"\b(no network|never leaves|100% offline|fully offline)\b",l) and not re.search(r"off by default|except|only if|unless",l)]
+res.append((not absolute,"PRIVACY.md makes no absolute offline claim"))
 res.append((("report this reply" in p),"PRIVACY.md covers the report action"))
 bad=0
 for ok,msg in res: print(("PASS     " if ok else "FAIL     ")+msg); bad+=0 if ok else 1

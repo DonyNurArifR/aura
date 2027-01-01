@@ -1,6 +1,6 @@
 # Testing
 
-**V1:** `./gradlew :core:test :app:testDemoDebugUnitTest` then `:app:connectedDemoDebugAndroidTest :app:connectedLiveDebugAndroidTest`. Results and gaps: `docs/RELEASE_READINESS.md`. Sections below about the mockup's scripted scenarios are historical.
+**V1:** `./gradlew :core:test :app:testDemoDebugUnitTest` then `:app:connectedDemoDebugAndroidTest :app:connectedLiveDebugAndroidTest`. Results and gaps: `docs/RELEASE_READINESS.md`. `VoiceDeviceTest` is not in that run: it downloads voice models from the public internet. Run it on request with `./gradlew :app:connectedLiveDebugAndroidTest -PvoiceNetworkTest` (that class only). Sections below about the mockup's scripted scenarios are historical.
 
 | Layer | Where | Count (2026-12-20) |
 |---|---|---|
