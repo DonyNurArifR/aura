@@ -41,6 +41,19 @@ The comparison has no bug, so I changed no code. The real risk is a build risk: 
 
 Not run here, and why: real phone, real model with the web tools (no phone, no model on this machine); Windows and Linux installers (no such machines); a real signed update end to end (no product key, by design); Play Console acceptance (needs your account).
 
+## Store icon and feature graphic: stopped, needs user decision (2027-01-02)
+
+The task was to build the Play icon and feature graphic from the memory orb (icon 15, `design/icons/15-memory-orb.svg`), after confirming that icon 15 is the app's default launcher icon. It is not, so I stopped and changed nothing.
+
+- `app/src/main/AndroidManifest.xml:8` sets `android:icon="@mipmap/ic_launcher_01"` on the application.
+- `app/src/main/AndroidManifest.xml:25-26` has `.Icon01` as the only launcher alias with `android:enabled="true"`; `.Icon15` (line 129) is `android:enabled="false"`.
+- `app/src/main/kotlin/com/aura/app/ui/AppIcons.kt`: "The first icon is on by default" (`appIconList.first()`, which is icon 01, "A with a spark"). Settings > App icon can switch to any other, including 15.
+- So the default is icon 01, not icon 15. I did not change it, and I did not build a store icon from icon 15, because the store icon should match what a new install shows.
+- `play/assets/icon-512.png` and `play/assets/feature-1024x500.png` are unchanged placeholders, so the readiness script's one BLOCKED item is unchanged (exit 2, 64 PASS, 0 FAIL, 1 BLOCKED, from the last run). Not rerun: nothing changed.
+- No emulator was started and no screenshots were taken.
+
+**Needs your decision:** either (a) make icon 15 the default (a code change in a separate PR: the manifest `android:icon` and which alias is `enabled`, plus `appIconList` order), and then the store graphics are built from icon 15; or (b) keep icon 01 as the default and build the store graphics from icon 01. Either way the feature graphic stays a draft until you approve it.
+
 ## Numbers to decide (I changed no version in the code)
 
 | Item | In code now | Proposal | Why |
