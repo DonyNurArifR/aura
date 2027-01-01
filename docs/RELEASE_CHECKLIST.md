@@ -41,18 +41,16 @@ The comparison has no bug, so I changed no code. The real risk is a build risk: 
 
 Not run here, and why: real phone, real model with the web tools (no phone, no model on this machine); Windows and Linux installers (no such machines); a real signed update end to end (no product key, by design); Play Console acceptance (needs your account).
 
-## Store icon and feature graphic: stopped, needs user decision (2027-01-02)
+## Store icon and feature graphic (2027-01-02): built on branch `icon-15-default`, not pushed
 
-The task was to build the Play icon and feature graphic from the memory orb (icon 15, `design/icons/15-memory-orb.svg`), after confirming that icon 15 is the app's default launcher icon. It is not, so I stopped and changed nothing.
+You chose icon 15 as the default. The work is on the local branch `icon-15-default` (from main), not on this branch, because it changes code. It is not pushed or in a PR yet.
 
-- `app/src/main/AndroidManifest.xml:8` sets `android:icon="@mipmap/ic_launcher_01"` on the application.
-- `app/src/main/AndroidManifest.xml:25-26` has `.Icon01` as the only launcher alias with `android:enabled="true"`; `.Icon15` (line 129) is `android:enabled="false"`.
-- `app/src/main/kotlin/com/aura/app/ui/AppIcons.kt`: "The first icon is on by default" (`appIconList.first()`, which is icon 01, "A with a spark"). Settings > App icon can switch to any other, including 15.
-- So the default is icon 01, not icon 15. I did not change it, and I did not build a store icon from icon 15, because the store icon should match what a new install shows.
-- `play/assets/icon-512.png` and `play/assets/feature-1024x500.png` are unchanged placeholders, so the readiness script's one BLOCKED item is unchanged (exit 2, 64 PASS, 0 FAIL, 1 BLOCKED, from the last run). Not rerun: nothing changed.
-- No emulator was started and no screenshots were taken.
-
-**Needs your decision:** either (a) make icon 15 the default (a code change in a separate PR: the manifest `android:icon` and which alias is `enabled`, plus `appIconList` order), and then the store graphics are built from icon 15; or (b) keep icon 01 as the default and build the store graphics from icon 01. Either way the feature graphic stays a draft until you approve it.
+- **Default icon:** `AppIcons.kt` has `DEFAULT_ICON_ID = 15`; the manifest `android:icon` is `ic_launcher_15`, `.Icon15` is the only enabled launcher alias and `.Icon01` is off. A new unit test (`DefaultIconTest`, 3 tests) checks all of this. iOS is unchanged: its default is still icon 01 (`ios/Aura/AppIconList.swift`), a decision for you.
+- **Store icon:** `play/assets/icon-512.png`, 512x512, 32-bit PNG with alpha, 35 KB, from `design/icons/15-memory-orb.svg`. Rendered with macOS Quick Look (`qlmanage`), reduced with Pillow 11.3.0. Pass.
+- **Feature graphic:** `play/assets/feature-1024x500.png` (also `docs/store-assets/feature-graphic-draft.png`), 1024x500, 24-bit PNG, no alpha, 28 KB: the orb, 400 px tall, centred on `#0E0E0E` (the icon tile colour, `BACKGROUND` in `tools/icons/marks.py`). **Draft, awaiting owner approval.** You said "approve" before the draft existed, so please look at it before using it.
+- **Spec check:** `python3 docs/store-assets/check_assets.py` prints dimensions, mode, alpha and size for both: both pass.
+- **Emulator evidence** (`Minimum_API_33`, API 33; demo debug build, not the release build): `docs/store-assets/evidence/launcher-light.png` and `launcher-dark.png` show the orb in the app drawer in light and dark system mode. The only launcher entry is `com.aura.app.demo/com.aura.app.Icon15`. This is an emulator check only.
+- **Readiness script** on the branch: exit 0, "RESULT: all checks passed", 64 PASS, 0 FAIL, 0 BLOCKED (unit core 216, live 46, demo 44, desktop 59; device live 42, demo 13). The placeholder note `play/assets/PLACEHOLDER.txt` was removed (replaced by `play/assets/README.md`), which is what cleared the BLOCKED item.
 
 ## Numbers to decide (I changed no version in the code)
 
@@ -70,7 +68,7 @@ The task was to build the Play icon and feature graphic from the memory orb (ico
 3. Decide whether the release carries desktop installers. The desktop workflow needs the secret `DESKTOP_UPDATE_SIGNING_KEY`, and the public key must be set in `UpdateKey.PUBLIC_KEY_BASE64`. Without both, the install button stays off. Either do that (below) or release Android only.
 4. If desktop installers are included: set the desktop version equal to the tag number (its own PR); make the Ed25519 product key yourself, store it as the GitHub secret `DESKTOP_UPDATE_SIGNING_KEY`, put the public half in `UpdateKey.PUBLIC_KEY_BASE64` through a PR, and copy `desktop/ci/desktop-installers.yml` to `.github/workflows/`. Test the installers on real Windows and Linux machines, which I could not.
 5. Make the Android upload key with `scripts/make-upload-key.sh` and back up the folder it creates. The bundle is unsigned until you do.
-6. Decide the logo (15 options plus a custom one), then produce the final 512 px icon and 1024x500 feature graphic to replace the placeholders. This clears the one BLOCKED item.
+6. Done: logo = icon 15. Left for you: look at the feature graphic draft and approve or replace it.
 7. Google Play Console: developer account, trader declaration (non-trader was chosen), Data safety form, content rating, foreground-service declaration with a demo video, closed test track, upload the signed bundle.
 8. Run a signed build on a real phone with a real model and try each tool, including the web tools.
 9. Create the tag `v2.1.1` and the GitHub release yourself, using `docs/RELEASE_NOTES_DRAFT.md` after you check it.
